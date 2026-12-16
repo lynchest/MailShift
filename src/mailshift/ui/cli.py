@@ -32,6 +32,13 @@ from rich.table import Table
 # --- Proje İçi İçe Aktarmalar ---
 from ..i18n import t
 from ..core.analyzers.pro import unload_ollama_model
+from ..core.analyzers.decision import (
+    DEFAULT_MODEL_ID as DECISION_MODEL_ID,
+    DEFAULT_MODEL_LICENSE,
+    DEFAULT_MODEL_SIZE_LABEL,
+    decision_dependencies_available,
+    is_model_cached,
+)
 from ..config.config import (
     Mode,
     Provider,
@@ -571,16 +578,45 @@ def ensure_ollama_model(model_name: str, available_models: list[str] | None = No
 # --- Prompts ve Akış Yönetimi ---
 
 def prompt_llm_backend() -> str:
+    available = decision_dependencies_available()
     table = Table(box=None, show_header=False, padding=(0, 2))
     table.add_column(style="bold yellow", width=4)
-    table.add_column(style="bold", width=12)
+    table.add_column(style="bold", width=26)
     table.add_column(style="dim")
-    table.add_row("[1]", "LM Studio", "[bold green]Recommended for All Users[/bold green]")
-    table.add_row("[2]", "Ollama", "[bold cyan]Recommended for NVIDIA GPU (Slow)[/bold cyan]")
-    console.print(Panel(table, title="[bold cyan]LLM Provider[/bold cyan]", border_style="cyan", box=box.ROUNDED))
-    choice = Prompt.ask("[bold]Provider[/bold]", choices=["1", "2"], default="1")
-    clear_console()
-    return "lm_studio" if choice == "1" else "ollama"
+    recommended = f"[bold green]{t('cli.llm.recommended')}[/bold green]"
+    if available:
+        table.add_row("[1]", t("cli.llm.decision"), recommended)
+        table.add_row("[2]", "LM Studio", t("cli.llm.lmstudio.desc"))
+        table.add_row("[3]", "Ollama", t("cli.llm.ollama.desc"))
+        choices = ["1", "2", "3"]
+        default = "1"
+        mapping = {"1": "decision", "2": "lm_studio", "3": "ollama"}
+    else:
+        table.add_row("[1]", "LM Studio", t("cli.llm.lmstudio.desc"))
+        table.add_row("[2]", "Ollama", recommended)
+        table.add_row("[3]", t("cli.llm.decision"), f"[dim]{t('cli.llm.decision.not_installed')}[/dim]")
+        choices = ["1", "2", "3"]
+        default = "2"
+        mapping = {"1": "lm_studio", "2": "ollama", "3": "decision"}
+    console.print(Panel(
+        table,
+        title=t("cli.llm.title"),
+        border_style="cyan",
+        box=box.ROUNDED,
+    ))
+    while True:
+        choice = Prompt.ask(t("cli.llm.prompt"), choices=choices, default=default)
+        backend = mapping[choice]
+        if backend == "decision" and not available:
+            console.print(Panel(
+                t("cli.llm.decision.install_hint"),
+                title=t("cli.llm.decision.not_installed"),
+                border_style="yellow",
+                box=box.ROUNDED,
+            ))
+            continue
+        clear_console()
+        return backend
 
 
 def _prompt_manual_workers() -> Optional[int]:
@@ -662,19 +698,45 @@ def _prompt_lm_studio_flow() -> tuple[Mode, str, str, Optional[int]]:
     
     return Mode.PRO, selected_model, "lm_studio", manual_workers
 
+def _prompt_decision_flow() -> tuple[Mode, str, str, Optional[int]]:
+    model_id = DECISION_MODEL_ID
+    console.print(Panel(
+        t("cli.decision.selected", model=model_id),
+        title=t("cli.decision.title"),
+        border_style="cyan",
+        box=box.ROUNDED,
+    ))
+    if not is_model_cached(model_id):
+        console.print(Panel(
+            t(
+                "cli.decision.first_run",
+                model=model_id,
+                size=DEFAULT_MODEL_SIZE_LABEL,
+                license=DEFAULT_MODEL_LICENSE,
+            ),
+            title=t("cli.decision.first_run_title"),
+            border_style="yellow",
+            box=box.ROUNDED,
+        ))
+    manual_workers = _prompt_manual_workers()
+    return Mode.PRO, model_id, "decision", manual_workers
+
+
 def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
     table = Table(box=None, show_header=False, padding=(0, 2))
     table.add_column(style="bold yellow", width=4)
     table.add_column(style="bold", width=6)
     table.add_column(style="dim")
-    table.add_row("[1]", "Fast", "Heuristic keyword matching | instant, no AI [yellow](Less accurate)[/yellow]")
-    table.add_row("[2]", "Pro", "Heuristic + local LLM (Ollama / LM Studio) | more accurate [bold green](Recommended)[/bold green]")
-    console.print(Panel(table, title="[bold cyan]Scan Mode[/bold cyan]", border_style="cyan", box=box.ROUNDED))
-    choice = Prompt.ask("[bold]Mode[/bold]", choices=["1", "2"], default="1")
+    table.add_row("[1]", "Fast", t("cli.mode.fast_desc"))
+    table.add_row("[2]", "Pro", t("cli.mode.pro_desc"))
+    console.print(Panel(table, title=t("cli.mode.title"), border_style="cyan", box=box.ROUNDED))
+    choice = Prompt.ask(t("cli.mode.prompt"), choices=["1", "2"], default="1")
     mode = Mode.FAST if choice == "1" else Mode.PRO
     
     if mode == Mode.PRO:
         llm_backend = prompt_llm_backend()
+        if llm_backend == "decision":
+            return _prompt_decision_flow()
         if llm_backend == "lm_studio":
             return _prompt_lm_studio_flow()
 
