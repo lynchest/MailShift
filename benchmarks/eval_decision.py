@@ -152,6 +152,26 @@ def fast_pred(rec: dict[str, Any]) -> str:
     return rec["fast_decision"]
 
 
+def compute_breakdown(records: list[dict[str, Any]], pred_fn) -> dict[str, Any]:
+    """Break metrics down by language and hard flag when those fields exist."""
+    out: dict[str, Any] = {}
+    langs = sorted({r["lang"] for r in records if r.get("lang")})
+    if langs:
+        out["by_lang"] = {
+            lang: compute_metrics([r for r in records if r.get("lang") == lang], pred_fn)
+            for lang in langs
+        }
+    hard_values = sorted({r["hard"] for r in records if isinstance(r.get("hard"), bool)})
+    if hard_values:
+        out["by_hard"] = {
+            "hard" if h else "not_hard": compute_metrics(
+                [r for r in records if r.get("hard") is h], pred_fn
+            )
+            for h in hard_values
+        }
+    return out
+
+
 def linear_quantile(values: list[float], q: float) -> float:
     if not values:
         return 0.0
@@ -279,6 +299,8 @@ def collect_probability_records(provider_name: str, items: list[dict[str, Any]],
                 "id": str(item["id"]),
                 "expected": item["expected_decision"],
                 "category": item.get("category", ""),
+                "lang": item.get("lang") or item.get("language") or "",
+                "hard": item.get("hard") if isinstance(item.get("hard"), bool) else None,
                 "fast_decision": fast_res.decision,
                 "fast_reason": fast_res.reason,
                 "protected": protected,
@@ -326,6 +348,7 @@ def evaluate_probability(
     provider_name: str,
     en_items: list[dict[str, Any]],
     tr_items: list[dict[str, Any]],
+    fixed_threshold: float | None = None,
 ) -> dict[str, Any]:
     provider = make_provider(provider_name)
     t_load = time.perf_counter()
@@ -354,7 +377,13 @@ def evaluate_probability(
     holdout_records = [en_by_id[i] for i in sorted(holdout_ids)]
     assert len(dev_records) + len(holdout_records) == len(en_records)
 
-    selected_thr, dev_sweep = select_threshold(dev_records)
+    if fixed_threshold is not None:
+        selected_thr = float(fixed_threshold)
+        dev_sweep = []
+        criterion = "fixed threshold supplied via --threshold (dev tuning skipped)"
+    else:
+        selected_thr, dev_sweep = select_threshold(dev_records)
+        criterion = "dev: min false_deletes, then max recall, then max F1, then higher threshold"
 
     def summarize(records: list[dict[str, Any]], thr: float) -> dict[str, Any]:
         return {
@@ -420,7 +449,7 @@ def evaluate_probability(
             "holdout_sil_n": sum(1 for r in holdout_records if r["expected"] == "SIL"),
         },
         "selected_threshold": selected_thr,
-        "selection_criterion": "dev: min false_deletes, then max recall, then max F1, then higher threshold",
+        "selection_criterion": criterion,
         "dev": summarize(dev_records, selected_thr),
         "holdout": summarize(holdout_records, selected_thr),
         "english_full": summarize(en_records, selected_thr),
@@ -428,6 +457,16 @@ def evaluate_probability(
         "sweep_dev_full": dev_sweep,
         "sweep_holdout": holdout_sweep,
         "sweep_turkish": tr_sweep,
+        "breakdowns_english_full": {
+            "fast": compute_breakdown(en_records, fast_pred),
+            "model": compute_breakdown(en_records, model_pred(selected_thr, "model")),
+            "hybrid": compute_breakdown(en_records, model_pred(selected_thr, "hybrid")),
+        },
+        "breakdowns_turkish": {
+            "fast": compute_breakdown(tr_records, fast_pred),
+            "model": compute_breakdown(tr_records, model_pred(selected_thr, "model")),
+            "hybrid": compute_breakdown(tr_records, model_pred(selected_thr, "hybrid")),
+        },
         "latency_en_full": total_latency,
         "latency_turkish": tr_latency,
         "en_records": en_records,
@@ -530,6 +569,8 @@ def collect_pro_generative_records(model_name: str, items: list[dict[str, Any]])
                 "id": str(item["id"]),
                 "expected": item["expected_decision"],
                 "category": item.get("category", ""),
+                "lang": item.get("lang") or item.get("language") or "",
+                "hard": item.get("hard") if isinstance(item.get("hard"), bool) else None,
                 "fast_decision": fast_res.decision,
                 "final_decision": final_decision,
                 "final_reason": final_reason,
@@ -609,6 +650,14 @@ def evaluate_generative(
         "holdout": summarize(holdout_records),
         "english_full": summarize(en_records),
         "turkish_synthetic": summarize(tr_records),
+        "breakdowns_english_full": {
+            "fast": compute_breakdown(en_records, fast_pred),
+            "pro": compute_breakdown(en_records, gen_pred),
+        },
+        "breakdowns_turkish": {
+            "fast": compute_breakdown(tr_records, fast_pred),
+            "pro": compute_breakdown(tr_records, gen_pred),
+        },
         "latency_en_full": latency_en,
         "latency_turkish": latency_tr,
         "en_records": en_records,
@@ -637,6 +686,12 @@ def main() -> int:
     )
     parser.add_argument("--out", default=None)
     parser.add_argument("--limit", type=int, default=0, help="Smoke-test only: limit each dataset")
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="Fixed probability threshold (skips dev tuning; use only with a threshold already chosen on dev)",
+    )
     args = parser.parse_args()
 
     en_items = load_dataset(Path(args.dataset))
@@ -657,7 +712,7 @@ def main() -> int:
     if args.provider in GENERATIVE:
         result = evaluate_generative(args.provider, en_items, tr_items)
     else:
-        result = evaluate_probability(args.provider, en_items, tr_items)
+        result = evaluate_probability(args.provider, en_items, tr_items, fixed_threshold=args.threshold)
     result["elapsed_seconds"] = round(time.perf_counter() - t0, 2)
     result["environment"] = {
         "python": sys.version.split()[0],

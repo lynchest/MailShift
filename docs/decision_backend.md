@@ -102,3 +102,24 @@ before distributing or using the models commercially.
 
 See `benchmarks/eval_decision.py` and `benchmarks/RESULTS.md` for the
 methodology, real measurements, hardware/software versions and limitations.
+
+`benchmarks/eval_decision.py` keeps the provider interface generic and can
+evaluate any labelled JSON dataset with the `tests/test_ai_dataset.json` schema
+via `--data <path>` (for example `benchmarks/data/holdout_mails.json`), with
+optional `--threshold` when applying a threshold already chosen on a dev split.
+Alternative benchmark-only adapters live in `benchmarks/eval_providers.py`
+(Liquid d1 variants, Mapika decider, GLiClass, mDeBERTa-xnli; the Ollama Pro
+baseline runs in `eval_decision.py` itself using the project's real prompt and
+parser).
+
+**Default recommendation from the real evaluation (resting mainly on the
+independent 320-mail multilingual holdout):** `LiquidAI/d1-2B` in model-only
+mode with the safety protections preserved and a safety-first threshold. On the
+independent holdout at its dev-selected threshold it had 0 false deletes across
+all languages and both hard groups, with higher recall than every other
+0-false-delete candidate. The strongest standalone quality model was
+`Mapika/decider-4b` (Apache-2.0), but it produced 4 holdout false deletes.
+Fast+model hybrids inherited the fast heuristic's 12 holdout false deletes and
+the old qwen3.5 Pro baselines produced 10–12 false deletes, so neither is
+recommended as the default. Details, tables and limitations are in
+`benchmarks/RESULTS.md`.
