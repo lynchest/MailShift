@@ -3,6 +3,8 @@ from __future__ import annotations
 import email
 import email.header
 import imaplib
+import ipaddress
+import os
 import re
 import socket
 import ssl
@@ -124,8 +126,45 @@ def chunk_list(lst: list, n: int):
         yield lst[i : i + n]
 
 
+class _PlaintextConnectionError(ValueError, RuntimeError):
+    """Raised when an unencrypted IMAP connection to a remote host is refused."""
+
+
+def _is_loopback_host(host: str) -> bool:
+    """Return True for localhost and loopback IP literals (e.g. Proton Bridge)."""
+    normalized = (host or "").strip().strip("[]").rstrip(".").lower()
+    if not normalized:
+        return False
+    if normalized == "localhost":
+        return True
+    try:
+        address = ipaddress.ip_address(normalized.split("%", 1)[0])
+    except ValueError:
+        return False
+    if address.is_loopback:
+        return True
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped.is_loopback
+    return False
+
+
+def _validate_plaintext_connection(cfg: IMAPConfig) -> None:
+    """Refuse cleartext IMAP login to remote hosts unless explicitly overridden."""
+    if cfg.use_ssl or _is_loopback_host(cfg.host):
+        return
+    override = (os.environ.get("MAILSHIFT_ALLOW_PLAINTEXT") or "").strip().lower()
+    if override in {"1", "true", "yes"}:
+        return
+    raise _PlaintextConnectionError(
+        f"Refusing plaintext IMAP login to non-loopback host '{cfg.host}': "
+        "credentials would be sent unencrypted/cleartext. Enable SSL/TLS or set "
+        "MAILSHIFT_ALLOW_PLAINTEXT=1 to explicitly allow this."
+    )
+
+
 def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
     """Open an IMAP connection with an explicit socket timeout."""
+    _validate_plaintext_connection(cfg)
     conn = (
         imaplib.IMAP4_SSL(cfg.host, cfg.port, ssl_context=ssl.create_default_context(), timeout=timeout)
         if cfg.use_ssl

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import ssl
 
+import pytest
+
 from mailshift.config.config import (
     AppConfig,
     Mode,
@@ -207,3 +209,94 @@ def test_regression_expunge_refusal_reports_failed_flag_cleanup():
     reason = (engine.action_cancel_reason or "").lower()
     assert "flags" in reason or "cleanup" in reason or "deleted" in reason
     assert "cleanup" in reason or "temporary deletion flags" in reason or "removing" in reason
+
+
+def test_regression_remote_plaintext_imap_login_is_refused(monkeypatch):
+    """Custom remote host with --no-ssl must not send credentials in cleartext."""
+    calls = {"plain": None, "ssl": None, "login": None}
+
+    class FakePlain:
+        def __init__(self, host, port, timeout=30):
+            calls["plain"] = (host, port)
+
+        def login(self, username, password):
+            calls["login"] = (username, password)
+            return "OK", [b""]
+
+    class FakeSSL:
+        def __init__(self, *a, **k):
+            calls["ssl"] = (a, k)
+
+    monkeypatch.setattr(engine_module.imaplib, "IMAP4", FakePlain)
+    monkeypatch.setattr(engine_module.imaplib, "IMAP4_SSL", FakeSSL)
+    cfg = build_imap_config(
+        Provider.CUSTOM,
+        "alice",
+        "super-secret-password",
+        host="imap.example.com",
+        port=143,
+        use_ssl=False,
+    )
+
+    with pytest.raises(ValueError, match="plaintext"):
+        engine_module._connect(cfg)
+
+    assert calls["ssl"] is None
+    assert calls["plain"] is None
+    assert calls["login"] is None
+
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "127.0.0.2", "::1"])
+def test_regression_loopback_plaintext_imap_login_is_allowed(monkeypatch, host):
+    calls = {"plain": None, "login": None}
+
+    class FakePlain:
+        def __init__(self, host_arg, port, timeout=30):
+            calls["plain"] = (host_arg, port)
+
+        def login(self, username, password):
+            calls["login"] = (username, password)
+            return "OK", [b""]
+
+    monkeypatch.setattr(engine_module.imaplib, "IMAP4", FakePlain)
+    cfg = build_imap_config(
+        Provider.CUSTOM,
+        "alice",
+        "bridge-pass",
+        host=host,
+        port=1143,
+        use_ssl=False,
+    )
+
+    engine_module._connect(cfg)
+
+    assert calls["plain"] == (host, 1143)
+    assert calls["login"] == ("alice", "bridge-pass")
+
+
+def test_regression_plaintext_remote_requires_explicit_env_opt_out(monkeypatch):
+    calls = {"plain": None, "login": None}
+
+    class FakePlain:
+        def __init__(self, host, port, timeout=30):
+            calls["plain"] = (host, port)
+
+        def login(self, username, password):
+            calls["login"] = (username, password)
+            return "OK", [b""]
+
+    monkeypatch.setattr(engine_module.imaplib, "IMAP4", FakePlain)
+    monkeypatch.setenv("MAILSHIFT_ALLOW_PLAINTEXT", "1")
+    cfg = build_imap_config(
+        Provider.CUSTOM,
+        "alice",
+        "legacy-pass",
+        host="imap.example.com",
+        port=143,
+        use_ssl=False,
+    )
+
+    engine_module._connect(cfg)
+
+    assert calls["plain"] == ("imap.example.com", 143)
+    assert calls["login"] == ("alice", "legacy-pass")
