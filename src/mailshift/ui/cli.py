@@ -825,7 +825,7 @@ def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
         mt.add_column(style="dim")
         
         recommended_models = [
-            ("qwen3.5:0.8B", "%95 Accurate", "Fast"),
+            ("qwen3.5:0.8B", "Lightweight", "Fast"),
             ("qwen3.5:2B", "Recommended", "Balanced"),
             ("qwen3.5:4B", "Recommended", "Slower"),
         ]

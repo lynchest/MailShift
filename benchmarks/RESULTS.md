@@ -2,8 +2,9 @@
 
 > **Snapshot, superseded in part.** These numbers were measured with the earlier
 > yes/no question and the earlier keyword rules. Current d1-2B numbers are in
-> [TUNING.md](TUNING.md). With the current rules, Fast mode alone has 7 false
-> deletes on the holdout (was 12). `qwen3.5:4b` judging every mail (not only
+> [TUNING.md](TUNING.md). With the current rules, Fast mode alone flags 3 of 200 wanted
+> messages and 50 of 120 junk messages on the holdout. This set also supplied four
+> Fast-mode regression tests. `qwen3.5:4b` judging every mail (not only
 > Fast candidates) had 6 false deletes and 0.842 recall; 2b: 27 / 0.783;
 > 0.8b: 38 / 0.867.
 

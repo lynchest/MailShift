@@ -8,7 +8,7 @@ Scan and clean your inbox with local heuristic matching or local AI verification
 [![PyPI Version](https://img.shields.io/pypi/v/mailshift.svg?color=blue)](https://pypi.org/project/mailshift/)
 [![Python Version](https://img.shields.io/pypi/pyversions/mailshift.svg)](https://pypi.org/project/mailshift/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Local Only](https://img.shields.io/badge/Privacy-100%25%20Local-success.svg)](#privacy--safety)
+[![Local by default](https://img.shields.io/badge/Privacy-Local%20by%20default-success.svg)](#privacy--safety)
 
 </div>
 
@@ -201,7 +201,8 @@ Pure local matching against the keyword JSON files. Whitelist matches return `TU
 
 Choose a local backend in interactive mode or pass `--llm-backend`:
 
-- **Decision model (optional `decision` extra)**: `LiquidAI/d1-2B` scores **every** mail that is not hard-protected (attachments, whitelist matches, safety guards) and returns `SIL` only when `P(junk) > threshold`. The default threshold is `0.71` (`--decision-threshold` overrides it in `[0, 1]`). On the independent 320-mail multilingual holdout (synthetic repository fixtures, not real mailboxes), model-only `d1-2B` at `0.71` gave **0 false deletes and 0.333 recall**; recall is low by design because the threshold is safety-first, so calibrate on your own mail before lowering it. On first run MailShift announces the `~3.6 GB` Hugging Face download and the **LFM Open License v1.0 (not OSI-approved)** and asks for confirmation. The model's custom code runs with `trust_remote_code=True` pinned to a commit-hash revision; the model is freed after the scan. Any scoring failure keeps the mail (`TUT`) and shows an error panel/count instead of silently reporting a clean inbox. The interactive menu offers the decision model first and marks it recommended only when the optional dependencies are importable; otherwise it shows the install hint and keeps Ollama as the default.
+- **Decision model (optional `decision` extra)**. `LiquidAI/d1-2B` scores mail that passes the attachment, whitelist, and safety guards. It returns `SIL` only when `P(junk) > threshold`, with a default of `0.95` and a `--decision-threshold` override. On the 320-message synthetic multilingual holdout, this setting flagged 81 of 120 junk messages and zero of 200 wanted messages. The development set had one false delete. See [decision question tuning](benchmarks/TUNING.md).
+  On first use, MailShift asks for confirmation before downloading about 3.6 GB from Hugging Face. The model uses the LFM Open License v1.0, which lacks OSI approval. MailShift executes the model's custom code from a commit-hash-pinned revision and frees the model after scanning. Scoring failures keep the mail and appear in the scan error count. The interactive menu recommends the decision model when its optional dependencies are available and defaults to Ollama otherwise.
 - **Ollama**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates (and fetches their body previews if needed) to local Ollama. The model returns JSON with `decision` (`SIL` or `TUT`) and a short reason; invalid output or request errors fall back to `TUT`. Non-interactive `--mode pro` defaults to Ollama with `--ollama-model` (default `qwen3.5:2B`). Recommended interactive choices are `qwen3.5:0.8B`, `qwen3.5:2B`, and `qwen3.5:4B`; missing recommended models are downloaded and verified from the selection screen. If Ollama is missing, MailShift offers installation/startup guidance and falls back to Fast mode if it cannot continue.
 - **LM Studio**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates to the local LM Studio server. MailShift lists models from `http://localhost:1234/v1/models`, can start the local server with `lms server start` when available, can trigger a Hugging Face model download through the LM Studio API, and unloads the model after Pro analysis. LM Studio can be installed via `winget` on Windows or `brew install --cask lm-studio` on macOS; on Linux install it manually.
 
@@ -372,12 +373,12 @@ Runtime files (inside the per-user data directory described above): `mailshift.d
 
 ## Privacy & Safety
 
-- **Local analysis**: email subjects, senders, and body previews are processed locally by the heuristic analyzer and, in Pro mode, by your local Ollama/LM Studio endpoint or local cached decision model. No email content or credentials are sent to a MailShift cloud service.
+- **Local analysis**: email subjects, senders, and body previews are processed locally by the heuristic analyzer and, in Pro mode, by your local Ollama/LM Studio endpoint or local cached decision model. MailShift has no cloud service. If you set `--ollama-url` to a remote server, it receives the mail sent for verification.
 - **Decision model downloads and remote code**: on first use the optional `decision` backend downloads `~3.6 GB` weights from Hugging Face after confirmation. Its `trust_remote_code=True` custom code is executed locally from a commit-hash-pinned revision, and no email content is sent to Hugging Face. The model is under the LFM Open License v1.0 (not OSI-approved).
 - **Network activity**: the CLI contacts GitHub API or PyPI for the startup version check (metadata only), Hugging Face on an approved first decision-model download, your chosen IMAP server, and unsubscribe URLs only if you choose to send requests.
 - **Credentials**: if you save credentials, they go to the OS keyring. Passing `--password` on the command line can expose it in shell history; prefer interactive prompts.
 - **Explicit actions**: scans show results first; deletion or moving to Trash requires choosing an action in the post-scan prompt. Emails with attachments are always kept. LLM/analysis failures default to `TUT`.
-- **IMAP deletion support**. Permanent deletion requires UID EXPUNGE (UIDPLUS or IMAP4rev2). Moving to Trash also works on servers that offer UID MOVE. Servers without these capabilities still support scans and previews.
+- **IMAP deletion support**. Permanent deletion requires an IMAP connection that offers UID EXPUNGE, through UIDPLUS or IMAP4rev2 support. Moving to Trash also works on servers that offer UID MOVE. Servers without these capabilities still support scans and previews.
 - **Cache and logs**: `mailshift.db` and `logs/` contain email metadata (sender, subject, dates, snippets, decisions) locally. Protect or remove these files if you share a machine.
 
 ---

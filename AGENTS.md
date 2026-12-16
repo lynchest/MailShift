@@ -92,7 +92,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - LLM backend selection (`prompt_llm_backend()` in `ui/cli.py`) offers the optional LiquidAI d1 decision model first (recommended only when `decision_dependencies_available()` is true), LM Studio, and Ollama (default when the extra is absent, with install hint); `prompt_mode()` returns `(Mode, model_name, llm_backend, manual_workers)`. Non-interactive `--mode pro` uses Ollama with `--ollama-model` unless `--llm-backend {ollama,lmstudio,decision}` is passed (`--decision-threshold` for decision, `--lm-studio-model` for LM Studio).
 - In decision mode `_scan_and_analyze` skips the fast phase, fetches body previews for every mail lacking one, and `decision_analyze` handles hard-protected attachment/whitelist/safety-guard mails itself; the cached provider is keyed by `decision|model|threshold|revision` and released in both the scan and `main()` cleanup paths.
 - `is_model_cached()` uses `huggingface_hub.snapshot_download(..., local_files_only=True)`; `decision_dependencies_available()` uses `importlib.util.find_spec` so it never imports torch. Keep CLI output for missing extras (install `.[decision]` / `mailshift[decision]`) and the first-run size/license confirmation panel intact.
-- Recommended Ollama models include `qwen3.5:0.8B` (`%95 Accurate` label); missing recommended models are auto-downloaded/verified from the selection screen. Keep post-install "next steps" guidance visible on fallback-to-fast paths.
+- Recommended Ollama models include `qwen3.5:0.8B` (`Lightweight` label); missing recommended models are auto-downloaded/verified from the selection screen. Keep post-install "next steps" guidance visible on fallback-to-fast paths.
 
 ## Current known gaps
 
