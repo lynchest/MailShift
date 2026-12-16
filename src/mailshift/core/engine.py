@@ -372,7 +372,7 @@ def _fetch_mails_bulk(
     if not uids:
         return []
     uid_str = ",".join(uids)
-    query = "(RFC822.SIZE RFC822)" if fetch_body else "(RFC822.SIZE RFC822.HEADER)"
+    query = "(RFC822.SIZE BODY.PEEK[])" if fetch_body else "(RFC822.SIZE BODY.PEEK[HEADER])"
 
     status, data = conn.uid("fetch", uid_str, query)
     if status != "OK" or not data:

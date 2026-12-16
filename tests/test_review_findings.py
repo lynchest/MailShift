@@ -150,6 +150,22 @@ def test_regression_rollback_does_not_store_after_uidvalidity_change():
     assert store_calls == [("store", "1", ("+FLAGS", r"(\Deleted)"))]
 
 
+def test_regression_fetching_a_preview_preserves_unread_status():
+    conn = _FakeIMAP()
+    seen = False
+
+    def uid(command, uids, query):
+        nonlocal seen
+        assert command == "fetch"
+        seen = "BODY.PEEK[]" not in query
+        return ("OK", [(b"1 (UID 1 RFC822.SIZE 42", b"Subject: Promo\r\n\r\nHi")])
+
+    conn.uid = uid
+
+    assert engine_module._fetch_mails_bulk(conn, ["1"], fetch_body=True)[0].body_preview == "Hi"
+    assert not seen
+
+
 @pytest.mark.parametrize("cleanup_succeeds", [True, False])
 def test_regression_failed_uid_expunge_cleans_up_flags(cleanup_succeeds):
     conn = _FakeIMAP(uidvalidity="10")
