@@ -191,6 +191,14 @@ mailshift --list-keywords
 
 Passing `--mode pro` without `--username`/`--password` still prompts for credentials, but uses Ollama with `--ollama-model` rather than opening the interactive backend/model menu.
 
+### Offline demo
+
+```bash
+mailshift --demo
+```
+
+Scans a small built-in set of synthetic sample emails (fictional senders, English and Turkish, including newsletters, promotions, an attachment, OTP codes and invoices) through the Fast analyzer and shows the normal results tables and summary. It is fully offline: no account, IMAP connection, credential prompt, keyring access, startup update check, deletions, or history/database writes.
+
 ### CLI options
 
 | Option | Description |

@@ -949,6 +949,7 @@ def _apply_language(ctx, param, value):
 @click.option("--ollama-model", default="qwen3.5:2B", show_default=True, help="Ollama model name.")
 @click.option("--ollama-prompt", default=None, help="Custom system prompt for Ollama.")
 @click.option("--uninstall", is_flag=True, help="Completely remove MailShift from this system.")
+@click.option("--demo", is_flag=True, help="Run offline demo with built-in synthetic sample messages.")
 @click.option("--history", is_flag=True, help="Show cleanup history from log files.")
 @click.option("--add-whitelist", "add_whitelist", default=None, help="Add a keyword to the whitelist.")
 @click.option("--remove-whitelist", "remove_whitelist", default=None, help="Remove a keyword from the whitelist.")
@@ -973,8 +974,12 @@ def main(
     remove_blacklist: Optional[str], list_keywords_flag: bool,
     export_file: Optional[str], workers: Optional[int],
     power_worker_probe: Optional[bool],
+    demo: bool = False,
 ) -> None:
     """MailShift | privacy-first newsletter purger for Gmail and Proton Mail."""
+    if demo:
+        from .demo import run_demo
+        return run_demo()
     log.info("Starting MailShift CLI")
 
     # Early exits
