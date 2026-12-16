@@ -948,7 +948,7 @@ def _apply_language(ctx, param, value):
 @click.option("--ollama-url", default="http://localhost:11434", show_default=True, help="Ollama API base URL.")
 @click.option("--ollama-model", default="qwen3.5:2B", show_default=True, help="Ollama model name.")
 @click.option("--ollama-prompt", default=None, help="Custom system prompt for Ollama.")
-@click.option("--uninstall", is_flag=True, help="Completely remove MailShift from this system.")
+@click.option("--uninstall", is_flag=True, help="Remove MailShift user data (database, logs, settings, saved credentials).")
 @click.option("--demo", is_flag=True, help="Run offline demo with built-in synthetic sample messages.")
 @click.option("--history", is_flag=True, help="Show cleanup history from log files.")
 @click.option("--add-whitelist", "add_whitelist", default=None, help="Add a keyword to the whitelist.")

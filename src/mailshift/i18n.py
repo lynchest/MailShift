@@ -49,6 +49,10 @@ CATALOG: dict[str, dict[str, str]] = {
         "duration.minutes": "~{minutes}m {sec:02d}s",
         "decision.delete": "DELETE",
         "decision.keep": "KEEP",
+        "demo.title": "[bold cyan]Offline Demo[/bold cyan]",
+        "demo.intro": "[bold]Offline demo:[/bold] scanning built-in synthetic sample messages.\nNo account, network, IMAP or keyring access is used, and nothing is deleted or saved to history.",
+        "demo.kept_title": "[bold green]Messages kept[/bold green]",
+        "demo.done": "[bold green]Demo complete.[/bold green] These are synthetic messages; no emails were deleted and no history was saved.",
         # styles
         "styles.banner.subtitle": "[dim]Privacy-first newsletter purger (Proton requires Bridge & Premium)[/dim]",
         "styles.results.title": "[bold red]Messages marked for deletion[/bold red]",
@@ -287,6 +291,10 @@ CATALOG: dict[str, dict[str, str]] = {
         "duration.minutes": "~{minutes} dk {sec:02d} sn",
         "decision.delete": "SIL",
         "decision.keep": "TUT",
+        "demo.title": "[bold cyan]Çevrimdışı Demo[/bold cyan]",
+        "demo.intro": "[bold]Çevrimdışı demo:[/bold] yerleşik sentetik örnek iletiler taranıyor.\nHesap, ağ, IMAP veya anahtar zinciri kullanılmaz; hiçbir şey silinmez ve geçmişe kaydedilmez.",
+        "demo.kept_title": "[bold green]Tutulan iletiler[/bold green]",
+        "demo.done": "[bold green]Demo tamamlandı.[/bold green] Bunlar sentetik iletiler; hiçbir e-posta silinmedi, geçmiş kaydedilmedi.",
         # styles
         "styles.banner.subtitle": "[dim]Gizlilik öncelikli bülten temizleyici (Proton için Bridge & Premium gerekir)[/dim]",
         "styles.results.title": "[bold red]Silinmek üzere işaretlenen iletiler[/bold red]",

@@ -4,6 +4,7 @@ import socket
 import urllib.request
 from pathlib import Path
 
+import click
 import keyring
 import pytest
 from click.testing import CliRunner
@@ -69,7 +70,8 @@ def test_demo_cli_is_offline_and_writes_no_history_or_database(monkeypatch: pyte
     monkeypatch.setattr(ui_cli, "prompt_provider", forbidden)
     monkeypatch.setattr(ui_cli, "prompt_mode", forbidden)
 
-    result = CliRunner().invoke(main_module.main, ["--demo"])
+    result = CliRunner().invoke(main_module.main, ["--demo"], color=False)
+    output = click.unstyle(result.output)
 
     assert result.exit_code == 0, result.output
     assert "Offline Demo" in result.output
@@ -77,8 +79,8 @@ def test_demo_cli_is_offline_and_writes_no_history_or_database(monkeypatch: pyte
     assert "Messages marked for deletion" in result.output
     assert "Messages kept" in result.output
     assert "Scan Statistics" in result.output
-    assert re.search(r"Total scanned:\s+9\b", result.output)
-    assert re.search(r"Marked for deletion:\s+4\b", result.output)
+    assert re.search(r"Total scanned:\s+9\b", output)
+    assert re.search(r"Marked for deletion:\s+4\b", output)
     assert "Demo complete." in result.output
     assert _snapshot_files(data_dir) == before
     assert not (data_dir / "mailshift.db").exists()

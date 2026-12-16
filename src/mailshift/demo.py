@@ -10,9 +10,9 @@ from typing import Any
 
 from rich import box
 from rich.panel import Panel
-from rich.table import Table
 
 from .core.analyzers.fast import fast_analyze
+from .i18n import t
 from .models.models import MailMeta, ScanResult, ScanStats
 from .ui.styles import build_results_table, build_stats_panel, console, print_banner
 
@@ -47,46 +47,13 @@ def build_demo_mails() -> list[MailMeta]:
     return mails
 
 
-def _build_kept_table(results: list[ScanResult]) -> Table:
-    table = Table(
-        title="[bold green]Messages kept[/bold green]",
-        box=box.ROUNDED,
-        border_style="green",
-        show_lines=True,
-    )
-    table.add_column("#", style="dim", width=4)
-    table.add_column("From", style="cyan", max_width=35, no_wrap=True)
-    table.add_column("Subject", style="white", max_width=50, no_wrap=True)
-    table.add_column("Date", style="dim", max_width=22)
-    table.add_column("Size", style="yellow", justify="right")
-    table.add_column("Reason", style="magenta", max_width=20)
-
-    for idx, result in enumerate(results, start=1):
-        mail = result.mail
-        size_str = (
-            f"{mail.size_bytes / 1024:.1f} KB"
-            if mail.size_bytes < 1024 * 1024
-            else f"{mail.size_bytes / (1024 * 1024):.2f} MB"
-        )
-        table.add_row(
-            str(idx),
-            mail.sender[:35] if mail.sender else "[dim]unknown[/dim]",
-            mail.subject[:50] if mail.subject else "[dim](no subject)[/dim]",
-            mail.date[:22] if mail.date else "",
-            size_str,
-            result.reason,
-        )
-    return table
-
-
 def run_demo() -> list[ScanResult]:
     """Run the Fast analyzer against built-in sample messages and print results."""
     print_banner()
     console.print(
         Panel(
-            "[bold]Offline demo:[/bold] scanning built-in synthetic sample messages.\n"
-            "No account, network, IMAP or keyring access is used, and nothing is deleted or saved to history.",
-            title="[bold cyan]Offline Demo[/bold cyan]",
+            t("demo.intro"),
+            title=t("demo.title"),
             border_style="cyan",
             box=box.ROUNDED,
         )
@@ -107,13 +74,7 @@ def run_demo() -> list[ScanResult]:
     kept = [result for result in results if result.decision != "SIL"]
 
     console.print(build_results_table(to_delete))
-    console.print(_build_kept_table(kept))
+    console.print(build_results_table(kept, title=t("demo.kept_title"), border_style="green"))
     console.print(build_stats_panel(stats, dry_run=True))
-    console.print(
-        Panel(
-            "[bold green]Demo complete.[/bold green] These are synthetic messages; no emails were deleted and no history was saved.",
-            border_style="green",
-            box=box.ROUNDED,
-        )
-    )
+    console.print(Panel(t("demo.done"), border_style="green", box=box.ROUNDED))
     return results

@@ -36,23 +36,32 @@ def print_banner() -> None:
     )
 
 
-def build_results_table(results: list[ScanResult]) -> Table:
-    """Geri dönüşteki mesajları silmek üzere işaretlenmiş tabloyu oluşturur."""
-    
+def build_results_table(
+    results: list[ScanResult], title: str | None = None, border_style: str = "red"
+) -> Table:
+    """Tarama sonuçlarını tablo olarak oluşturur.
+
+    Dar terminallerde Tarih sütunu atlanır; aksi halde Rich son sütunları sıfır
+    genişliğe sıkıştırır ve kararın gerekçesi görünmez olur.
+    """
+    narrow = console.width < 120
+
     table = Table(
-        title=t("styles.results.title"),
+        title=title or t("styles.results.title"),
         box=box.ROUNDED,
-        border_style="red",
+        border_style=border_style,
         show_lines=True,
     )
-    
+
     # Sütun tanımlamaları
-    table.add_column("#", style="dim", width=4)
-    table.add_column(t("styles.results.col.from"), style="cyan", max_width=35, no_wrap=True)
-    table.add_column(t("styles.results.col.subject"), style="white", max_width=50, no_wrap=True)
-    table.add_column(t("styles.results.col.date"), style="dim", max_width=22)
-    table.add_column(t("styles.results.col.size"), style="yellow", justify="right")
-    table.add_column(t("styles.results.col.reason"), style="magenta", max_width=20)
+    table.add_column("#", style="dim", width=3)
+    table.add_column(t("styles.results.col.from"), style="cyan", max_width=35, ratio=3, no_wrap=True)
+    table.add_column(t("styles.results.col.subject"), style="white", max_width=50, ratio=4, no_wrap=True)
+    if not narrow:
+        table.add_column(t("styles.results.col.date"), style="dim", max_width=22)
+    table.add_column(t("styles.results.col.size"), style="yellow", justify="right", no_wrap=True)
+    table.add_column(t("styles.results.col.reason"), style="magenta", max_width=24, min_width=14, overflow="fold")
+    table.expand = True
 
     for idx, result in enumerate(results, start=1):
         m = result.mail
@@ -62,16 +71,17 @@ def build_results_table(results: list[ScanResult]) -> Table:
             if m.size_bytes < 1024 * 1024
             else f"{m.size_bytes / (1024*1024):.2f} MB"
         )
-        
-        table.add_row(
+
+        row = [
             str(idx),
             m.sender[:35] if m.sender else t("styles.results.unknown"),
             m.subject[:50] if m.subject else t("styles.results.no_subject"),
-            m.date[:22] if m.date else "",
-            size_str,
-            result.reason,
-        )
-    
+        ]
+        if not narrow:
+            row.append(m.date[:22] if m.date else "")
+        row += [size_str, result.reason]
+        table.add_row(*row)
+
     return table
 
 
