@@ -207,7 +207,7 @@ def test_pinned_revisions_are_full_commit_hashes():
 
 
 def test_provider_loads_pinned_revision_with_trust_remote_code(monkeypatch):
-    import transformers
+    transformers = pytest.importorskip("transformers")
 
     captured = {}
 
