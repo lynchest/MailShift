@@ -1114,7 +1114,7 @@ def _apply_language(ctx, param, value):
     "--decision-threshold",
     type=click.FloatRange(0.0, 1.0),
     default=None,
-    help="Delete only when P(junk) is above this threshold (default: 0.95).",
+    help="Delete only when P(junk) is above this threshold (default: 0.91).",
 )
 @click.option("--uninstall", is_flag=True, help="Remove MailShift user data (database, logs, settings, saved credentials).")
 @click.option("--demo", is_flag=True, help="Run offline demo with built-in synthetic sample messages.")

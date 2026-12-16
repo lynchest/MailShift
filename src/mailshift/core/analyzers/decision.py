@@ -47,11 +47,11 @@ from typing import Any, Iterable, Protocol, Sequence, runtime_checkable
 from ...models.models import MailMeta, ScanResult
 from .fast import fast_analyze
 
-# Dev-calibrated default for the choice question below: delete only when the
-# summed probability of the bulk-mail types is above this value. See
-# benchmarks/TUNING.md; all data is synthetic, so calibrate on your own mail
-# before lowering it.
-DEFAULT_THRESHOLD = 0.95
+# Delete only when the summed probability of the bulk-mail types is above this
+# value. Calibrated together with the question below on the synthetic dev split
+# and on one real Turkish/English inbox (see benchmarks/TUNING.md); calibrate on
+# your own mail before lowering it.
+DEFAULT_THRESHOLD = 0.91
 
 # Approximate download size for the default 2B model (bf16 weights + code).
 DEFAULT_MODEL_SIZE_LABEL = "~3.6 GB"
@@ -78,16 +78,22 @@ JUNK_QUESTION: dict[str, Any] = {
     "instructions": "Which type of email is this?",
     "criteria": {
         "promotion": (
-            "Marketing, sales, discount, coupon, or advertising sent to many recipients."
+            "Marketing, sales, discount, coupon, or advertising sent to many recipients. "
+            "Includes surveys and contests."
         ),
         "newsletter": (
-            "Recurring newsletter, digest, or content bulletin sent to many recipients."
+            "Recurring newsletter, digest, or content bulletin sent to many recipients. "
+            "Includes product announcements, feature tips, service news and come-back "
+            "reminders."
         ),
         "spam": "Scam, phishing, fraud, or unsolicited spam.",
         "keep": (
             "Personal or work conversation, receipt, invoice, order, shipping, bank or "
             "payment notice, security alert, verification or OTP code, appointment, "
-            "school, government, or a single notification about this recipient's account."
+            "school, government, or a single notification about this recipient's account. "
+            "Includes messages from people, welcome mail, expiry and renewal notices, "
+            "activity summaries, one-time login codes, and the status of your own "
+            "listings or posts."
         ),
     },
 }

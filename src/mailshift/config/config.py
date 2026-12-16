@@ -284,7 +284,7 @@ class DecisionConfig(BaseModel):
 
     model: str = "LiquidAI/d1-2B"
     revision: Optional[str] = None
-    threshold: float = 0.95
+    threshold: float = 0.91
     device: Optional[str] = None
     torch_dtype: Optional[str] = None
     local_files_only: bool = False
