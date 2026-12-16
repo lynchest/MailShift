@@ -270,3 +270,48 @@ def test_institutional_sender_without_official_signal_is_deletable():
         )
     )
     assert result.decision == "SIL"
+
+
+@pytest.mark.parametrize(
+    "subject",
+    [
+        "Please reset your password",
+        "Reset your Acme password",
+        "Oyun Sitesi | Yeni Şifre Talebi",
+        "Şifreniz",
+        "Yeni Konumdan Girişini Doğrula",
+        "Just one more step to join Acme",
+        "Confirm your email to get started",
+        "Activate Your Acme Account!",
+        "Acme Üyelik Onaylaması",
+        "İade talebi",
+        "Depolama alanınız doldu",
+        "Depolama alanı sınırınızı aştınız",
+        "[Action Required] You've reached your bandwidth limit",
+        "example.com was deleted from your account",
+        "Acme sunucu silme",
+        "\"rapor.zip\" dosyanızın bağlantısının süresi 2 gün içinde doluyor",
+        "Transfer bağlantınız başarıyla oluşturuldu",
+        "Yeni bir depolama planı etkinleştirdiniz",
+        "Tebrikler - artık Premium üyesisiniz",
+        "Çocuğun cihazına 1 uygulama yüklendi",
+        "Deniz K. bir mesaj gönderdi!",
+        "Alex sent you a message",
+    ],
+)
+def test_account_notices_are_kept_despite_promotional_footer(subject):
+    footer = "Kampanya: %50 indirim fırsatları. Unsubscribe from this list."
+    result = fast_analyze(_meta(subject, body=footer))
+    assert result.decision == "TUT", result.reason
+
+
+@pytest.mark.parametrize(
+    "subject",
+    [
+        "Bu fırsatları beğeneceğini düşünüyoruz, büyük indirim",
+        "Ends tomorrow - 50% off your first order",
+        "Flash sale: discount on new phone plans",
+    ],
+)
+def test_account_guards_do_not_keep_plain_promotions(subject):
+    assert fast_analyze(_meta(subject, sender="news@shop.example.com", body="Unsubscribe from this list.")).decision == "SIL"

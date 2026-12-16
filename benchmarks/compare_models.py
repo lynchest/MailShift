@@ -20,7 +20,7 @@ in its own virtual environment with MailShift installed (``pip install -e .``):
 ``glide`` and ``gs1`` download and execute third-party model code, pinned below to
 the commits that were evaluated. Read that code before you run them.
 
-For decision models two thresholds are printed: MailShift's default (0.95), and
+For decision models two thresholds are printed: MailShift's default (0.91), and
 the one with the highest recall that wrongly deletes at most one wanted mail in
 the development set. The holdout is never used to choose a threshold.
 """

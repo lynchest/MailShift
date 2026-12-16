@@ -63,7 +63,7 @@ class FakeProvider:
 def test_decision_config_defaults():
     cfg = DecisionConfig()
     assert cfg.model == DEFAULT_MODEL_ID
-    assert cfg.threshold == 0.95
+    assert cfg.threshold == 0.91
     assert cfg.revision is None
 
 
