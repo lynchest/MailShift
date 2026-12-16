@@ -623,17 +623,30 @@ def main() -> int:
         default="d1-2B",
         choices=sorted(set(PROBABILITY_PROVIDERS) | GENERATIVE),
     )
-    parser.add_argument("--dataset", default=str(ROOT / "tests" / "test_ai_dataset.json"))
-    parser.add_argument("--turkish", default=str(ROOT / "benchmarks" / "data" / "turkish_mails.json"))
+    parser.add_argument(
+        "--data",
+        "--dataset",
+        dest="dataset",
+        default=str(ROOT / "tests" / "test_ai_dataset.json"),
+        help="Any labelled dataset JSON with the test_ai_dataset.json schema",
+    )
+    parser.add_argument(
+        "--turkish",
+        default=str(ROOT / "benchmarks" / "data" / "turkish_mails.json"),
+        help="Secondary labelled dataset (default: synthetic Turkish mails); pass 'none' to skip",
+    )
     parser.add_argument("--out", default=None)
     parser.add_argument("--limit", type=int, default=0, help="Smoke-test only: limit each dataset")
     args = parser.parse_args()
 
     en_items = load_dataset(Path(args.dataset))
-    tr_items = load_dataset(Path(args.turkish))
+    if str(args.turkish).strip().lower() in {"none", "off", ""}:
+        tr_items: list[dict[str, Any]] = []
+    else:
+        tr_items = load_dataset(Path(args.turkish))
     if args.limit:
         en_items = en_items[: args.limit]
-        tr_items = tr_items[: max(1, args.limit // 3)]
+        tr_items = tr_items[: max(1, args.limit // 3)] if tr_items else []
 
     print(
         f"provider={args.provider} en={len(en_items)} tr={len(tr_items)} "
