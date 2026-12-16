@@ -66,6 +66,8 @@ def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
 
 def _expunge_uids(conn: IMAPConnection, uids: list[str]) -> bool:
     """Safely expunge selected UIDs; refuse global expunge around pre-deleted mail."""
+    if not uids:
+        return True
     if any(cap.upper() == b"UIDPLUS" for cap in conn.capabilities):
         status, _ = conn.uid("expunge", ",".join(uids))
         if status != "OK":
@@ -76,6 +78,17 @@ def _expunge_uids(conn: IMAPConnection, uids: list[str]) -> bool:
     if status != "OK":
         raise RuntimeError(f"EXPUNGE returned {status}")
     return True
+
+
+def _search_deleted_uids(conn: IMAPConnection) -> set[str]:
+    status, data = conn.uid("search", None, "DELETED")
+    if status != "OK":
+        raise RuntimeError("Cannot verify deleted messages; expunge cancelled")
+    if not data or not data[0]:
+        return set()
+    raw = data[0]
+    text = raw.decode(errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+    return set(text.split())
 
 
 def _has_preexisting_deleted(conn: IMAPConnection) -> bool:
@@ -788,6 +801,23 @@ class MailEngine:
     # Deletion / trash
     # ------------------------------------------------------------------
 
+    def _guarded_expunge(self, uids: list[str]) -> bool:
+        if not uids:
+            return True
+        uidplus = any(cap.upper() == b"UIDPLUS" for cap in self._conn.capabilities)
+        if not uidplus:
+            flagged = _search_deleted_uids(self._conn)
+            foreign = flagged - set(uids)
+            if foreign:
+                message = (
+                    "Sunucuda silinmek üzere işaretlenmiş başka iletiler var; "
+                    "güvenlik için expunge iptal edildi."
+                )
+                self.action_cancel_reason = message
+                log.warning("Refusing global EXPUNGE because other \\Deleted messages exist")
+                raise _ActionAbortError(message)
+        return _expunge_uids(self._conn, uids)
+
     def delete_mails(
         self,
         uids: list[str],
@@ -845,11 +875,13 @@ class MailEngine:
 
         if self.action_cancel_reason:
             return []
+        if not deleted:
+            return []
 
         log.info("Expunging deleted messages")
         try:
             _with_retry(
-                lambda: _expunge_uids(self._conn, deleted),
+                lambda: self._guarded_expunge(deleted),
                 rl,
                 label="delete expunge",
                 on_error=lambda exc, attempt: self._recover_connection(
@@ -1050,7 +1082,7 @@ class MailEngine:
             return []
         try:
             _with_retry(
-                lambda: _expunge_uids(self._conn, moved), rl, label="trash expunge",
+                lambda: self._guarded_expunge(moved), rl, label="trash expunge",
                 on_error=lambda exc, attempt: self._recover_connection(exc, "trash expunge", attempt),
             )
         except _ActionAbortError as exc:

@@ -151,3 +151,83 @@ def test_trash_copy_connection_loss_does_not_retry_uncertain_copy() -> None:
 
     assert conn.uid.call_count == 1
     replacement.uid.assert_not_called()
+
+
+def test_delete_without_uidplus_does_not_expunge_foreign_deleted_messages() -> None:
+    engine = _make_gmail_engine()
+    conn = MagicMock()
+    conn.capabilities = (b"IMAP4REV1",)
+    search_calls = []
+
+    def _uid_side_effect(command, uid, *args):
+        if command == "search":
+            search_calls.append(uid)
+            if len(search_calls) == 1:
+                return ("OK", [b""])
+            return ("OK", [b"101 999"])
+        if command == "store":
+            return ("OK", [b"flagged"])
+        raise AssertionError(command)
+
+    conn.uid.side_effect = _uid_side_effect
+    engine._conn = conn
+
+    assert engine.delete_mails(["101"]) == []
+    conn.expunge.assert_not_called()
+    assert engine.action_cancel_reason is not None
+
+
+def test_delete_with_empty_uid_list_does_not_expunge() -> None:
+    engine = _make_gmail_engine()
+    conn = MagicMock()
+    conn.capabilities = (b"IMAP4REV1",)
+    conn.uid.return_value = ("OK", [b""])
+    engine._conn = conn
+
+    assert engine.delete_mails([]) == []
+    conn.expunge.assert_not_called()
+
+
+def test_delete_without_uidplus_expunges_when_only_selected_uids_deleted() -> None:
+    engine = _make_gmail_engine()
+    conn = MagicMock()
+    conn.capabilities = (b"IMAP4REV1",)
+    search_calls = []
+
+    def _uid_side_effect(command, uid, *args):
+        if command == "search":
+            search_calls.append(uid)
+            return ("OK", [b"" if len(search_calls) == 1 else b"101"])
+        if command == "store":
+            return ("OK", [b"flagged"])
+        raise AssertionError(command)
+
+    conn.uid.side_effect = _uid_side_effect
+    conn.expunge.return_value = ("OK", [b"expunged"])
+    engine._conn = conn
+
+    assert engine.delete_mails(["101"]) == ["101"]
+    conn.expunge.assert_called_once_with()
+    assert len(search_calls) == 2
+
+
+def test_trash_without_uidplus_does_not_expunge_foreign_deleted_messages() -> None:
+    engine = _make_gmail_engine()
+    conn = MagicMock()
+    conn.capabilities = (b"IMAP4REV1",)
+    conn.list.return_value = ("OK", [b'(\\HasNoChildren \\Trash) "/" "Trash"'])
+    search_calls = []
+
+    def _uid_side_effect(command, uid, *args):
+        if command == "search":
+            search_calls.append(uid)
+            return ("OK", [b"" if len(search_calls) == 1 else b"501 999"])
+        if command in ("copy", "store"):
+            return ("OK", [b"ok"])
+        raise AssertionError(command)
+
+    conn.uid.side_effect = _uid_side_effect
+    engine._conn = conn
+
+    assert engine.move_to_trash(["501"], trash_folder="Trash") == []
+    conn.expunge.assert_not_called()
