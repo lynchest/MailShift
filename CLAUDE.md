@@ -39,7 +39,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 **Key files**:
 - `blacklist.json` — category map at repo root (`{"promotion": [...]}`); `whitelist.json` — JSON array at repo root. Wheel builds bundle both into `mailshift/` via hatch `force-include`.
-- `utils/paths.py` — `ROOT_DIR` resolves to repo root in a source checkout or package directory in a wheel install; `get_path()` blocks traversal. Runtime data (`mailshift.db`, `logs/`, `worker_profiles.json`, `power_user_settings.json`) is relative to `ROOT_DIR`.
+- `utils/paths.py` — mutable user data lives in a per-user data directory (`%LOCALAPPDATA%\MailShift`, `~/Library/Application Support/MailShift`, `$XDG_DATA_HOME/mailshift` or `~/.local/share/mailshift`), overridable with `MAILSHIFT_DATA_DIR`. `DATA_DIR`/`ROOT_DIR` point there; `get_path()` blocks traversal; `initialize_user_data()` seeds keyword defaults and copies legacy files without deleting them. Runtime data (`mailshift.db`, `logs/`, `worker_profiles.json`, `power_user_settings.json`, user keyword lists) is relative to `ROOT_DIR`.
 - `utils/unsubscribe.py` — `UnsubscribeEntry`, `build_unsubscribe_entries()`, `perform_unsubscribe()`, `export_unsubscribe_links()`.
 - `utils/updater.py` — startup update check: Git remote for clean source checkouts, PyPI for installed packages.
 
@@ -65,7 +65,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - `perform_unsubscribe()` uses stdlib `urllib.request` with SSRF protections (blocks non-http(s)/private/local hosts, validates redirects, pins IPs) and tries GET then RFC 8058 one-click POST (`List-Unsubscribe=One-Click`). Do not swap in bare `requests`.
 - `fetch_headers_concurrent` is sequential at IMAP level (single connection). Do not add per-thread IMAP connections without careful locking.
 - `list_uids()` reverses UIDs (`[::-1]`) so newest-first; `scan_limit` skips oldest emails.
-- `database.py` resolves `DB_FILE` via `get_path("mailshift.db")` (root/package directory), not CWD.
+- `database.py` resolves `DB_FILE` via `get_path("mailshift.db")` (per-user data directory), not CWD.
 - `ScanStats.errors` is initialized in `__post_init__`, not as a class-level default list.
 - `pro.py` decision parsing accepts plain-text/JSON-like LLM outputs and normalizes Turkish dotted/dotless `i`; keep the `TUT` fallback.
 - `pro.py` uses Ollama `/api/chat` with a JSON decision schema, reads `message.content` first (then `response`), and sends `think: false` plus higher `num_predict` for `qwen3.5` models to avoid empty content.

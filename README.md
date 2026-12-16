@@ -232,7 +232,7 @@ Startup also runs a version check: source checkouts compare the local Git commit
 
 Keywords are matched as escaped literals, case-insensitively (not as regular expressions). You can edit the JSON files directly or use the CLI (`--add-whitelist`, `--remove-whitelist`, `--add-blacklist`, `--remove-blacklist`). CLI changes are saved to the JSON files and reloaded; a separate already-running MailShift process would need to be restarted to see external file edits.
 
-In a source checkout these files live in the repository root. A wheel/pipx install ships default copies in the `mailshift` package directory and keeps runtime data (SQLite cache, logs, learned worker profiles, edited keyword files) there too.
+Mutable user data lives in a per-user data directory: `%LOCALAPPDATA%\MailShift` on Windows, `~/Library/Application Support/MailShift` on macOS, and `$XDG_DATA_HOME/mailshift` (fallback `~/.local/share/mailshift`) on Linux. Set `MAILSHIFT_DATA_DIR` to override it. On first use MailShift seeds `whitelist.json` and `blacklist.json` from the packaged defaults and copies any legacy files from an older repo-root or package-directory location without deleting the originals; your edits are stored in the user data directory.
 
 ---
 
@@ -283,7 +283,7 @@ MailShift/
 └── tests/                       # pytest suite
 ```
 
-Runtime files: `mailshift.db` (SQLite cache), `logs/` (`mailshift.log`, `cleanup_log_*.json`, optional unsubscribe exports), `worker_profiles.json`, and `power_user_settings.json`. Delete `mailshift.db` to force a fresh header/body fetch.
+Runtime files (inside the per-user data directory described above): `mailshift.db` (SQLite cache), `logs/` (`mailshift.log`, `cleanup_log_*.json`, optional unsubscribe exports), `worker_profiles.json`, `power_user_settings.json`, and your `whitelist.json`/`blacklist.json`. Delete `mailshift.db` to force a fresh header/body fetch.
 
 ---
 
