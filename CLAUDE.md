@@ -46,7 +46,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 ## Critical conventions
 
 - **Decision strings are Turkish**: `"SIL"` (delete), `"TUT"` (keep). Never use English equivalents in `ScanResult.decision`.
-- **`dry_run=True` is the immutable default** (`AppConfig`, `--dry-run/--no-dry-run`). Never change the default; destructive actions require explicit confirmation.
+- **`dry_run=True` is the immutable default** (`AppConfig`, `--dry-run/--no-dry-run`). Never change the default; destructive actions require explicit confirmation. Dry run must never mutate IMAP or send unsubscribe requests; the menu omits delete/trash and tells users to re-run with `--no-dry-run`.
 - **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`.
 - **Emails with `has_attachment=True` always return `"TUT"`** — keep this guard in `core/analyzers/fast.py`.
 - **`IMAPConfig.password` is `SecretStr`** — access via `.get_secret_value()` only.

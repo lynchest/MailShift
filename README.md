@@ -202,7 +202,7 @@ Passing `--mode pro` without `--username`/`--password` still prompts for credent
 | `--host TEXT` | Custom IMAP hostname. Prompted for custom provider if omitted. |
 | `--port INTEGER` | Custom IMAP port (default `993`). |
 | `--use-ssl / --no-ssl` | Use SSL for a custom IMAP connection (default: enabled). |
-| `--dry-run / --no-dry-run` | Dry-run flag, default enabled. Dry-run shows a preview panel and writes a preview log; the post-scan menu still asks explicitly before deleting or moving to Trash. |
+| `--dry-run / --no-dry-run` | Dry-run flag, default enabled. Dry-run shows a preview panel and writes a preview log but never mutates IMAP (no delete/trash) and never sends unsubscribe requests; re-run with `--no-dry-run` (including with the interactive wizard) to perform live actions after confirmation. |
 | `--scan-limit INTEGER` | Maximum number of messages to scan, newest first. Default: all. |
 | `--since TEXT` | Inclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`. |
 | `--before TEXT` | Exclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`; must be after `--since`. |

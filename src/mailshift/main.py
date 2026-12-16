@@ -114,7 +114,7 @@ from .ui.cli import (
 )
 
 
-def _prompt_unsubscribe(to_delete: list) -> None:
+def _prompt_unsubscribe(to_delete: list, perform_fn=None, dry_run: bool = False) -> None:
     """
     After a scan, offer the user three unsubscribe options for emails
     that carry a List-Unsubscribe HTTP URL.
@@ -136,6 +136,25 @@ def _prompt_unsubscribe(to_delete: list) -> None:
         border_style="magenta",
         box=box.ROUNDED,
     ))
+    if dry_run:
+        console.print(Panel(
+            "[bold yellow]Dry run etkin: abonelik iptal istekleri gönderilmeyecek.[/bold yellow]\n"
+            "Gerçekten abonelikten çıkmak için MailShift'i [bold]--no-dry-run[/bold] ile yeniden çalıştırın.",
+            title="[bold yellow]Dry Run[/bold yellow]",
+            border_style="yellow",
+            box=box.ROUNDED,
+        ))
+        console.print(
+            "  [bold magenta][3][/bold magenta] Abonelik linklerini dosyaya aktar\n"
+            "  [bold magenta][4][/bold magenta] Atla\n"
+        )
+        choice = Prompt.ask("[bold]Seçiminiz[/bold]", choices=["3", "4"], default="4")
+        if choice == "3":
+            _do_export_unsubscribe(entries, export_unsubscribe_links)
+        else:
+            console.print("[yellow]Dry run: abonelik isteği gönderilmedi.[/yellow]")
+        return
+
     console.print(
         "  [bold magenta][1][/bold magenta] Tümünden otomatik abonelik iptali\n"
         "  [bold magenta][2][/bold magenta] Seçerek abonelik iptali\n"
@@ -143,11 +162,12 @@ def _prompt_unsubscribe(to_delete: list) -> None:
         "  [bold magenta][4][/bold magenta] Atla\n"
     )
     choice = Prompt.ask("[bold]Seçiminiz[/bold]", choices=["1", "2", "3", "4"], default="4")
+    perform_fn = perform_fn or perform_unsubscribe
 
     if choice == "1":
-        _do_unsubscribe_all(entries, perform_unsubscribe)
+        _do_unsubscribe_all(entries, perform_fn)
     elif choice == "2":
-        _do_unsubscribe_select(entries, perform_unsubscribe)
+        _do_unsubscribe_select(entries, perform_fn)
     elif choice == "3":
         _do_export_unsubscribe(entries, export_unsubscribe_links)
 
@@ -811,6 +831,17 @@ def _display_results(to_delete: List[ScanResult], stats: ScanStats, cfg: AppConf
 
 def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: ScanStats, cfg: AppConfig, choice: str) -> None:
     """Delete messages, move them to trash, or skip the action."""
+    if choice in ("1", "2") and cfg.dry_run:
+        console.print(Panel(
+            "[bold yellow]Dry run etkin: hiçbir e-posta silinmedi veya taşınmadı.[/bold yellow]\n"
+            "Gerçekten silmek için MailShift'i [bold]--no-dry-run[/bold] ile yeniden çalıştırın.",
+            title="[bold yellow]Dry Run Koruması[/bold yellow]",
+            border_style="yellow",
+            box=box.ROUNDED,
+        ))
+        _prompt_unsubscribe(to_delete, dry_run=True)
+        return
+
     if choice in ("1", "2"):
         trash_folder = {Provider.GMAIL: "[Gmail]/Trash", Provider.PROTON: "Trash"}.get(cfg.provider, "Trash")
         delete_uids = [r.mail.uid for r in to_delete]
@@ -848,11 +879,33 @@ def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: Scan
                 f"[bold green]✔ {len(deleted)} mesaj {'kalıcı olarak silindi' if choice == '1' else 'çöp kutusuna taşındı'}.[/bold green]\n"
                 f"[dim]Log kaydedildi: {log_file}[/dim]", title="[bold green]İşlem Tamamlandı[/bold green]", border_style="green", box=box.ROUNDED
             ))
-        _prompt_unsubscribe(to_delete)
+        _prompt_unsubscribe(to_delete, dry_run=False)
     else:
-        _prompt_unsubscribe(to_delete)
+        _prompt_unsubscribe(to_delete, dry_run=cfg.dry_run)
         console.print("[yellow]İşlem iptal edildi.[/yellow]")
 
+
+
+def _handle_post_scan_action(
+    engine: MailEngine, to_delete: List[ScanResult], stats: ScanStats, cfg: AppConfig,
+) -> None:
+    """Offer post-scan actions; dry runs never expose delete/trash actions."""
+    if cfg.dry_run:
+        console.print(Panel(
+            "[bold yellow]Dry run etkin: hiçbir e-posta silinmedi.[/bold yellow]\n"
+            "Gerçekten silmek veya çöp kutusuna taşımak için MailShift'i "
+            "[bold]--no-dry-run[/bold] ile yeniden çalıştırın.",
+            title="[bold yellow]Dry Run Önizlemesi[/bold yellow]",
+            border_style="yellow",
+            box=box.ROUNDED,
+        ))
+        _prompt_unsubscribe(to_delete, dry_run=True)
+        return
+
+    console.print("\n  [bold cyan][1][/bold cyan] Kalıcı Sil  [dim](geri alınamaz)[/dim]\n  [bold cyan][2][/bold cyan] Çöp Kutusuna Gönder\n  [bold cyan][3][/bold cyan] İptal\n")
+    choice = Prompt.ask(f"[bold]{len(to_delete)} mesaj için ne yapmak istersiniz?[/bold]", choices=["1", "2", "3"], default="3")
+    clear_console()
+    _delete_or_move(engine, to_delete, stats, cfg, choice)
 
 
 @click.command(context_settings={"help_option_names": ["-h", "--help"]})
@@ -950,11 +1003,7 @@ def main(
             
         _display_results(to_delete, stats, cfg, export_file)
 
-        console.print("\n  [bold cyan][1][/bold cyan] Kalıcı Sil  [dim](geri alınamaz)[/dim]\n  [bold cyan][2][/bold cyan] Çöp Kutusuna Gönder\n  [bold cyan][3][/bold cyan] İptal\n")
-        choice = Prompt.ask(f"[bold]{len(to_delete)} mesaj için ne yapmak istersiniz?[/bold]", choices=["1", "2", "3"], default="3")
-        clear_console()
-
-        _delete_or_move(engine, to_delete, stats, cfg, choice)
+        _handle_post_scan_action(engine, to_delete, stats, cfg)
 
     except KeyboardInterrupt:
         log.warning("Process interrupted by user (KeyboardInterrupt)")

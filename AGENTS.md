@@ -52,7 +52,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 ## Critical conventions
 
 - **Decision strings are Turkish**: `"SIL"` (delete), `"TUT"` (keep). Never use English equivalents in `ScanResult.decision`.
-- **`dry_run=True` is the immutable default** (`AppConfig` and `--dry-run/--no-dry-run`). Never change the default; destructive actions must follow explicit user confirmation.
+- **`dry_run=True` is the immutable default** (`AppConfig` and `--dry-run/--no-dry-run`). Never change the default; destructive actions must follow explicit user confirmation. In dry run the post-scan menu offers no delete/trash action, `_delete_or_move()` refuses mutations, and `_prompt_unsubscribe()` sends no unsubscribe requests; tell users to re-run with `--no-dry-run`. Interactive users reach live actions by launching the wizard with `--no-dry-run`.
 - **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`. Safety-first.
 - **Emails with `has_attachment=True` always return `"TUT"`** (guard in `core/analyzers/fast.py`). Do not remove it.
 - **Fast analyzer text split**: whitelist + safety-guard check `full_text` (subject + sender + body preview); blacklist checks `content_text` (subject + body preview only, sender excluded) to avoid false positives from legitimate automated senders such as `no-reply@github.com`.
@@ -92,5 +92,4 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 ## Current known gaps
 
-- The post-scan interactive menu currently offers delete/trash even when `dry_run=True` (dry-run adds preview logging/warnings). Treat the documented dry-run constraint above as the intended behavior when changing this flow.
 - `--uninstall` (`handle_uninstall()` in `ui/cli.py`) deletes files under `ROOT_DIR` including repository files in a source checkout; review before invoking or changing.
