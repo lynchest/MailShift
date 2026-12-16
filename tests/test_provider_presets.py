@@ -63,6 +63,13 @@ def _make_engine(provider: Provider) -> MailEngine:
     return MailEngine(cfg)
 
 
+def _mock_conn(uidvalidity: str = "10") -> MagicMock:
+    conn = MagicMock()
+    conn.select.return_value = ("OK", [b"1"])
+    conn.untagged_responses = {"UIDVALIDITY": [uidvalidity.encode()]}
+    return conn
+
+
 def _uidplus_copy_store_expunge_side_effect(accepted_folder: str):
     def _side_effect(command, uid, *args):
         if command == "copy":
@@ -80,7 +87,7 @@ def _uidplus_copy_store_expunge_side_effect(accepted_folder: str):
 @pytest.mark.parametrize("provider", NEW_PROVIDERS)
 def test_provider_move_to_trash_uses_trash_folder_and_marks_deleted(provider):
     engine = _make_engine(provider)
-    conn = MagicMock()
+    conn = _mock_conn()
     conn.capabilities = (b"IMAP4REV1", b"UIDPLUS")
     conn.list.return_value = (
         "OK",
@@ -119,7 +126,7 @@ def test_provider_move_to_trash_uses_trash_folder_and_marks_deleted(provider):
 )
 def test_special_use_trash_flag_finds_localized_folder(provider, localized_folder):
     engine = _make_engine(provider)
-    conn = MagicMock()
+    conn = _mock_conn()
     conn.capabilities = (b"IMAP4REV1", b"UIDPLUS")
     conn.list.return_value = (
         "OK",
@@ -157,7 +164,7 @@ def test_special_use_trash_flag_finds_localized_folder(provider, localized_folde
 )
 def test_localized_trash_names_without_special_use_flag(folder_name):
     engine = _make_engine(Provider.GMX)
-    conn = MagicMock()
+    conn = _mock_conn()
     conn.capabilities = (b"IMAP4REV1", b"UIDPLUS")
     conn.list.return_value = (
         "OK",
@@ -183,7 +190,7 @@ def test_billing_folder_is_not_mistaken_for_bin():
 
 def test_non_gmail_never_uses_gmail_trash_fallbacks():
     engine = _make_engine(Provider.FASTMAIL)
-    conn = MagicMock()
+    conn = _mock_conn()
     conn.capabilities = (b"IMAP4REV1", b"UIDPLUS")
     conn.list.return_value = ("NO", [b"list failed"])
     conn.uid.return_value = ("NO", [b"bad destination"])
@@ -201,7 +208,7 @@ def test_non_gmail_never_uses_gmail_trash_fallbacks():
 @pytest.mark.parametrize("provider", NEW_PROVIDERS)
 def test_provider_delete_without_uidplus_guards_expunge(provider):
     engine = _make_engine(provider)
-    conn = MagicMock()
+    conn = _mock_conn()
     conn.capabilities = (b"IMAP4REV1",)
     search_calls = []
 

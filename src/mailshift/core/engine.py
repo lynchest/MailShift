@@ -3,6 +3,8 @@ from __future__ import annotations
 import email
 import email.header
 import imaplib
+import ipaddress
+import os
 import re
 import socket
 import ssl
@@ -124,8 +126,45 @@ def chunk_list(lst: list, n: int):
         yield lst[i : i + n]
 
 
+class _PlaintextConnectionError(ValueError, RuntimeError):
+    """Raised when an unencrypted IMAP connection to a remote host is refused."""
+
+
+def _is_loopback_host(host: str) -> bool:
+    """Return True for localhost and loopback IP literals (e.g. Proton Bridge)."""
+    normalized = (host or "").strip().strip("[]").rstrip(".").lower()
+    if not normalized:
+        return False
+    if normalized == "localhost":
+        return True
+    try:
+        address = ipaddress.ip_address(normalized.split("%", 1)[0])
+    except ValueError:
+        return False
+    if address.is_loopback:
+        return True
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped.is_loopback
+    return False
+
+
+def _validate_plaintext_connection(cfg: IMAPConfig) -> None:
+    """Refuse cleartext IMAP login to remote hosts unless explicitly overridden."""
+    if cfg.use_ssl or _is_loopback_host(cfg.host):
+        return
+    override = (os.environ.get("MAILSHIFT_ALLOW_PLAINTEXT") or "").strip().lower()
+    if override in {"1", "true", "yes"}:
+        return
+    raise _PlaintextConnectionError(
+        f"Refusing plaintext IMAP login to non-loopback host '{cfg.host}': "
+        "credentials would be sent unencrypted/cleartext. Enable SSL/TLS or set "
+        "MAILSHIFT_ALLOW_PLAINTEXT=1 to explicitly allow this."
+    )
+
+
 def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
     """Open an IMAP connection with an explicit socket timeout."""
+    _validate_plaintext_connection(cfg)
     conn = (
         imaplib.IMAP4_SSL(cfg.host, cfg.port, ssl_context=ssl.create_default_context(), timeout=timeout)
         if cfg.use_ssl
@@ -516,21 +555,55 @@ class MailEngine:
         self._conn = new_conn
         new_uidvalidity = _extract_uidvalidity(new_conn)
         if (
-            old_uidvalidity is not None
-            and new_uidvalidity is not None
-            and old_uidvalidity != new_uidvalidity
+            old_uidvalidity is None
+            or new_uidvalidity is None
+            or old_uidvalidity != new_uidvalidity
         ):
             message = t("engine.uidvalidity_changed")
             self.action_cancel_reason = message
             log.error(
-                f"UIDVALIDITY changed during reconnect "
+                f"UIDVALIDITY could not be verified after reconnect "
                 f"({old_uidvalidity} -> {new_uidvalidity}); aborting action"
             )
             raise _ActionAbortError(message)
-        if new_uidvalidity is not None:
-            self._uidvalidity = new_uidvalidity
+        self._uidvalidity = new_uidvalidity
         self._activate_cache_scope()
         log.info("IMAP reconnect successful; INBOX re-selected")
+
+    def _revalidate_uidvalidity(self, label: str) -> None:
+        """Re-SELECT INBOX and verify UIDVALIDITY right before mutating mail."""
+        if self._conn is None or self._uidvalidity is None:
+            message = t("engine.uidvalidity_changed")
+            self.action_cancel_reason = message
+            raise _ActionAbortError(message)
+        try:
+            select_result = self._conn.select("INBOX")
+        except _ActionAbortError:
+            raise
+        except Exception as exc:
+            message = t("engine.uidvalidity_changed")
+            self.action_cancel_reason = message
+            log.error(
+                f"Cannot re-select INBOX to verify UIDVALIDITY before {label}: "
+                f"{exc}; aborting action"
+            )
+            raise _ActionAbortError(message) from exc
+        status = (
+            select_result[0]
+            if isinstance(select_result, tuple) and select_result
+            else select_result
+        )
+        current = _extract_uidvalidity(self._conn) if status == "OK" else None
+        if status != "OK" or current is None or current != self._uidvalidity:
+            message = t("engine.uidvalidity_changed")
+            self.action_cancel_reason = message
+            log.error(
+                f"UIDVALIDITY could not be verified before {label} "
+                f"(expected={self._uidvalidity}, got={current}, "
+                f"select={status}); aborting action"
+            )
+            raise _ActionAbortError(message)
+        log.debug(f"UIDVALIDITY verified before {label}: {current}")
 
     def __enter__(self) -> MailEngine:
         self.connect()
@@ -880,6 +953,7 @@ class MailEngine:
     def _guarded_expunge(self, uids: list[str]) -> bool:
         if not uids:
             return True
+        self._revalidate_uidvalidity("expunge")
         uidplus = any(cap.upper() == b"UIDPLUS" for cap in self._conn.capabilities)
         if not uidplus:
             flagged = _search_deleted_uids(self._conn)
@@ -890,6 +964,40 @@ class MailEngine:
                 log.warning("Refusing global EXPUNGE because other \\Deleted messages exist")
                 raise _ActionAbortError(message)
         return _expunge_uids(self._conn, uids)
+
+    def _clear_deleted_flags(self, uids: list[str], label: str) -> bool:
+        """Remove only the \\Deleted flag we added to *uids* after a failed action."""
+        if not uids:
+            return True
+        uid_str = ",".join(uids)
+
+        def _unflag():
+            status, _ = self._conn.uid("store", uid_str, "-FLAGS", r"(\Deleted)")
+            if status != "OK":
+                raise RuntimeError(f"STORE -FLAGS returned {status}")
+
+        try:
+            _with_retry(
+                _unflag,
+                self._rl,
+                label=label,
+                on_error=lambda exc, attempt, lbl=label: self._recover_connection(
+                    exc, lbl, attempt
+                ),
+            )
+            log.info(f"Cleared temporary \\Deleted flags for {len(uids)} messages")
+            return True
+        except Exception as exc:
+            message = t("engine.flags_cleanup_failed")
+            if self.action_cancel_reason:
+                self.action_cancel_reason = f"{self.action_cancel_reason} {message}"
+            else:
+                self.action_cancel_reason = message
+            log.error(
+                f"Could not clear \\Deleted flags for UIDs {uid_str} after "
+                f"cancellation: {exc}. {message}"
+            )
+            return False
 
     def delete_mails(
         self,
@@ -918,6 +1026,13 @@ class MailEngine:
 
         for chunk_idx, chunk in enumerate(chunks, start=1):
             uid_str = ",".join(chunk)
+            try:
+                self._revalidate_uidvalidity(
+                    f"delete chunk {chunk_idx}/{total_chunks}"
+                )
+            except _ActionAbortError as exc:
+                log.error(f"Delete chunk {chunk_idx}/{total_chunks} aborted: {exc}")
+                break
 
             def _store(u=uid_str):
                 status, _ = self._conn.uid("store", u, "+FLAGS", r"(\Deleted)")
@@ -947,6 +1062,7 @@ class MailEngine:
                 time.sleep(rl.chunk_delay)
 
         if self.action_cancel_reason:
+            self._clear_deleted_flags(deleted, "delete flag cleanup")
             return []
         if not deleted:
             return []
@@ -963,9 +1079,11 @@ class MailEngine:
             )
         except _ActionAbortError as exc:
             log.error(f"Delete expunge aborted: {exc}")
+            self._clear_deleted_flags(deleted, "delete flag cleanup")
             return []
         except Exception as exc:
             log.error(f"Delete expunge failed after retries: {exc}")
+            self._clear_deleted_flags(deleted, "delete flag cleanup")
             return []
 
         log.info(f"Deleted {len(deleted)} messages successfully")
@@ -1082,6 +1200,13 @@ class MailEngine:
             uid_str = ",".join(chunk)
             chunk_folders = list(folders)
             copy_attempted = False
+            try:
+                self._revalidate_uidvalidity(
+                    f"trash chunk {chunk_idx}/{total_chunks}"
+                )
+            except _ActionAbortError as exc:
+                log.error(f"Trash chunk {chunk_idx}/{total_chunks} aborted: {exc}")
+                break
 
             # --- HATA DÜZELTİLDİ: Copy ve Store işlemleri ayrıldı ---
             def _copy(u=uid_str):
@@ -1123,6 +1248,15 @@ class MailEngine:
                 )
                 
                 # 2. Aşama: Etiketleme (Eğer koparsa kopyalama baştan yapılmaz, sadece bu denenir)
+                try:
+                    self._revalidate_uidvalidity(
+                        f"trash chunk store {chunk_idx}/{total_chunks}"
+                    )
+                except _ActionAbortError as exc:
+                    log.error(
+                        f"Trash chunk {chunk_idx}/{total_chunks} aborted: {exc}"
+                    )
+                    break
                 _with_retry(
                     _store_deleted, rl, label=f"trash chunk store {chunk_idx}/{total_chunks}",
                     on_error=lambda exc, attempt, lbl=(
@@ -1144,6 +1278,7 @@ class MailEngine:
                 time.sleep(rl.chunk_delay)
 
         if self.action_cancel_reason:
+            self._clear_deleted_flags(moved, "trash flag cleanup")
             return []
         if not moved:
             return []
@@ -1154,9 +1289,11 @@ class MailEngine:
             )
         except _ActionAbortError as exc:
             log.error(f"Trash expunge aborted: {exc}")
+            self._clear_deleted_flags(moved, "trash flag cleanup")
             return []
         except Exception as exc:
             log.error(f"Trash expunge failed after retries: {exc}")
+            self._clear_deleted_flags(moved, "trash flag cleanup")
             return []
 
         log.info(f"Moved {len(moved)} messages to trash successfully")
