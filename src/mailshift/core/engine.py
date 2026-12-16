@@ -210,6 +210,10 @@ def _extract_body_preview(msg: Message, max_chars: int = 500) -> str:
 # Retry helper
 # ---------------------------------------------------------------------------
 
+class _ActionAbortError(RuntimeError):
+    """Raised when an operation must stop immediately for safety."""
+
+
 def _with_retry(
     fn: Callable,
     rl: RateLimitConfig,
@@ -222,11 +226,15 @@ def _with_retry(
     for attempt in range(1, rl.max_retries + 1):
         try:
             return fn()
+        except _ActionAbortError:
+            raise
         except Exception as exc:
             last_exc = exc
             if on_error:
                 try:
                     on_error(exc, attempt)
+                except _ActionAbortError:
+                    raise
                 except Exception as hook_exc:
                     log.warning(
                         f"Retry hook failed for '{label}' on attempt {attempt}: "
@@ -397,9 +405,40 @@ class MailEngine:
             except Exception:
                 pass
 
-        self._conn = _connect(self.cfg.imap, timeout=self._rl.connect_timeout)
-        self._conn.select("INBOX")
-        new_uidvalidity = _extract_uidvalidity(self._conn)
+        old_uidvalidity = self._uidvalidity
+        new_conn = _connect(self.cfg.imap, timeout=self._rl.connect_timeout)
+        try:
+            select_result = new_conn.select("INBOX")
+            if (
+                isinstance(select_result, tuple)
+                and select_result
+                and select_result[0] != "OK"
+            ):
+                raise RuntimeError(f"INBOX SELECT returned {select_result[0]}")
+        except Exception:
+            try:
+                new_conn.logout()
+            except Exception:
+                pass
+            self._conn = None
+            raise
+        self._conn = new_conn
+        new_uidvalidity = _extract_uidvalidity(new_conn)
+        if (
+            old_uidvalidity is not None
+            and new_uidvalidity is not None
+            and old_uidvalidity != new_uidvalidity
+        ):
+            message = (
+                "Posta kutusu UIDVALIDITY değeri değişti; "
+                "yanlış iletileri silmemek için işlem iptal edildi."
+            )
+            self.action_cancel_reason = message
+            log.error(
+                f"UIDVALIDITY changed during reconnect "
+                f"({old_uidvalidity} -> {new_uidvalidity}); aborting action"
+            )
+            raise _ActionAbortError(message)
         if new_uidvalidity is not None:
             self._uidvalidity = new_uidvalidity
         self._activate_cache_scope()
@@ -502,6 +541,8 @@ class MailEngine:
                         f"fetch chunk {chunk_idx}/{total_chunks}"
                     ): _on_fetch_error(exc, attempt, lbl),
                 )
+            except _ActionAbortError:
+                raise
             except Exception as exc:
                 log.error(f"Chunk {chunk_idx}/{total_chunks} failed permanently: {exc}")
                 chunk_results = []
@@ -602,6 +643,8 @@ class MailEngine:
                         f"body chunk {chunk_idx}/{total_chunks}"
                     ): self._recover_connection(exc, lbl, attempt),
                 )
+            except _ActionAbortError:
+                raise
             except Exception as exc:
                 log.error(f"Body chunk {chunk_idx}/{total_chunks} failed permanently: {exc}")
                 chunk_results = []
@@ -752,6 +795,7 @@ class MailEngine:
     ) -> list[str]:
         assert self._conn, "Not connected"
         self.action_cancel_reason = None
+        self._ensure_uidvalidity()
         rl = self._rl
         deleted: list[str] = []
         chunks = list(chunk_list(uids, rl.delete_chunk_size))
@@ -790,11 +834,17 @@ class MailEngine:
                 if progress_cb:
                     for uid in chunk:
                         progress_cb(uid)
+            except _ActionAbortError as e:
+                log.error(f"Delete chunk {chunk_idx}/{total_chunks} aborted: {e}")
+                break
             except Exception as e:
                 log.error(f"Delete chunk {chunk_idx}/{total_chunks} failed: {e}")
 
             if chunk_idx < total_chunks and rl.chunk_delay > 0:
                 time.sleep(rl.chunk_delay)
+
+        if self.action_cancel_reason:
+            return []
 
         log.info("Expunging deleted messages")
         try:
@@ -806,6 +856,9 @@ class MailEngine:
                     exc, "delete expunge", attempt
                 ),
             )
+        except _ActionAbortError as exc:
+            log.error(f"Delete expunge aborted: {exc}")
+            return []
         except Exception as exc:
             log.error(f"Delete expunge failed after retries: {exc}")
             return []
@@ -828,6 +881,8 @@ class MailEngine:
                 else:
                     log.warning(f"Trash folder LIST returned status={status}")
                 break
+            except _ActionAbortError:
+                raise
             except Exception as e:
                 if self._is_connection_error(e) and attempt < self._rl.max_retries:
                     self._force_reconnect("trash folder discovery", attempt)
@@ -899,8 +954,13 @@ class MailEngine:
     ) -> list[str]:
         assert self._conn, "Not connected"
         self.action_cancel_reason = None
+        self._ensure_uidvalidity()
         rl = self._rl
-        folders = self._resolve_trash_folders(trash_folder)
+        try:
+            folders = self._resolve_trash_folders(trash_folder)
+        except _ActionAbortError as e:
+            log.error(f"Trash folder discovery aborted: {e}")
+            return []
         moved: list[str] = []
         chunks = list(chunk_list(uids, rl.delete_chunk_size))
         total_chunks = len(chunks)
@@ -975,12 +1035,17 @@ class MailEngine:
                 if progress_cb:
                     for uid in chunk:
                         progress_cb(uid)
+            except _ActionAbortError as e:
+                log.error(f"Trash chunk {chunk_idx}/{total_chunks} aborted: {e}")
+                break
             except Exception as e:
                 log.error(f"Trash chunk {chunk_idx}/{total_chunks} failed: {e}")
 
             if chunk_idx < total_chunks and rl.chunk_delay > 0:
                 time.sleep(rl.chunk_delay)
 
+        if self.action_cancel_reason:
+            return []
         if not moved:
             return []
         try:
@@ -988,6 +1053,9 @@ class MailEngine:
                 lambda: _expunge_uids(self._conn, moved), rl, label="trash expunge",
                 on_error=lambda exc, attempt: self._recover_connection(exc, "trash expunge", attempt),
             )
+        except _ActionAbortError as exc:
+            log.error(f"Trash expunge aborted: {exc}")
+            return []
         except Exception as exc:
             log.error(f"Trash expunge failed after retries: {exc}")
             return []
