@@ -17,6 +17,7 @@ from bs4 import BeautifulSoup
 
 from ..models.models import MailMeta, ScanResult, ScanStats
 from ..config.config import AppConfig, IMAPConfig, Mode, Provider, RateLimitConfig
+from ..i18n import t
 from ..utils.logger import log
 
 # ---------------------------------------------------------------------------
@@ -442,10 +443,7 @@ class MailEngine:
             and new_uidvalidity is not None
             and old_uidvalidity != new_uidvalidity
         ):
-            message = (
-                "Posta kutusu UIDVALIDITY değeri değişti; "
-                "yanlış iletileri silmemek için işlem iptal edildi."
-            )
+            message = t("engine.uidvalidity_changed")
             self.action_cancel_reason = message
             log.error(
                 f"UIDVALIDITY changed during reconnect "
@@ -810,10 +808,7 @@ class MailEngine:
             flagged = _search_deleted_uids(self._conn)
             foreign = flagged - set(uids)
             if foreign:
-                message = (
-                    "Sunucuda silinmek üzere işaretlenmiş başka iletiler var; "
-                    "güvenlik için expunge iptal edildi."
-                )
+                message = t("engine.foreign_deleted")
                 self.action_cancel_reason = message
                 log.warning("Refusing global EXPUNGE because other \\Deleted messages exist")
                 raise _ActionAbortError(message)
@@ -838,7 +833,7 @@ class MailEngine:
             try:
                 if _has_preexisting_deleted(self._conn):
                     log.warning("Pre-existing \\Deleted messages found; deletion cancelled to protect them")
-                    self.action_cancel_reason = "Önceden silinmiş iletiler bulundu; mevcut iletileri korumak için işlem iptal edildi."
+                    self.action_cancel_reason = t("engine.preexisting_deleted")
                     return []
             except Exception as exc:
                 log.error(f"Cannot safely delete messages: {exc}")
@@ -1006,7 +1001,7 @@ class MailEngine:
             try:
                 if _has_preexisting_deleted(self._conn):
                     log.warning("Pre-existing \\Deleted messages found; trash move cancelled to protect them")
-                    self.action_cancel_reason = "Önceden silinmiş iletiler bulundu; mevcut iletileri korumak için işlem iptal edildi."
+                    self.action_cancel_reason = t("engine.preexisting_deleted")
                     return []
             except Exception as exc:
                 log.error(f"Cannot safely move messages to trash: {exc}")

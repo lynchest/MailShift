@@ -55,6 +55,7 @@ from rich.progress import (
 )
 from rich.prompt import Confirm, Prompt
 
+from .i18n import decision_label, set_language, t
 from .config.config import (
     AppConfig,
     DEFAULT_SYSTEM_PROMPT,
@@ -130,38 +131,28 @@ def _prompt_unsubscribe(to_delete: list, perform_fn=None, dry_run: bool = False)
         return
 
     console.print(Panel(
-        f"[bold]{len(entries)}[/bold] abonelik bağlantısı tespit edildi.\n"
-        "[dim]Bu aboneliklerden ayrılmak ister misiniz?[/dim]",
-        title="[bold magenta]Abonelik İptali[/bold magenta]",
+        t("main.unsub.detected", count=len(entries)),
+        title=t("main.unsub.title"),
         border_style="magenta",
         box=box.ROUNDED,
     ))
     if dry_run:
         console.print(Panel(
-            "[bold yellow]Dry run etkin: abonelik iptal istekleri gönderilmeyecek.[/bold yellow]\n"
-            "Gerçekten abonelikten çıkmak için MailShift'i [bold]--no-dry-run[/bold] ile yeniden çalıştırın.",
-            title="[bold yellow]Dry Run[/bold yellow]",
+            t("main.unsub.dry_run.body"),
+            title=t("main.unsub.dry_run.title"),
             border_style="yellow",
             box=box.ROUNDED,
         ))
-        console.print(
-            "  [bold magenta][3][/bold magenta] Abonelik linklerini dosyaya aktar\n"
-            "  [bold magenta][4][/bold magenta] Atla\n"
-        )
-        choice = Prompt.ask("[bold]Seçiminiz[/bold]", choices=["3", "4"], default="4")
+        console.print(t("main.unsub.menu_dry"))
+        choice = Prompt.ask(t("main.unsub.choice"), choices=["3", "4"], default="4")
         if choice == "3":
             _do_export_unsubscribe(entries, export_unsubscribe_links)
         else:
-            console.print("[yellow]Dry run: abonelik isteği gönderilmedi.[/yellow]")
+            console.print(t("main.unsub.dry_run.not_sent"))
         return
 
-    console.print(
-        "  [bold magenta][1][/bold magenta] Tümünden otomatik abonelik iptali\n"
-        "  [bold magenta][2][/bold magenta] Seçerek abonelik iptali\n"
-        "  [bold magenta][3][/bold magenta] Abonelik linklerini dosyaya aktar\n"
-        "  [bold magenta][4][/bold magenta] Atla\n"
-    )
-    choice = Prompt.ask("[bold]Seçiminiz[/bold]", choices=["1", "2", "3", "4"], default="4")
+    console.print(t("main.unsub.menu_live"))
+    choice = Prompt.ask(t("main.unsub.choice"), choices=["1", "2", "3", "4"], default="4")
     perform_fn = perform_fn or perform_unsubscribe
 
     if choice == "1":
@@ -177,7 +168,7 @@ def _do_unsubscribe_all(entries, perform_fn) -> None:
     ok, fail = 0, 0
     with Progress(
         SpinnerColumn(),
-        TextColumn("[bold magenta]Abonelik iptali gönderiliyor[/bold magenta]"),
+        TextColumn(t("main.unsub.sending")),
         BarColumn(),
         TaskProgressColumn(),
         TimeElapsedColumn(),
@@ -194,10 +185,10 @@ def _do_unsubscribe_all(entries, perform_fn) -> None:
                 fail += 1
             progress.advance(task)
 
-    result_lines = f"[bold green]✔ {ok} başarılı[/bold green]"
+    result_lines = t("main.unsub.ok", ok=ok)
     if fail:
-        result_lines += f"  [bold red]✘ {fail} başarısız[/bold red]"
-    console.print(Panel(result_lines, title="[bold magenta]Abonelik İptali Tamamlandı[/bold magenta]", border_style="magenta", box=box.ROUNDED))
+        result_lines += t("main.unsub.fail", fail=fail)
+    console.print(Panel(result_lines, title=t("main.unsub.completed"), border_style="magenta", box=box.ROUNDED))
 
 
 def _do_unsubscribe_select(entries, perform_fn) -> None:
@@ -206,18 +197,16 @@ def _do_unsubscribe_select(entries, perform_fn) -> None:
 
     tbl = RichTable(box=box.SIMPLE, show_header=True, padding=(0, 1))
     tbl.add_column("#", style="dim", width=4)
-    tbl.add_column("Gönderici", style="cyan", max_width=40, no_wrap=True)
+    tbl.add_column(t("main.unsub.col.sender"), style="cyan", max_width=40, no_wrap=True)
     tbl.add_column("Mail", style="yellow", justify="right", width=6)
     tbl.add_column("Unsubscribe URL", style="dim", max_width=50, no_wrap=True)
     for idx, e in enumerate(entries, start=1):
         tbl.add_row(str(idx), e.sender[:40], str(e.mail_count), e.unsubscribe_url[:50])
     console.print(tbl)
 
-    raw = Prompt.ask(
-        "[bold]İptal etmek istediğiniz numaraları girin[/bold] [dim](örn: 1,3 veya hepsi için all)[/dim]"
-    ).strip()
+    raw = Prompt.ask(t("main.unsub.select_prompt")).strip()
 
-    if raw.lower() == "all":
+    if raw.lower() in {"all", "hepsi", "tümü", "tumu"}:
         selected = entries
     else:
         chosen: list = []
@@ -230,7 +219,7 @@ def _do_unsubscribe_select(entries, perform_fn) -> None:
         selected = chosen
 
     if not selected:
-        console.print("[yellow]Hiçbir seçim yapılmadı.[/yellow]")
+        console.print(t("main.unsub.none_selected"))
         return
 
     _do_unsubscribe_all(selected, perform_fn)
@@ -242,26 +231,25 @@ def _do_export_unsubscribe(entries, export_fn) -> None:
 
     default_path = str(get_path("logs") / "unsubscribe_links.json")
     output_path = Prompt.ask(
-        "[bold]Kayıt yolu[/bold]",
+        t("main.unsub.export_path_prompt"),
         default=default_path,
     )
     try:
         export_fn(entries, output_path)
         console.print(Panel(
-            f"[bold green]✔ {len(entries)} abonelik linki kaydedildi.[/bold green]\n"
-            f"[dim]{output_path}[/dim]",
-            title="[bold magenta]Dışa Aktarıldı[/bold magenta]",
+            t("main.unsub.export_saved", count=len(entries), output_path=output_path),
+            title=t("main.unsub.exported_title"),
             border_style="magenta",
             box=box.ROUNDED,
         ))
     except Exception as exc:
-        console.print(f"[bold red]Dışa aktarma başarısız:[/bold red] {exc}")
+        console.print(t("main.unsub.export_failed", error=exc))
 
 
 def clean_text(text: Optional[str], max_len: int = 35) -> str:
     """Normalize progress labels to avoid wrapped/duplicated-looking bars on narrow terminals."""
     if not text:
-        return "(bilinmiyor)"
+        return t("common.unknown")
 
     normalized = unicodedata.normalize("NFKC", text)
     normalized = re.sub(r"[\x00-\x1f\x7f]", " ", normalized)
@@ -271,14 +259,18 @@ def clean_text(text: Optional[str], max_len: int = 35) -> str:
     )
 
     cleaned = " ".join(normalized.split())
-    return (cleaned[:max_len] + "…") if len(cleaned) > max_len else (cleaned or "(bilinmiyor)")
+    return (cleaned[:max_len] + "…") if len(cleaned) > max_len else (cleaned or t("common.unknown"))
 
 
 def format_duration(seconds: float) -> str:
     """Format a duration in seconds as a short human-readable label."""
     total = max(0, int(round(seconds)))
     minutes, sec = divmod(total, 60)
-    return f"~{minutes} dk {sec:02d} sn" if minutes else f"~{sec} sn"
+    return (
+        t("duration.minutes", minutes=minutes, sec=sec)
+        if minutes
+        else t("duration.seconds", sec=sec)
+    )
 
 
 def _run_llm_candidate(worker: LLMWorker, payload: tuple[int, ScanResult]) -> tuple[int, ScanResult, float]:
@@ -316,12 +308,12 @@ def parse_cli_date(raw_value: Optional[str], option_name: str) -> Optional[date]
         month = _IMAP_MONTH_TO_NUM.get(mon_s.capitalize())
         if month is None:
             raise click.BadParameter(
-                f"{option_name} ay formatı geçersiz: '{raw_value}'. Örnek: 01-Jan-2025"
+                t("main.date.invalid_month", option_name=option_name, raw_value=raw_value)
             )
         try:
             return date(int(year_s), month, int(day_s))
         except ValueError as exc:
-            raise click.BadParameter(f"{option_name} geçersiz: '{raw_value}'") from exc
+            raise click.BadParameter(t("main.date.invalid", option_name=option_name, raw_value=raw_value)) from exc
 
     for sep in ("/", "."):
         parts = candidate.split(sep)
@@ -330,10 +322,10 @@ def parse_cli_date(raw_value: Optional[str], option_name: str) -> Optional[date]
             try:
                 return date(year_i, month_i, day_i)
             except ValueError as exc:
-                raise click.BadParameter(f"{option_name} geçersiz: '{raw_value}'") from exc
+                raise click.BadParameter(t("main.date.invalid", option_name=option_name, raw_value=raw_value)) from exc
 
     raise click.BadParameter(
-        f"{option_name} formatı geçersiz: '{raw_value}'. Örnek: 2025-01-01 veya 01-Jan-2025"
+        t("main.date.invalid_format", option_name=option_name, raw_value=raw_value)
     )
 
 
@@ -364,24 +356,22 @@ def ensure_proton_bridge_ready(cfg: AppConfig, max_checks: int = 5) -> bool:
 
     console.print(
         Panel(
-            "[bold yellow]Proton Bridge çalışmıyor görünüyor.[/bold yellow]\n"
-            f"MailShift şu adrese bağlanamıyor: [cyan]{host}:{port}[/cyan]\n"
-            "[dim]Bridge'i başlatın ve hazır olunca Enter'a basın.[/dim]",
-            title="[bold yellow]Proton Bridge Bekleniyor[/bold yellow]",
+            t("main.bridge.not_running", host=host, port=port),
+            title=t("main.bridge.title"),
             border_style="yellow",
             box=box.ROUNDED,
         )
     )
 
     for attempt in range(1, max_checks + 1):
-        answer = Prompt.ask("[bold]Tekrar denemek için Enter, çıkmak için q[/bold]", default="").strip().lower()
+        answer = Prompt.ask(t("main.bridge.retry_prompt"), default="").strip().lower()
         if answer in {"q", "quit", "exit"}:
             return False
         if _can_open_tcp(host, port):
-            console.print("[green]✔ Proton Bridge bağlantısı algılandı.[/green]")
+            console.print(t("main.bridge.detected"))
             return True
         if attempt < max_checks:
-            console.print(f"[yellow]Bridge hâlâ erişilemiyor ({attempt}/{max_checks}).[/yellow]")
+            console.print(t("main.bridge.still_unreachable", attempt=attempt, max_checks=max_checks))
 
     return False
 
@@ -391,7 +381,7 @@ def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
     is_lm_studio = cfg.llm_backend == "lm_studio"
     backend_name = "LM Studio" if is_lm_studio else "Ollama"
     
-    with console.status(f"[cyan]{backend_name} bağlantısı kontrol ediliyor…[/cyan]", spinner="dots"):
+    with console.status(t("main.llm.checking", backend_name=backend_name), spinner="dots"):
         if is_lm_studio:
             ok, msg = check_lm_studio_health(cfg.lm_studio.base_url, selected_model)
         else:
@@ -402,10 +392,10 @@ def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
         return True
 
     console.print(f"[bold red]✘ {msg}[/bold red]")
-    if not Confirm.ask(f"[yellow]{backend_name} olmadan devam etmek ister misiniz? (Fast mode'a geçilecek)[/yellow]", default=False):
+    if not Confirm.ask(t("main.llm.continue_without", backend_name=backend_name), default=False):
         sys.exit(1)
         
-    console.print("[yellow]Fast mode'a geçildi.[/yellow]")
+    console.print(t("main.llm.switched_to_fast"))
     cfg.mode = Mode.FAST
     cfg.llm_backend = "ollama" if is_lm_studio else cfg.llm_backend # fallback
     return False
@@ -436,7 +426,7 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
     since_date = parse_cli_date(since, "--since")
     before_date = parse_cli_date(before, "--before")
     if since_date and before_date and before_date <= since_date:
-        raise click.BadParameter("--before tarihi, --since tarihinden sonra olmalıdır.")
+        raise click.BadParameter(t("main.date.before_after_since"))
 
     since_imap = format_imap_date(since_date)
     before_imap = format_imap_date(before_date)
@@ -471,7 +461,11 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
 
     # Pre-flight Configuration Summary
     sys_info = get_system_info()
-    model_display = f"Pro ({( 'LM Studio' if llm_backend == 'lm_studio' else 'Ollama' )}: {selected_model})" if resolved_mode == Mode.PRO else "Fast (heuristic)"
+    model_display = (
+        t("main.config.mode_pro", backend=("LM Studio" if llm_backend == "lm_studio" else "Ollama"), model=selected_model)
+        if resolved_mode == Mode.PRO
+        else t("main.config.mode_fast")
+    )
     hardware_info = format_system_info(sys_info, resolved_mode.value, selected_model)
     if worker_plan.is_effective:
         if worker_plan.source.startswith("manual"):
@@ -484,16 +478,18 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
             worker_mode = "[dim](auto)[/dim]"
         worker_line = f"[bold]Workers:[/bold]  {resolved_workers} {worker_mode}"
     else:
-        worker_line = "[bold]Workers:[/bold]  [dim]Kullanılmıyor (Fast mode)[/dim]"
+        worker_line = t("main.worker.not_used")
 
     if worker_plan.was_clamped:
         console.print(
             Panel(
-                "[bold yellow]Manuel worker değeri güvenli üst sınıra çekildi.[/bold yellow]\n"
-                f"[bold]İstenen:[/bold] {worker_plan.requested_workers}\n"
-                f"[bold]Kullanılan:[/bold] {worker_plan.workers}\n"
-                f"[dim]{worker_plan.reason}[/dim]",
-                title="[bold yellow]Worker Sınırı[/bold yellow]",
+                t(
+                    "main.worker.clamped",
+                    requested=worker_plan.requested_workers,
+                    used=worker_plan.workers,
+                    reason=worker_plan.reason,
+                ),
+                title=t("main.worker.clamped_title"),
                 border_style="yellow",
                 box=box.ROUNDED,
             )
@@ -501,31 +497,32 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
 
     date_filter_lines: List[str] = []
     if since_imap:
-        date_filter_lines.append(f"[bold]Since:[/bold]    {since_imap}")
+        date_filter_lines.append(f"[bold]{t('main.config.since')}[/bold]    {since_imap}")
     if before_imap:
-        date_filter_lines.append(f"[bold]Before:[/bold]   {before_imap}")
+        date_filter_lines.append(f"[bold]{t('main.config.before')}[/bold]   {before_imap}")
     date_filter_block = ("\n" + "\n".join(date_filter_lines)) if date_filter_lines else ""
     
     console.print(
         Panel(
-            f"[bold]Provider:[/bold] {resolved_provider.value.capitalize()}\n"
-            f"[bold]Mode:[/bold]     {model_display}\n"
-            f"[bold]User:[/bold]     {username}\n"
+            f"[bold]{t('main.config.provider')}[/bold] {resolved_provider.value.capitalize()}\n"
+            f"[bold]{t('main.config.mode')}[/bold]     {model_display}\n"
+            f"[bold]{t('main.config.user')}[/bold]     {username}\n"
             f"{worker_line}\n"
             f"{hardware_info}\n"
-            f"[bold]Dry run:[/bold]  {'[yellow]Yes | no emails will be deleted[/yellow]' if dry_run else '[red]No | emails WILL be deleted[/red]'}"
-            f"{date_filter_block}",
-            title="[bold blue]Configuration[/bold blue]", border_style="blue", box=box.ROUNDED,
+            f"[bold]{t('main.config.dry_run')}[/bold]  "
+            + (
+                f"[yellow]{t('main.config.dry_run_yes')}[/yellow]"
+                if dry_run
+                else f"[red]{t('main.config.dry_run_no')}[/red]"
+            )
+            + f"{date_filter_block}",
+            title=t("main.config.title"), border_style="blue", box=box.ROUNDED,
         )
     )
 
     if resolved_mode == Mode.PRO:
-        tip_status = "Açık" if power_worker_probe_enabled else "Kapalı"
-        console.print(
-            "[dim][bold]Tips:[/bold] Power-user worker donanim testi icin "
-            "[cyan]--power-worker-probe[/cyan] kullanabilirsiniz. "
-            f"Mevcut durum: {tip_status}[/dim]"
-        )
+        tip_status = t("main.tips.status_on") if power_worker_probe_enabled else t("main.tips.status_off")
+        console.print(t("main.tips.power_probe", status=tip_status))
 
     if cfg.mode == Mode.PRO:
         verify_llm_health(cfg, selected_model)
@@ -566,11 +563,11 @@ def _load_and_fetch_mails(engine: MailEngine, current_uids: list[str]) -> list[M
     mails = [cached_dict[uid] for uid in current_uids if uid in cached_dict]
     
     if mails:
-        console.print(f"[cyan]Cache'den [bold]{len(mails)}[/bold] mail başlığı yüklendi.[/cyan]")
+        console.print(t("main.mail.cache_loaded", count=len(mails)))
 
     # ---- Fetch Missing Headers ----
     if missing_uids:
-        console.print(f"[cyan]Sunucudan [bold]{len(missing_uids)}[/bold] yeni ileti başlığı çekiliyor…[/cyan]")
+        console.print(t("main.mail.fetching_headers", count=len(missing_uids)))
         
         with Progress(
             SpinnerColumn(), TextColumn("[bold cyan]Fetching Headers[/bold cyan]"),
@@ -587,7 +584,7 @@ def _load_and_fetch_mails(engine: MailEngine, current_uids: list[str]) -> list[M
             )
             fetch_handler = FetchProgressHandler(mails=mails, params=fetch_params)
             engine.fetch_headers_concurrent(missing_uids, progress_cb=fetch_handler)
-        console.print("[green]Yeni başlıklar eklendi.[/green]")
+        console.print(t("main.mail.headers_added"))
 
     save_mails_cache(mails)
 
@@ -608,7 +605,7 @@ def _run_fast_analysis(mails: list[MailMeta]) -> tuple[list[ScanResult], list[Sc
         for idx, mail in enumerate(mails, start=1):
             res = fast_analyze(mail)
             fast_results.append(res)
-            icon = "SIL" if res.decision == "SIL" else "TUT"
+            icon = decision_label(res.decision)
             subj = clean_text(mail.subject, max_len=24)
 
             if idx % 20 == 0 or idx == len(mails):
@@ -616,7 +613,7 @@ def _run_fast_analysis(mails: list[MailMeta]) -> tuple[list[ScanResult], list[Sc
 
     sil_candidates = [r for r in fast_results if r.decision == "SIL"]
     tut_results = [r for r in fast_results if r.decision == "TUT"]
-    console.print(f"[cyan]Phase 1 tamamlandı: [bold]{len(sil_candidates)}[/bold] şüpheli, [bold]{len(tut_results)}[/bold] güvenli.[/cyan]")
+    console.print(t("main.phase1.done", suspects=len(sil_candidates), safe=len(tut_results)))
 
     return fast_results, sil_candidates, tut_results
 
@@ -631,7 +628,7 @@ def _verify_pro_candidates(
     if sil_candidates:
         need_body_mails = [r.mail for r in sil_candidates if not r.mail.body_preview]
         if need_body_mails:
-            with console.status(f"[cyan]Pro mode: [bold]{len(need_body_mails)}[/bold] SIL adayı için body çekiliyor…[/cyan]", spinner="dots"):
+            with console.status(t("main.pro.fetching_bodies", count=len(need_body_mails), decision=decision_label("SIL")), spinner="dots"):
                 engine.fetch_body_for_cached_mails(need_body_mails, progress_cb=lambda m: None)
 
         llm_verified: List[ScanResult] = []
@@ -680,14 +677,20 @@ def _verify_pro_candidates(
                             adaptive_workers.observe(latency_s, res.reason)
 
                             subj = clean_text(res.mail.subject, max_len=24)
-                            icon = "SIL" if res.decision == "SIL" else "TUT"
+                            icon = decision_label(res.decision)
                             done_count += 1
                             elapsed = max(0.001, time.perf_counter() - phase2_start)
                             remaining = max(0.0, (len(sil_candidates) - done_count) * (elapsed / done_count))
                             progress.update(
                                 task,
                                 advance=1,
-                                current=f"{icon} {subj} | w:{batch_workers} | kalan {format_duration(remaining)}",
+                                current=t(
+                                    "main.phase2.remaining",
+                                    icon=icon,
+                                    subject=subj,
+                                    workers=batch_workers,
+                                    remaining=format_duration(remaining),
+                                ),
                             )
                         except Exception as exc:
                             idx = futures[future]
@@ -702,7 +705,12 @@ def _verify_pro_candidates(
                             progress.update(
                                 task,
                                 advance=1,
-                                current=f"TUT hata | w:{batch_workers} | kalan {format_duration(remaining)}",
+                                current=t(
+                                    "main.phase2.error",
+                                    icon=decision_label("TUT"),
+                                    workers=batch_workers,
+                                    remaining=format_duration(remaining),
+                                ),
                             )
 
                 next_workers, adaptation_reason, snapshot = adaptive_workers.evaluate_window()
@@ -730,14 +738,17 @@ def _verify_pro_candidates(
             phase2_elapsed_s = max(0.001, time.perf_counter() - phase2_start)
 
         llm_confirmed = sum(1 for r in llm_verified if r.decision == "SIL")
-        console.print(f"[magenta]Phase 2 tamamlandı: [bold]{llm_confirmed}[/bold] silme onaylandı, [bold]{len(llm_verified) - llm_confirmed}[/bold] kurtarıldı.[/magenta]")
+        console.print(t("main.phase2.done", confirmed=llm_confirmed, rescued=len(llm_verified) - llm_confirmed))
         phase2_snapshot = adaptive_workers.overall_snapshot()
         console.print(
-            "[dim]Adaptif worker | "
-            f"başlangıç {max_workers} -> son {adaptive_workers.current_workers} | "
-            f"timeout {phase2_snapshot.timeout_rate:.1%} | "
-            f"hata {phase2_snapshot.error_rate:.1%} | "
-            f"p95 {phase2_snapshot.p95_latency_s:.1f}s[/dim]"
+            t(
+                "main.adaptive.summary",
+                start=max_workers,
+                end=adaptive_workers.current_workers,
+                timeout=f"{phase2_snapshot.timeout_rate:.1%}",
+                error=f"{phase2_snapshot.error_rate:.1%}",
+                p95=f"{phase2_snapshot.p95_latency_s:.1f}",
+            )
         )
 
         if worker_plan.source.startswith("auto"):
@@ -756,13 +767,13 @@ def _verify_pro_candidates(
             )
             if learned_worker is not None:
                 console.print(
-                    f"[dim]Profil ogrenme | sonraki calismada onerilen worker: {learned_worker}[/dim]"
+                    t("main.profile.learning", workers=learned_worker)
                 )
 
         scan_results = tut_results + llm_verified
 
         if cfg.llm_backend == "lm_studio":
-            with console.status("[cyan]LM Studio modeli VRAM'den tahliye ediliyor…[/cyan]", spinner="dots"):
+            with console.status(t("main.lmstudio.unloading"), spinner="dots"):
                 unload_lm_studio_models(cfg.lm_studio.base_url, selected_model)
     else:
         scan_results = fast_results
@@ -822,10 +833,8 @@ def _display_results(to_delete: List[ScanResult], stats: ScanStats, cfg: AppConf
             to_delete, stats, cfg.provider.value, cfg.mode.value, dry_run=True, action="preview",
         )
         console.print(Panel(
-            f"[bold]{len(to_delete)}[/bold] mesaj silinebilir olarak işaretlendi.\n"
-            "[dim]Dry run modu — silmek için aşağıdan seçin, atlamak için İptal.[/dim]\n"
-            f"[dim]Log kaydedildi: {log_file}[/dim]",
-            title="[bold yellow]Dry Run Önizlemesi[/bold yellow]", border_style="yellow", box=box.ROUNDED,
+            t("main.results.dry_run_body", count=len(to_delete), log_file=log_file),
+            title=t("main.results.dry_run_title"), border_style="yellow", box=box.ROUNDED,
         ))
 
 
@@ -833,9 +842,8 @@ def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: Scan
     """Delete messages, move them to trash, or skip the action."""
     if choice in ("1", "2") and cfg.dry_run:
         console.print(Panel(
-            "[bold yellow]Dry run etkin: hiçbir e-posta silinmedi veya taşınmadı.[/bold yellow]\n"
-            "Gerçekten silmek için MailShift'i [bold]--no-dry-run[/bold] ile yeniden çalıştırın.",
-            title="[bold yellow]Dry Run Koruması[/bold yellow]",
+            t("main.dry_run.protected"),
+            title=t("main.dry_run.protected_title"),
             border_style="yellow",
             box=box.ROUNDED,
         ))
@@ -845,7 +853,7 @@ def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: Scan
     if choice in ("1", "2"):
         trash_folder = {Provider.GMAIL: "[Gmail]/Trash", Provider.PROTON: "Trash"}.get(cfg.provider, "Trash")
         delete_uids = [r.mail.uid for r in to_delete]
-        action_label = "Kalıcı Siliniyor" if choice == "1" else "Çöp Kutusuna Taşınıyor"
+        action_label = t("main.action.delete_label") if choice == "1" else t("main.action.trash_label")
 
         with Progress(
             SpinnerColumn(), TextColumn(f"[bold red]{action_label}[/bold red]"),
@@ -871,18 +879,19 @@ def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: Scan
             reason = getattr(engine, "action_cancel_reason", None)
             detail = f"\n[bold yellow]{reason}[/bold yellow]" if reason else ""
             console.print(Panel(
-                "[bold red]İşlem başarısız.[/bold red] Hiçbir mesaj işlenemedi.\n[dim]Sunucu izni veya klasör adı sorunlu olabilir. Log dosyasını inceleyin.[/dim]"
-                f"{detail}\n[dim]Log kaydedildi: {log_file}[/dim]", title="[bold red]Hata[/bold red]", border_style="red", box=box.ROUNDED
+                t("main.action.failed", detail=detail, log_file=log_file),
+                title=t("main.action.failed_title"), border_style="red", box=box.ROUNDED
             ))
         else:
+            outcome = t("main.action.outcome_deleted") if choice == "1" else t("main.action.outcome_trashed")
             console.print(Panel(
-                f"[bold green]✔ {len(deleted)} mesaj {'kalıcı olarak silindi' if choice == '1' else 'çöp kutusuna taşındı'}.[/bold green]\n"
-                f"[dim]Log kaydedildi: {log_file}[/dim]", title="[bold green]İşlem Tamamlandı[/bold green]", border_style="green", box=box.ROUNDED
+                t("main.action.success", count=len(deleted), outcome=outcome, log_file=log_file),
+                title=t("main.action.success_title"), border_style="green", box=box.ROUNDED
             ))
         _prompt_unsubscribe(to_delete, dry_run=False)
     else:
         _prompt_unsubscribe(to_delete, dry_run=cfg.dry_run)
-        console.print("[yellow]İşlem iptal edildi.[/yellow]")
+        console.print(t("main.action.cancelled"))
 
 
 
@@ -892,23 +901,39 @@ def _handle_post_scan_action(
     """Offer post-scan actions; dry runs never expose delete/trash actions."""
     if cfg.dry_run:
         console.print(Panel(
-            "[bold yellow]Dry run etkin: hiçbir e-posta silinmedi.[/bold yellow]\n"
-            "Gerçekten silmek veya çöp kutusuna taşımak için MailShift'i "
-            "[bold]--no-dry-run[/bold] ile yeniden çalıştırın.",
-            title="[bold yellow]Dry Run Önizlemesi[/bold yellow]",
+            t("main.post_scan.dry_run"),
+            title=t("main.results.dry_run_title"),
             border_style="yellow",
             box=box.ROUNDED,
         ))
         _prompt_unsubscribe(to_delete, dry_run=True)
         return
 
-    console.print("\n  [bold cyan][1][/bold cyan] Kalıcı Sil  [dim](geri alınamaz)[/dim]\n  [bold cyan][2][/bold cyan] Çöp Kutusuna Gönder\n  [bold cyan][3][/bold cyan] İptal\n")
-    choice = Prompt.ask(f"[bold]{len(to_delete)} mesaj için ne yapmak istersiniz?[/bold]", choices=["1", "2", "3"], default="3")
+    console.print(t("main.post_scan.menu"))
+    choice = Prompt.ask(
+        t("main.post_scan.prompt", count=len(to_delete)),
+        choices=["1", "2", "3"],
+        default="3",
+    )
     clear_console()
     _delete_or_move(engine, to_delete, stats, cfg, choice)
 
 
+def _apply_language(ctx, param, value):
+    if value:
+        set_language(value)
+
+
 @click.command(context_settings={"help_option_names": ["-h", "--help"]})
+@click.option(
+    "--lang",
+    type=click.Choice(["en", "tr"], case_sensitive=False),
+    default=None,
+    expose_value=False,
+    is_eager=True,
+    callback=_apply_language,
+    help="Interface language (en or tr; defaults to MAILSHIFT_LANG or en).",
+)
 @click.option("--provider", type=click.Choice(["gmail", "proton", "custom"]), default=None, help="Mail provider.")
 @click.option("--mode", type=click.Choice(["fast", "pro"]), default=None, help="Scan mode.")
 @click.option("--username", default=None, help="IMAP username / email address.")
@@ -975,12 +1000,12 @@ def main(
 
     try:
         if not ensure_proton_bridge_ready(cfg):
-            console.print("[bold red]Proton Bridge bağlantısı kurulamadı. İşlem iptal edildi.[/bold red]")
+            console.print(t("main.bridge.failed_cancel"))
             sys.exit(1)
         engine = MailEngine(cfg)
         _, current_uids = _connect_and_list_uids(cfg, engine)
         if not current_uids:
-            return console.print("[yellow]No messages found in INBOX.[/yellow]")
+            return console.print(t("main.no_messages"))
 
         scan_results = _scan_and_analyze(
             engine, cfg, current_uids, cancel_event, worker_plan, selected_model, sys_info
@@ -999,7 +1024,7 @@ def main(
         to_delete = [r for r in scan_results if r.decision == "SIL"]
 
         if not to_delete:
-            return console.print(Panel("[green]No junk messages detected. Your inbox looks clean! 🎉[/green]", border_style="green", box=box.ROUNDED))
+            return console.print(Panel(t("main.no_junk"), border_style="green", box=box.ROUNDED))
             
         _display_results(to_delete, stats, cfg, export_file)
 
@@ -1008,10 +1033,10 @@ def main(
     except KeyboardInterrupt:
         log.warning("Process interrupted by user (KeyboardInterrupt)")
         cancel_event.set()
-        console.print("\n[bold yellow]İşlem kullanıcı tarafından durduruldu.[/bold yellow]")
+        console.print(t("main.interrupted"))
     except Exception as e:
         log.exception("An unexpected error occurred during execution.")
-        console.print(f"\n[bold red]Beklenmeyen bir hata oluştu:[/bold red] {e}")
+        console.print(t("main.unexpected_error", error=e))
     finally:
         log.info("Cleaning up and exiting MailShift")
         if engine is not None:
