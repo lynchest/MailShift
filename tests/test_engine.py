@@ -234,7 +234,7 @@ def test_engine_run_clears_only_completed_account_checkpoint():
     with patch("mailshift.db.database.clear_checkpoint") as clear_checkpoint:
         assert engine.run() == ([], engine.analyze.return_value[1])
 
-    clear_checkpoint.assert_called_once_with("u@g.com", "imap.gmail.com", "INBOX")
+    clear_checkpoint.assert_called_once_with("u@g.com", "imaps://[imap.gmail.com]:993", "INBOX")
 
 
 # ---------------------------------------------------------------------------
@@ -569,7 +569,7 @@ def test_fetch_body_for_cached_mails_updates_attachment_flag():
     assert mails[0].has_attachment is True
 
 
-def test_engine_connect_scopes_cache_by_account_and_uidvalidity(tmp_path):
+def test_engine_connect_scopes_cache_by_endpoint_account_and_uidvalidity(tmp_path):
     from unittest.mock import patch
     from mailshift.db import database
 
@@ -585,8 +585,8 @@ def test_engine_connect_scopes_cache_by_account_and_uidvalidity(tmp_path):
         def logout(self):
             return ("BYE", [b""])
 
-    def make_engine(username):
-        imap = build_imap_config(Provider.GMAIL, username, "p")
+    def make_engine(username, port=None):
+        imap = build_imap_config(Provider.GMAIL, username, "p", port=port)
         cfg = AppConfig(provider=Provider.GMAIL, mode=Mode.FAST, imap=imap)
         return MailEngine(cfg)
 
@@ -606,6 +606,12 @@ def test_engine_connect_scopes_cache_by_account_and_uidvalidity(tmp_path):
                 engine_b.connect()
             assert database.load_mails_cache_by_uids(["1"]) == []
             engine_b.disconnect()
+
+            other_port = make_engine("a@example.com", port=1993)
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("10")):
+                other_port.connect()
+            assert database.load_mails_cache_by_uids(["1"]) == []
+            other_port.disconnect()
 
             engine_a_reset = make_engine("a@example.com")
             with patch("mailshift.core.engine._connect", return_value=FakeConnection("11")):

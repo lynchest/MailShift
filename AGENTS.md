@@ -35,7 +35,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 **Scan data flow**:
 1. `main.py` + `ui/cli.py` — collect provider, credentials (saved to OS keyring when confirmed), scan mode, LLM backend/model.
 2. `config/config.py` — frozen Pydantic config (`AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`, `DecisionConfig`); `PROVIDER_DEFAULTS` maps providers to IMAP hosts; `KeywordManager` loads/compiles keyword JSON.
-3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single IMAP connection despite the name), body prefetch for Pro candidates (in `decision` mode for every mail lacking a body preview), delete/trash with retries/expunge.
+3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single IMAP connection despite the name), body prefetch for Pro candidates (in `decision` mode for every mail lacking a body preview), delete/trash with retries and UID-scoped expunge.
 4. `db/database.py` — SQLite header/body cache + fetch checkpoint in the per-user data directory (`mailshift.db` via `utils/paths.py`).
 5. **Fast mode** (`core/analyzers/fast.py`): heuristic only. Decision order: `has_attachment -> whitelist(TUT) -> safety-guard(TUT) -> blacklist(SIL) -> no-match(TUT)`.
 6. **Pro mode** (`core/analyzers/pro.py`): two-phase with Ollama or LM Studio — Fast runs first, then local LLM is called only for `SIL` candidates; LLM failures fall back to `TUT`. With `llm_backend="decision"` (`core/analyzers/decision.py`, optional `decision` extra), `LiquidAI/d1-2B` judges every non-hard-protected mail via `decision_analyze` (threshold `SIL` only when `P(junk) > threshold`, default `0.95`); failures fall back to `TUT` with `decision:error:`/`llm-error:` reasons shown as a visible error count/panel.
@@ -69,7 +69,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 ## Safety and change constraints
 
 - Proton Mail requires Bridge running locally at `127.0.0.1:1143` (no SSL). Gmail is `imap.gmail.com:993` (SSL). Set in `PROVIDER_DEFAULTS`.
-- `delete_mails()` and `move_to_trash()` both call `self._conn.expunge()` after flagging; removing expunge leaves messages only flagged.
+- Permanent deletion requires UID EXPUNGE (UIDPLUS or IMAP4rev2). Trash can also use UID MOVE. Never use mailbox-wide EXPUNGE because other clients may flag messages concurrently.
 - Delete/trash chunk operations and expunge are retry-protected; on socket/SSL EOF-style errors MailEngine reconnects and re-selects `INBOX` before retrying. Gmail delete/trash behavior is covered by `tests/test_google_delete_trash.py`.
 - `fetch_headers_concurrent` is sequential at IMAP level (single connection, chunked). Do not add per-thread IMAP connections without careful locking.
 - Fast analyzer safety guards force `TUT` for verification/OTP codes, plan/subscription expiry notices, and cloud storage fullness alerts before junk matching. Keep them intact.
@@ -92,7 +92,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - LLM backend selection (`prompt_llm_backend()` in `ui/cli.py`) offers the optional LiquidAI d1 decision model first (recommended only when `decision_dependencies_available()` is true), LM Studio, and Ollama (default when the extra is absent, with install hint); `prompt_mode()` returns `(Mode, model_name, llm_backend, manual_workers)`. Non-interactive `--mode pro` uses Ollama with `--ollama-model` unless `--llm-backend {ollama,lmstudio,decision}` is passed (`--decision-threshold` for decision, `--lm-studio-model` for LM Studio).
 - In decision mode `_scan_and_analyze` skips the fast phase, fetches body previews for every mail lacking one, and `decision_analyze` handles hard-protected attachment/whitelist/safety-guard mails itself; the cached provider is keyed by `decision|model|threshold|revision` and released in both the scan and `main()` cleanup paths.
 - `is_model_cached()` uses `huggingface_hub.snapshot_download(..., local_files_only=True)`; `decision_dependencies_available()` uses `importlib.util.find_spec` so it never imports torch. Keep CLI output for missing extras (install `.[decision]` / `mailshift[decision]`) and the first-run size/license confirmation panel intact.
-- Recommended Ollama models include `qwen3.5:0.8B` (`%95 Accurate` label); missing recommended models are auto-downloaded/verified from the selection screen. Keep post-install "next steps" guidance visible on fallback-to-fast paths.
+- Recommended Ollama models include `qwen3.5:0.8B` (`Lightweight` label); missing recommended models are auto-downloaded/verified from the selection screen. Keep post-install "next steps" guidance visible on fallback-to-fast paths.
 
 ## Current known gaps
 

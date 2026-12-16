@@ -171,7 +171,16 @@ def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
         else imaplib.IMAP4(cfg.host, cfg.port, timeout=timeout)
     )
     try:
-        conn.login(cfg.username, cfg.password.get_secret_value())
+        try:
+            conn.login(cfg.username, cfg.password.get_secret_value())
+        except Exception:
+            # An authentication response can contain the LOGIN arguments.
+            raise RuntimeError(t("engine.login_failed")) from None
+        # A server may advertise UIDPLUS or MOVE only after authentication.
+        status, data = conn.capability()
+        conn.capabilities = ()
+        if status == "OK" and data and isinstance(data[-1], bytes):
+            conn.capabilities = tuple(data[-1].decode("ascii", errors="replace").upper().split())
     except Exception:
         try:
             conn.shutdown()
@@ -181,38 +190,12 @@ def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
     return conn
 
 
-def _expunge_uids(conn: IMAPConnection, uids: list[str]) -> bool:
-    """Safely expunge selected UIDs; refuse global expunge around pre-deleted mail."""
-    if not uids:
-        return True
-    if any(cap.upper() == b"UIDPLUS" for cap in conn.capabilities):
-        status, _ = conn.uid("expunge", ",".join(uids))
-        if status != "OK":
-            raise RuntimeError(f"UID EXPUNGE returned {status}")
-        return True
-
-    status, _ = conn.expunge()
-    if status != "OK":
-        raise RuntimeError(f"EXPUNGE returned {status}")
-    return True
+def _has_capability(conn: IMAPConnection, name: str) -> bool:
+    return name in conn.capabilities or name.encode("ascii") in conn.capabilities
 
 
-def _search_deleted_uids(conn: IMAPConnection) -> set[str]:
-    status, data = conn.uid("search", None, "DELETED")
-    if status != "OK":
-        raise RuntimeError("Cannot verify deleted messages; expunge cancelled")
-    if not data or not data[0]:
-        return set()
-    raw = data[0]
-    text = raw.decode(errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
-    return set(text.split())
-
-
-def _has_preexisting_deleted(conn: IMAPConnection) -> bool:
-    status, data = conn.uid("search", None, "DELETED")
-    if status != "OK":
-        raise RuntimeError("Cannot verify existing deleted messages; operation cancelled")
-    return bool(data and data[0].strip())
+def _supports_uid_expunge(conn: IMAPConnection) -> bool:
+    return _has_capability(conn, "UIDPLUS") or _has_capability(conn, "IMAP4REV2")
 
 
 def _extract_uidvalidity(conn) -> Optional[str]:
@@ -398,7 +381,7 @@ def _fetch_mails_bulk(
     if not uids:
         return []
     uid_str = ",".join(uids)
-    query = "(RFC822.SIZE RFC822)" if fetch_body else "(RFC822.SIZE RFC822.HEADER)"
+    query = "(RFC822.SIZE BODY.PEEK[])" if fetch_body else "(RFC822.SIZE BODY.PEEK[HEADER])"
 
     status, data = conn.uid("fetch", uid_str, query)
     if status != "OK" or not data:
@@ -456,7 +439,7 @@ class MailEngine:
         from ..db.database import set_active_cache_scope
         set_active_cache_scope(
             self.cfg.imap.username,
-            self.cfg.imap.host,
+            self.cfg.imap.cache_endpoint,
             "INBOX",
             self._uidvalidity,
         )
@@ -656,7 +639,7 @@ class MailEngine:
         if resume:
             done = get_fetched_uids(
                 self.cfg.imap.username,
-                self.cfg.imap.host,
+                self.cfg.imap.cache_endpoint,
                 "INBOX",
                 uidvalidity=self._uidvalidity,
             )
@@ -739,7 +722,7 @@ class MailEngine:
                 mark_uids_fetched(
                     [m.uid for m in chunk_results],
                     self.cfg.imap.username,
-                    self.cfg.imap.host,
+                    self.cfg.imap.cache_endpoint,
                     "INBOX",
                     uidvalidity=self._uidvalidity,
                 )
@@ -747,7 +730,7 @@ class MailEngine:
                     chunk_results,
                     batch_size=rl.db_batch_size,
                     username=self.cfg.imap.username,
-                    host=self.cfg.imap.host,
+                    host=self.cfg.imap.cache_endpoint,
                     mailbox="INBOX",
                     uidvalidity=self._uidvalidity,
                 )
@@ -828,7 +811,7 @@ class MailEngine:
             mails,
             batch_size=rl.db_batch_size,
             username=self.cfg.imap.username,
-            host=self.cfg.imap.host,
+            host=self.cfg.imap.cache_endpoint,
             mailbox="INBOX",
             uidvalidity=self._uidvalidity,
         )
@@ -954,16 +937,14 @@ class MailEngine:
         if not uids:
             return True
         self._revalidate_uidvalidity("expunge")
-        uidplus = any(cap.upper() == b"UIDPLUS" for cap in self._conn.capabilities)
-        if not uidplus:
-            flagged = _search_deleted_uids(self._conn)
-            foreign = flagged - set(uids)
-            if foreign:
-                message = t("engine.foreign_deleted")
-                self.action_cancel_reason = message
-                log.warning("Refusing global EXPUNGE because other \\Deleted messages exist")
-                raise _ActionAbortError(message)
-        return _expunge_uids(self._conn, uids)
+        if not _supports_uid_expunge(self._conn):
+            message = t("engine.uid_expunge_required")
+            self.action_cancel_reason = message
+            raise _ActionAbortError(message)
+        status, _ = self._conn.uid("expunge", ",".join(uids))
+        if status != "OK":
+            raise RuntimeError(f"UID EXPUNGE returned {status}")
+        return True
 
     def _clear_deleted_flags(self, uids: list[str], label: str) -> bool:
         """Remove only the \\Deleted flag we added to *uids* after a failed action."""
@@ -972,6 +953,7 @@ class MailEngine:
         uid_str = ",".join(uids)
 
         def _unflag():
+            self._revalidate_uidvalidity(label)
             status, _ = self._conn.uid("store", uid_str, "-FLAGS", r"(\Deleted)")
             if status != "OK":
                 raise RuntimeError(f"STORE -FLAGS returned {status}")
@@ -1013,16 +995,11 @@ class MailEngine:
         total_chunks = len(chunks)
         log.info(f"Deleting {len(uids)} messages in {total_chunks} chunks")
 
-        uidplus = any(cap.upper() == b"UIDPLUS" for cap in self._conn.capabilities)
-        if not uidplus:
-            try:
-                if _has_preexisting_deleted(self._conn):
-                    log.warning("Pre-existing \\Deleted messages found; deletion cancelled to protect them")
-                    self.action_cancel_reason = t("engine.preexisting_deleted")
-                    return []
-            except Exception as exc:
-                log.error(f"Cannot safely delete messages: {exc}")
-                return []
+        if not uids:
+            return []
+        if not _supports_uid_expunge(self._conn):
+            self.action_cancel_reason = t("engine.uid_expunge_required")
+            return []
 
         for chunk_idx, chunk in enumerate(chunks, start=1):
             uid_str = ",".join(chunk)
@@ -1163,6 +1140,36 @@ class MailEngine:
 
         return deduped
 
+    def _move_with_uid_move(
+        self,
+        uids: list[str],
+        trash_folder: str,
+        progress_cb: Optional[Callable[[str], None]],
+    ) -> list[str]:
+        """Trash selected UIDs on servers offering MOVE without UID EXPUNGE."""
+        moved: list[str] = []
+        try:
+            folders = self._resolve_trash_folders(trash_folder)
+            for chunk in chunk_list(uids, self._rl.delete_chunk_size):
+                self._revalidate_uidvalidity("UID MOVE")
+                for folder in folders:
+                    quoted = '"' + folder.replace("\\", "\\\\").replace('"', '\\"') + '"'
+                    status, _ = self._conn.uid("move", ",".join(chunk), quoted)
+                    if status == "OK":
+                        moved.extend(chunk)
+                        if progress_cb:
+                            for uid in chunk:
+                                progress_cb(uid)
+                        break
+                else:
+                    raise RuntimeError("No trash folder accepted UID MOVE")
+        except _ActionAbortError as exc:
+            log.error(f"UID MOVE aborted: {exc}")
+        except Exception as exc:
+            # A lost response can follow a successful move. Do not replay it.
+            log.error(f"UID MOVE did not complete: {exc}")
+        return moved
+
     def move_to_trash(
         self,
         uids: list[str],
@@ -1172,6 +1179,13 @@ class MailEngine:
         assert self._conn, "Not connected"
         self.action_cancel_reason = None
         self._ensure_uidvalidity()
+        if not uids:
+            return []
+        if not _supports_uid_expunge(self._conn):
+            if _has_capability(self._conn, "MOVE"):
+                return self._move_with_uid_move(uids, trash_folder, progress_cb)
+            self.action_cancel_reason = t("engine.uid_move_required")
+            return []
         rl = self._rl
         try:
             folders = self._resolve_trash_folders(trash_folder)
@@ -1185,17 +1199,6 @@ class MailEngine:
             f"Moving {len(uids)} messages to trash folders {folders} "
             f"in {total_chunks} chunks"
         )
-        uidplus = any(cap.upper() == b"UIDPLUS" for cap in self._conn.capabilities)
-        if not uidplus:
-            try:
-                if _has_preexisting_deleted(self._conn):
-                    log.warning("Pre-existing \\Deleted messages found; trash move cancelled to protect them")
-                    self.action_cancel_reason = t("engine.preexisting_deleted")
-                    return []
-            except Exception as exc:
-                log.error(f"Cannot safely move messages to trash: {exc}")
-                return []
-
         for chunk_idx, chunk in enumerate(chunks, start=1):
             uid_str = ",".join(chunk)
             chunk_folders = list(folders)
@@ -1316,7 +1319,7 @@ class MailEngine:
             uids = self.list_uids()
             if not uids:
                 from ..db.database import clear_checkpoint
-                clear_checkpoint(self.cfg.imap.username, self.cfg.imap.host, "INBOX")
+                clear_checkpoint(self.cfg.imap.username, self.cfg.imap.cache_endpoint, "INBOX")
                 log.info("No messages found.")
                 return [], ScanStats()
 
@@ -1325,7 +1328,7 @@ class MailEngine:
             )
             results, stats = self.analyze(mails, progress_cb=analyze_progress_cb)
             from ..db.database import clear_checkpoint
-            clear_checkpoint(self.cfg.imap.username, self.cfg.imap.host, "INBOX")
+            clear_checkpoint(self.cfg.imap.username, self.cfg.imap.cache_endpoint, "INBOX")
 
             if not self.cfg.dry_run and (
                 delete_uids := [r.mail.uid for r in results if r.decision == "SIL"]

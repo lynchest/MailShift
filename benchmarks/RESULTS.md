@@ -2,8 +2,9 @@
 
 > **Snapshot, superseded in part.** These numbers were measured with the earlier
 > yes/no question and the earlier keyword rules. Current d1-2B numbers are in
-> [TUNING.md](TUNING.md). With the current rules, Fast mode alone has 7 false
-> deletes on the holdout (was 12). `qwen3.5:4b` judging every mail (not only
+> [TUNING.md](TUNING.md). With the current rules, Fast mode alone flags 3 of 200 wanted
+> messages and 50 of 120 junk messages on the holdout. This set also supplied four
+> Fast-mode regression tests. `qwen3.5:4b` judging every mail (not only
 > Fast candidates) had 6 false deletes and 0.842 recall; 2b: 27 / 0.783;
 > 0.8b: 38 / 0.867.
 
@@ -13,6 +14,44 @@ No numbers are estimated. The evaluation used only synthetic repository test
 fixtures; no real mailbox contents were sent anywhere (all model inference was
 local: Hugging Face snapshots, local `transformers`/`decider-ai`/`gliclass`
 processes, or Ollama at `localhost:11434`).
+
+## Model comparison with the current question and rules (2026-12-16)
+
+Output of `python benchmarks/compare_models.py` on an Apple M5 (MPS; qwen through
+Ollama). Every model judged every mail that was not hard-protected. Revisions of
+GLiDE-2B (Fastino Community License) and GS1-2B (Apache-2.0) are pinned in the
+script. The sections after this one are the earlier snapshot.
+
+```text
+fast                     wrong_deletes=3/200 junk_caught=50/120 (41.7%) median_sec=0.000
+                         de 2/4 (wrong 0); en 27/72 (wrong 2); es 1/4 (wrong 0); fr 0/4 (wrong 0); tr 20/36 (wrong 1)
+d1 @0.9500               wrong_deletes=0/200 junk_caught=81/120 (67.5%) median_sec=0.117
+                         de 2/4 (wrong 0); en 54/72 (wrong 0); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 20/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=70.0%
+d1 @0.9405               wrong_deletes=0/200 junk_caught=85/120 (70.8%) median_sec=0.117
+                         de 2/4 (wrong 0); en 57/72 (wrong 0); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 21/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=71.7%
+
+glide @0.9500            wrong_deletes=0/200 junk_caught=87/120 (72.5%) median_sec=0.176
+                         de 2/4 (wrong 0); en 58/72 (wrong 0); es 2/4 (wrong 0); fr 2/4 (wrong 0); tr 23/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=74.3%
+glide @0.9474            wrong_deletes=0/200 junk_caught=90/120 (75.0%) median_sec=0.176
+                         de 2/4 (wrong 0); en 60/72 (wrong 0); es 2/4 (wrong 0); fr 2/4 (wrong 0); tr 24/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=74.3%
+
+gs1 @0.9500              wrong_deletes=6/200 junk_caught=96/120 (80.0%) median_sec=0.520
+                         de 3/4 (wrong 0); en 61/72 (wrong 5); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 27/36 (wrong 1)
+                         dev: wrong_deletes=27/335 recall=88.2%
+gs1 @0.9954              wrong_deletes=0/200 junk_caught=74/120 (61.7%) median_sec=0.520
+                         de 2/4 (wrong 0); en 50/72 (wrong 0); es 1/4 (wrong 0); fr 3/4 (wrong 0); tr 18/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=58.6%
+qwen3.5:0.8b             wrong_deletes=35/200 junk_caught=104/120 (86.7%) median_sec=0.208
+                         de 4/4 (wrong 2); en 64/72 (wrong 23); es 3/4 (wrong 0); fr 3/4 (wrong 2); tr 30/36 (wrong 8)
+qwen3.5:2b               wrong_deletes=24/200 junk_caught=95/120 (79.2%) median_sec=0.699
+                         de 4/4 (wrong 2); en 59/72 (wrong 14); es 3/4 (wrong 0); fr 3/4 (wrong 2); tr 26/36 (wrong 6)
+qwen3.5:4b               wrong_deletes=5/200 junk_caught=101/120 (84.2%) median_sec=0.824
+                         de 4/4 (wrong 0); en 63/72 (wrong 3); es 3/4 (wrong 0); fr 3/4 (wrong 1); tr 28/36 (wrong 1)
+```
 
 ## Summary and default recommendation
 
