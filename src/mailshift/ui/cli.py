@@ -51,7 +51,7 @@ from ..config.config import (
     remove_from_whitelist,
 )
 from .styles import console, clear_console
-from ..utils.paths import get_path, ROOT_DIR
+from ..utils.paths import get_path, PACKAGE_DIR, ROOT_DIR
 from ..utils.logger import log
 
 
@@ -1020,12 +1020,18 @@ def _resolve_uninstall_data_dir() -> Path:
 
 
 def _collect_uninstall_targets(base_path: Path) -> list[Path]:
+    if base_path == PACKAGE_DIR or (
+        (base_path / "pyproject.toml").is_file()
+        and (base_path / "src" / "mailshift").is_dir()
+    ):
+        return []
+
     targets: list[Path] = []
     for name in (*_UNINSTALL_FILE_TARGETS, *_UNINSTALL_DIR_TARGETS):
-        target = (base_path / name).resolve()
-        if not target.is_relative_to(base_path):
+        target = base_path / name
+        if target.is_symlink() or target.resolve() != target:
             continue
-        if target.exists() and target not in targets:
+        if target.exists():
             targets.append(target)
     return targets
 

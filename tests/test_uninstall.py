@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from mailshift.ui import cli
 
 
@@ -39,6 +41,24 @@ def _make_user_data(root):
     (root / "blacklist.json").write_text('{"promotion": []}', encoding="utf-8")
     (root / "notes.txt").write_text("unrelated", encoding="utf-8")
     return root
+
+
+def test_uninstall_target_discovery_ignores_a_checkout(tmp_path):
+    checkout = _make_fake_checkout(tmp_path / "checkout")
+    (checkout / "pyproject.toml").write_text('[project]\nname = "mailshift"\n', encoding="utf-8")
+
+    assert cli._collect_uninstall_targets(checkout) == []
+
+
+def test_uninstall_target_discovery_does_not_follow_in_directory_symlinks(tmp_path):
+    target = tmp_path / "personal"
+    target.mkdir()
+    try:
+        (tmp_path / "logs").symlink_to(target, target_is_directory=True)
+    except OSError:
+        pytest.skip("Creating directory symbolic links requires privileges on this platform")
+
+    assert cli._collect_uninstall_targets(tmp_path) == []
 
 
 def test_uninstall_removes_only_user_data_and_keeps_checkout_files(tmp_path, monkeypatch):
