@@ -159,3 +159,81 @@ def test_get_db_connection_closes(mock_db_file):
     import sqlite3
     with pytest.raises(sqlite3.ProgrammingError):
         conn.execute("SELECT 1")
+
+
+def test_mails_cache_isolated_by_account_mailbox_and_uidvalidity(mock_db_file):
+    database.set_active_cache_scope(None)
+    scope = dict(
+        username="one@example.com",
+        host="imap.example.com",
+        mailbox="INBOX",
+        uidvalidity="100",
+    )
+    try:
+        database.save_mails_cache(
+            [MailMeta(uid="7", subject="Secret A")],
+            **scope,
+        )
+        assert [m.subject for m in database.load_mails_cache_by_uids(["7"], **scope)] == ["Secret A"]
+
+        other_account = {**scope, "username": "two@example.com"}
+        assert database.load_mails_cache_by_uids(["7"], **other_account) == []
+
+        other_mailbox = {**scope, "mailbox": "Archive"}
+        assert database.load_mails_cache_by_uids(["7"], **other_mailbox) == []
+
+        reset_uidvalidity = {**scope, "uidvalidity": "200"}
+        assert database.load_mails_cache_by_uids(["7"], **reset_uidvalidity) == []
+
+        database.set_active_cache_scope(
+            scope["username"], scope["host"], scope["mailbox"], scope["uidvalidity"]
+        )
+        assert [m.subject for m in database.load_mails_cache_by_uids(["7"])] == ["Secret A"]
+        assert [m.subject for m in database.load_mails_cache()] == ["Secret A"]
+    finally:
+        database.set_active_cache_scope(None)
+
+
+def test_checkpoint_isolated_by_uidvalidity(mock_db_file):
+    scope = ("user@example.com", "imap.example.com", "INBOX")
+    database.mark_uids_fetched(["uid1"], *scope, uidvalidity="111")
+    assert database.get_fetched_uids(*scope, uidvalidity="111") == {"uid1"}
+    assert database.get_fetched_uids(*scope, uidvalidity="222") == set()
+
+    database.mark_uids_fetched(["uid1"], *scope, uidvalidity="222")
+    assert database.get_fetched_uids(*scope, uidvalidity="222") == {"uid1"}
+    database.clear_checkpoint(*scope)
+    assert database.get_fetched_uids(*scope, uidvalidity="111") == set()
+    assert database.get_fetched_uids(*scope, uidvalidity="222") == set()
+
+
+def test_init_db_migrates_legacy_mails_cache_without_reusing_globally(mock_db_file):
+    import sqlite3
+
+    with sqlite3.connect(mock_db_file) as conn:
+        conn.execute(
+            """
+            CREATE TABLE mails_cache (
+                uid TEXT PRIMARY KEY,
+                subject TEXT,
+                sender TEXT,
+                date TEXT,
+                size_bytes INTEGER,
+                body_preview TEXT,
+                has_attachment INTEGER,
+                unsubscribe_url TEXT DEFAULT ''
+            )
+            """
+        )
+        conn.execute(
+            "INSERT INTO mails_cache (uid, subject, sender, date, size_bytes, body_preview, has_attachment) "
+            "VALUES ('legacy-uid', 'Old', 'x', '', 1, '', 0)"
+        )
+
+    database._DB_INITIALIZED = False
+    database.set_active_cache_scope(None)
+    try:
+        database.init_db()
+        assert database.load_mails_cache_by_uids(["legacy-uid"]) == []
+    finally:
+        database.set_active_cache_scope(None)

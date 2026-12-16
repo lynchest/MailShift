@@ -98,3 +98,27 @@ def test_connect_closes_connection_when_inbox_select_fails() -> None:
             raise AssertionError("select failure should propagate")
     conn.logout.assert_called_once()
     assert engine._conn is None
+
+
+def test_delete_mails_aborts_when_uidvalidity_changes_on_reconnect() -> None:
+    cfg = _make_app_cfg()
+    engine = MailEngine(cfg)
+
+    original_conn = MagicMock()
+    original_conn.capabilities = (b"IMAP4REV1", b"UIDPLUS")
+    original_conn.untagged_responses = {"UIDVALIDITY": [b"10"]}
+    original_conn.uid.side_effect = ssl.SSLEOFError("EOF occurred in violation of protocol")
+
+    reconnected_conn = MagicMock()
+    reconnected_conn.capabilities = (b"IMAP4REV1", b"UIDPLUS")
+    reconnected_conn.untagged_responses = {"UIDVALIDITY": [b"11"]}
+    reconnected_conn.uid.return_value = ("OK", [b"done"])
+
+    engine._conn = original_conn
+    with patch("mailshift.core.engine._connect", return_value=reconnected_conn):
+        deleted = engine.delete_mails(["1"])
+
+    assert deleted == []
+    reconnected_conn.uid.assert_not_called()
+    assert engine.action_cancel_reason is not None
+    assert "UIDVALIDITY" in engine.action_cancel_reason

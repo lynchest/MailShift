@@ -244,6 +244,47 @@ def test_unsubscribe_log_host_omits_path_and_token():
     assert unsubscribe_log_host("https://mail.example:8443/unsubscribe/secret?token=abc#fragment") == "mail.example"
 
 
+def test_unsubscribe_logs_do_not_leak_url_tokens(monkeypatch):
+    import urllib.error
+    from mailshift.utils import unsubscribe as unsubscribe_mod
+    from mailshift.utils.unsubscribe import SafeRedirectHandler
+
+    messages = []
+
+    class SpyLog:
+        def debug(self, message):
+            messages.append(str(message))
+
+        def info(self, message):
+            messages.append(str(message))
+
+        def warning(self, message):
+            messages.append(str(message))
+
+        def error(self, message):
+            messages.append(str(message))
+
+    monkeypatch.setattr(unsubscribe_mod, "log", SpyLog())
+
+    assert is_safe_url("http://127.0.0.1/unsubscribe/SECRET-PATH?token=TOPSECRET") is False
+    handler = SafeRedirectHandler()
+    with pytest.raises(urllib.error.HTTPError):
+        handler.redirect_request(
+            None, None, 302, "Found", {}, "http://127.0.0.1/SECRET-PATH?token=TOPSECRET"
+        )
+
+    assert messages
+    joined = "\n".join(messages)
+    assert "TOPSECRET" not in joined
+    assert "SECRET-PATH" not in joined
+
+
+def test_is_safe_url_blocks_multicast_and_reserved_mapped_addresses():
+    assert is_safe_url("http://224.0.0.1/unsubscribe") is False
+    assert is_safe_url("http://[::ffff:127.0.0.1]/unsubscribe") is False
+    assert is_safe_url("http://[64:ff9b::7f00:1]/unsubscribe") is False
+
+
 if __name__ == "__main__":
     # Manual execution for environments without pytest
     print("Running tests standalone...")
