@@ -4,7 +4,7 @@ All notable changes to MailShift are documented here. This file is derived from 
 
 Only `v1.0.2` is tagged in git; earlier versions reflect release markers that appear in commit messages.
 
-## Unreleased
+## 1.1.0 – 2026-12-16
 
 ### Added
 - Optional decision-model Pro backend (`--llm-backend decision`, `LiquidAI/d1-2B`, `decision` extra) with a pinned model revision and a first-download confirmation.
@@ -21,11 +21,15 @@ Only `v1.0.2` is tagged in git; earlier versions reflect release markers that ap
 - `--uninstall` removes only MailShift user data, after confirmation.
 - Fast mode keeps far more transactional and personal mail.
 - Attachment detection, unknown charset handling, export overwrite and CSV formula injection.
+- Permanent deletion no longer runs a mailbox-wide `EXPUNGE`, which could remove messages you had not selected; it requires `UID EXPUNGE`, and Trash falls back to `UID MOVE`.
+- Scans no longer mark mail as read.
+- Caches are kept separate per server port and transport.
 
 ### Security
 - Cleartext IMAP login is refused for non-loopback hosts (`MAILSHIFT_ALLOW_PLAINTEXT=1` overrides).
 - Unsubscribe URL tokens are redacted from logs and more non-public address ranges are blocked; self-update is limited to official clones.
 - SSRF IP pinning for unsubscribe requests.
+- Saved credentials are bound to host, port and TLS setting, and login errors no longer echo the password.
 
 ### Changed
 - User data lives in a per-user data directory; older files are copied there, never deleted.
@@ -33,6 +37,8 @@ Only `v1.0.2` is tagged in git; earlier versions reflect release markers that ap
 - Refactored scan orchestration, moved packaging into `pyproject.toml`, added CI and publish workflows, rewrote documentation and added contribution/security files.
 
 ### Upgrade note
+- Custom IMAP users need to enter a previously saved password once.
+- Permanent deletion is unavailable on servers without `UID EXPUNGE` (UIDPLUS or IMAP4rev2).
 - Keyword lists are copied into your data directory once. If you have lists from an older version, compare them with the new defaults: the old, broader blacklist deletes more legitimate mail.
 
 ## 1.0.2 – 2026-09-09
