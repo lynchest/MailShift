@@ -39,6 +39,7 @@ License note:
 from __future__ import annotations
 
 import importlib.util
+import gc
 import math
 import threading
 from typing import Any, Iterable, Protocol, Sequence, runtime_checkable
@@ -100,13 +101,15 @@ class JunkProbabilityProvider(Protocol):
 
 
 def decision_dependencies_available() -> bool:
-    """Return True when the optional torch/transformers extra is importable.
+    """Return True when the optional decision-extra packages are importable.
 
-    Uses ``find_spec`` so the check stays cheap and never imports torch.
+    Checks every package declared by the ``decision`` extra (torch,
+    transformers, torchvision, pillow) via ``find_spec`` so the check stays
+    cheap and never imports torch.
     """
-    return (
-        importlib.util.find_spec("torch") is not None
-        and importlib.util.find_spec("transformers") is not None
+    return all(
+        importlib.util.find_spec(name) is not None
+        for name in ("torch", "transformers", "torchvision", "PIL")
     )
 
 
@@ -283,9 +286,10 @@ class LiquidD1Provider:
     """LiquidAI d1 ``system_one`` provider (optional torch/transformers extra).
 
     ``AutoModel.from_pretrained(..., trust_remote_code=True)`` runs the model
-    card's custom Python code. A commit-hash revision is mandatory: known
-    LiquidAI d1 models default to :data:`PINNED_MODEL_REVISIONS`; other model
-    IDs must pass an explicit non-empty committed revision string.
+    card's custom Python code. A full 40-character commit-hash revision is
+    mandatory: known LiquidAI d1 models default to
+    :data:`PINNED_MODEL_REVISIONS`; other model IDs must pass an explicit
+    commit-hash revision string.
     """
 
     def __init__(
@@ -301,13 +305,17 @@ class LiquidD1Provider:
         if revision is None:
             revision = PINNED_MODEL_REVISIONS.get(model_id)
         revision = (revision or "").strip()
-        if not revision:
+        if not (
+            len(revision) == 40
+            and all(ch in "0123456789abcdefABCDEF" for ch in revision)
+        ):
             raise ValueError(
-                "A pinned commit-hash revision is required when loading a "
-                "remote-code decision model with trust_remote_code=True."
+                "A full 40-character commit-hash revision is required when "
+                "loading a remote-code decision model with "
+                "trust_remote_code=True."
             )
         self.model_id = model_id
-        self.revision = revision
+        self.revision = revision.lower()
         self.device = device
         self.torch_dtype = torch_dtype
         self.local_files_only = local_files_only
@@ -367,10 +375,10 @@ class LiquidD1Provider:
             return self._model, self._torch
 
     def score(self, meta: MailMeta) -> float:
-        model, torch = self._load()
-        state = build_mail_state(meta, self.max_body_chars)
-        questions = {JUNK_QUESTION_NAME: JUNK_QUESTION}
         with self._inference_lock:
+            model, torch = self._load()
+            state = build_mail_state(meta, self.max_body_chars)
+            questions = {JUNK_QUESTION_NAME: JUNK_QUESTION}
             with torch.inference_mode():
                 output = model.system_one(state, questions)
         return extract_junk_probability(output)
@@ -388,19 +396,19 @@ class LiquidD1Provider:
         if batch_size <= 1:
             return [self.score(meta) for meta in metas]
 
-        model, torch = self._load()
         questions = {JUNK_QUESTION_NAME: JUNK_QUESTION}
         results: list[float] = []
-        for start in range(0, len(metas), batch_size):
-            chunk = metas[start : start + batch_size]
-            requests = [
-                (build_mail_state(meta, self.max_body_chars), {JUNK_QUESTION_NAME: JUNK_QUESTION})
-                for meta in chunk
-            ]
-            with self._inference_lock:
+        with self._inference_lock:
+            model, torch = self._load()
+            for start in range(0, len(metas), batch_size):
+                chunk = metas[start : start + batch_size]
+                requests = [
+                    (build_mail_state(meta, self.max_body_chars), questions)
+                    for meta in chunk
+                ]
                 with torch.inference_mode():
                     outputs = model.system_one_batch(requests)
-            results.extend(extract_junk_probability(output) for output in outputs)
+                results.extend(extract_junk_probability(output) for output in outputs)
         return results
 
     def score_all(
@@ -411,17 +419,18 @@ class LiquidD1Provider:
         return self.score_many(list(metas), batch_size=batch_size)
 
     def close(self) -> None:
-        """Drop the loaded model and release accelerator memory."""
-        with self._load_lock:
-            torch = self._torch
-            self._model = None
-            self._torch = None
-        if torch is None:
-            return
-        try:
-            if hasattr(torch, "mps") and torch.backends.mps.is_available():
-                torch.mps.empty_cache()
-            elif torch.cuda.is_available():
-                torch.cuda.empty_cache()
-        except Exception:
-            pass
+        """Wait for any inference, then drop the loaded model and cache."""
+        with self._inference_lock:
+            with self._load_lock:
+                torch = self._torch
+                self._model = None
+                self._torch = None
+        if torch is not None:
+            try:
+                if hasattr(torch, "mps") and torch.backends.mps.is_available():
+                    torch.mps.empty_cache()
+                elif torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
+        gc.collect()

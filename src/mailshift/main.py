@@ -293,6 +293,16 @@ def _run_llm_candidate(worker: LLMWorker, payload: tuple[int, ScanResult]) -> tu
     return idx, result, elapsed
 
 
+def _is_decision_error_reason(reason: Optional[str]) -> bool:
+    """Return True when a decision-backend result failed to produce a score."""
+    text = reason or ""
+    return (
+        text.startswith("decision:error")
+        or text.startswith("llm-error")
+        or text == "llm-timeout"
+    )
+
+
 _IMAP_MONTH_TO_NUM = {
     "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
     "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12,
@@ -418,8 +428,13 @@ def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
     return False
 
 
-def _ensure_decision_model_ready(cfg: DecisionConfig) -> None:
-    """Announce a first-run download (size + license) and require confirmation."""
+def _ensure_decision_model_ready(cfg: DecisionConfig) -> bool:
+    """Announce a first-run download (size + license) and require confirmation.
+
+    Returns True when the model is already cached (so the caller can keep the
+    subsequent load offline with ``local_files_only=True``) and False when a
+    confirmed first-run download is needed.
+    """
     if not decision_dependencies_available():
         console.print(Panel(
             t("main.decision.dependency_missing"),
@@ -429,7 +444,7 @@ def _ensure_decision_model_ready(cfg: DecisionConfig) -> None:
         ))
         sys.exit(1)
     if is_model_cached(cfg.model, cfg.revision):
-        return
+        return True
     console.print(Panel(
         t(
             "main.decision.download_body",
@@ -444,6 +459,7 @@ def _ensure_decision_model_ready(cfg: DecisionConfig) -> None:
     if not Confirm.ask(t("main.decision.download_confirm"), default=True):
         console.print(t("main.decision.download_declined"))
         sys.exit(1)
+    return False
 
 
 def _configure_scan(
@@ -503,7 +519,10 @@ def _configure_scan(
     threshold = DecisionConfig().threshold if decision_threshold is None else float(decision_threshold)
     decision_cfg = DecisionConfig(threshold=threshold)
     if resolved_mode == Mode.PRO and llm_backend == "decision":
-        _ensure_decision_model_ready(decision_cfg)
+        model_cached = _ensure_decision_model_ready(decision_cfg)
+        if model_cached:
+            # Cached weights load offline; only a confirmed first run downloads.
+            decision_cfg = DecisionConfig(threshold=threshold, local_files_only=True)
 
     if power_worker_probe is None:
         stored_probe_pref = get_worker_probe_preference()
@@ -732,12 +751,21 @@ def _verify_pro_candidates(
         )
         indexed_candidates = list(enumerate(candidates))
 
+        phase2_title = (
+            t("main.decision.phase2_title")
+            if decision_mode
+            else "[bold magenta]Phase 2 | LLM Verification[/bold magenta]"
+        )
         with Progress(
-            SpinnerColumn(), TextColumn("[bold magenta]Phase 2 | LLM Verification[/bold magenta]"),
+            SpinnerColumn(), TextColumn(phase2_title),
             BarColumn(), TaskProgressColumn(), TextColumn("[dim]{task.fields[current]}[/dim]"),
             console=console, transient=True
         ) as progress:
-            task = progress.add_task("llm", total=len(candidates), current="Starting…")
+            task = progress.add_task(
+                "llm",
+                total=len(candidates),
+                current=t("main.decision.starting") if decision_mode else "Starting…",
+            )
             phase2_start = time.perf_counter()
             llm_worker = LLMWorker(cfg=cfg, cancel_event=cancel_event)
 
@@ -828,7 +856,9 @@ def _verify_pro_candidates(
 
         llm_confirmed = sum(1 for r in llm_verified if r.decision == "SIL")
         if decision_mode:
-            decision_errors = sum(1 for r in llm_verified if r.reason.startswith("decision:error"))
+            decision_errors = sum(
+                1 for r in llm_verified if _is_decision_error_reason(r.reason)
+            )
             console.print(
                 t(
                     "main.decision.done",
@@ -1163,7 +1193,8 @@ def main(
 
         decision_errors = [
             r for r in scan_results
-            if (r.reason or "").startswith("decision:error")
+            if cfg.llm_backend == "decision"
+            and _is_decision_error_reason(r.reason)
         ]
         if decision_errors:
             stats.errors.extend(r.reason for r in decision_errors)

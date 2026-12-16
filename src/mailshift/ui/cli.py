@@ -604,6 +604,13 @@ def prompt_llm_backend() -> str:
         border_style="cyan",
         box=box.ROUNDED,
     ))
+    if not available:
+        console.print(Panel(
+            t("cli.llm.decision.install_hint"),
+            title=t("cli.llm.decision.not_installed"),
+            border_style="yellow",
+            box=box.ROUNDED,
+        ))
     while True:
         choice = Prompt.ask(t("cli.llm.prompt"), choices=choices, default=default)
         backend = mapping[choice]
