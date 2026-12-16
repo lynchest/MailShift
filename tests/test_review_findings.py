@@ -279,12 +279,18 @@ def test_regression_loopback_plaintext_imap_login_is_allowed(monkeypatch, host):
     calls = {"plain": None, "login": None}
 
     class FakePlain:
+        capabilities = ("IMAP4REV1",)
+
         def __init__(self, host_arg, port, timeout=30):
             calls["plain"] = (host_arg, port)
 
         def login(self, username, password):
             calls["login"] = (username, password)
             return "OK", [b""]
+
+        def capability(self):
+            assert calls["login"] is not None
+            return "OK", [b"IMAP4rev1 UIDPLUS"]
 
     monkeypatch.setattr(engine_module.imaplib, "IMAP4", FakePlain)
     cfg = build_imap_config(
@@ -296,7 +302,9 @@ def test_regression_loopback_plaintext_imap_login_is_allowed(monkeypatch, host):
         use_ssl=False,
     )
 
-    engine_module._connect(cfg)
+    connection = engine_module._connect(cfg)
+
+    assert "UIDPLUS" in connection.capabilities
 
     assert calls["plain"] == (host, 1143)
     assert calls["login"] == ("alice", "bridge-pass")
@@ -306,12 +314,18 @@ def test_regression_plaintext_remote_requires_explicit_env_opt_out(monkeypatch):
     calls = {"plain": None, "login": None}
 
     class FakePlain:
+        capabilities = ("IMAP4REV1",)
+
         def __init__(self, host, port, timeout=30):
             calls["plain"] = (host, port)
 
         def login(self, username, password):
             calls["login"] = (username, password)
             return "OK", [b""]
+
+        def capability(self):
+            assert calls["login"] is not None
+            return "OK", [b"IMAP4rev1 UIDPLUS"]
 
     monkeypatch.setattr(engine_module.imaplib, "IMAP4", FakePlain)
     monkeypatch.setenv("MAILSHIFT_ALLOW_PLAINTEXT", "1")
@@ -324,7 +338,9 @@ def test_regression_plaintext_remote_requires_explicit_env_opt_out(monkeypatch):
         use_ssl=False,
     )
 
-    engine_module._connect(cfg)
+    connection = engine_module._connect(cfg)
+
+    assert "UIDPLUS" in connection.capabilities
 
     assert calls["plain"] == ("imap.example.com", 143)
     assert calls["login"] == ("alice", "legacy-pass")

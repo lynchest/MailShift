@@ -171,14 +171,22 @@ def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
         else imaplib.IMAP4(cfg.host, cfg.port, timeout=timeout)
     )
     try:
-        conn.login(cfg.username, cfg.password.get_secret_value())
+        try:
+            conn.login(cfg.username, cfg.password.get_secret_value())
+        except Exception:
+            # An authentication response can contain the LOGIN arguments.
+            raise RuntimeError(t("engine.login_failed")) from None
+        # A server may advertise UIDPLUS or MOVE only after authentication.
+        status, data = conn.capability()
+        conn.capabilities = ()
+        if status == "OK" and data and isinstance(data[-1], bytes):
+            conn.capabilities = tuple(data[-1].decode("ascii", errors="replace").upper().split())
     except Exception:
         try:
             conn.shutdown()
         except Exception:
             pass
-        # An authentication response can contain the LOGIN arguments.
-        raise RuntimeError(t("engine.login_failed")) from None
+        raise
     return conn
 
 
