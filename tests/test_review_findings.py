@@ -1,6 +1,8 @@
 """Regression tests for adversarial review findings."""
 from __future__ import annotations
 
+import ssl
+
 from mailshift.config.config import AppConfig, Mode, Provider, build_imap_config
 from mailshift.core import engine as engine_module
 from mailshift.core.engine import MailEngine
@@ -84,5 +86,32 @@ def test_regression_delete_aborts_when_uidvalidity_unverifiable_after_connect(mo
     assert deleted == []
     assert fake.deleted == []
     assert "\\Deleted" not in fake.messages["1"].get("flags", set())
+    assert engine.action_cancel_reason is not None
+    assert "UIDVALIDITY" in engine.action_cancel_reason
+
+
+def test_regression_reconnect_without_uidvalidity_aborts(monkeypatch):
+    """Reconnect must fail closed when the new connection exposes no UIDVALIDITY."""
+    old = _FakeIMAP(uidvalidity="10")
+    old.messages = {"1": {"subject": "old"}}
+
+    def failing_store(command, uids, *args):
+        raise ssl.SSLEOFError("EOF occurred in violation of protocol")
+
+    old.uid = failing_store
+
+    new = _FakeIMAP(uidvalidity=None)
+
+    connections = iter([old, new])
+    monkeypatch.setattr(engine_module, "_connect", lambda *a, **k: next(connections))
+    engine = MailEngine(_cfg())
+    engine.connect()
+
+    deleted = engine.delete_mails(["1"])
+
+    assert deleted == []
+    assert new.untagged_responses == {}
+    assert new.expunged is False
+    assert "\\Deleted" not in new.messages.get("1", {}).get("flags", set())
     assert engine.action_cancel_reason is not None
     assert "UIDVALIDITY" in engine.action_cancel_reason

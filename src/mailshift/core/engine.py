@@ -516,19 +516,18 @@ class MailEngine:
         self._conn = new_conn
         new_uidvalidity = _extract_uidvalidity(new_conn)
         if (
-            old_uidvalidity is not None
-            and new_uidvalidity is not None
-            and old_uidvalidity != new_uidvalidity
+            old_uidvalidity is None
+            or new_uidvalidity is None
+            or old_uidvalidity != new_uidvalidity
         ):
             message = t("engine.uidvalidity_changed")
             self.action_cancel_reason = message
             log.error(
-                f"UIDVALIDITY changed during reconnect "
+                f"UIDVALIDITY could not be verified after reconnect "
                 f"({old_uidvalidity} -> {new_uidvalidity}); aborting action"
             )
             raise _ActionAbortError(message)
-        if new_uidvalidity is not None:
-            self._uidvalidity = new_uidvalidity
+        self._uidvalidity = new_uidvalidity
         self._activate_cache_scope()
         log.info("IMAP reconnect successful; INBOX re-selected")
 
