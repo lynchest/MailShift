@@ -157,7 +157,12 @@ _TRANSACTIONAL_PATTERN = re.compile(
            renouvel|prix\w*\s*(?:augment|chang|modif)|
            renovad|precio\w*\s*(?:aument|cambi|actualiz))
         |
+        \b(?:changement|modification|hausse)\s+(?:de|du)\s+tarifs?\b.{0,70}
+        \b(?:abonnement|forfait)\b
+        |
         # Appointments, bookings, reservations, tickets
+        \b(?:recordatorio|confirmaci[óo]n|cambio)\s+de\s+(?:(?:la|tu)\s+)?cita\b
+        |
         \b(?:appointment|randevu|termin|rendez-vous|cita|turno)\w*\b.{0,80}
         (?:confirm|scheduled|reminder|detail|reschedul|cancel|tomorrow|today|
            date|time|onay|olu[şs]tur|hat[ıi]rlat|detay|ertelen|iptal|
@@ -179,7 +184,7 @@ _TRANSACTIONAL_PATTERN = re.compile(
            einmalpasswort)\b
         |
         \b(?:verification|verifizier|v[ée]rification|verificaci[óo]n|security|
-           sicherheit|confirmation|best[äa]tigung|login|approval|do[ğg]rulama|
+           sicherheit|confirmation|best[äa]tigung|log[- ]?in|sign[- ]?in|approval|do[ğg]rulama|
            g[üu]venlik|onay|giri[şs])\s*(?:code|kodu|kod|nummer|number)\w*
         |
         \b(?:c[óo]digo|code)\s+(?:de\s+)?(?:verificaci[óo]n|v[ée]rification|seguridad|s[ée]curit[ée])\b
@@ -230,6 +235,8 @@ _TRANSACTIONAL_PATTERN = re.compile(
         (?:processed|received|complete|confirmed|al[ıi]nd[ıi]|tamamlan|onaylan)
         |
         # Legal, policy and contract notices
+        \b(?:new|updated|revised)\s+community\s+guidelines\b
+        |
         \b(?:terms(?:\s+of\s+(?:service|use))?|privacy(?:\s+policy)?|
            polic(?:y|ies)|agreement|conditions|legal|kvkk|gdpr|datenschutz|
            nutzungsbedingungen|agb|vertrag|contract|confidentialit[ée]|

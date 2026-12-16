@@ -2,8 +2,8 @@
 
 The keyword lists are intentionally aggressive about promotions, so the
 analyzer needs general preservation rules for transactional, account and
-personal mail. These cases are written independently from the benchmark
-holdout and cover English, Turkish and basic German/Spanish/French wording.
+personal mail. Cases include regressions found on the benchmark holdout and cover English,
+Turkish and basic German/Spanish/French wording.
 """
 
 import pytest
@@ -17,6 +17,18 @@ def _meta(subject, sender="billing@example.com", body=""):
 
 
 KEEP_CASES = [
+    ("sign-in-code-with-offer", "Cobalt Cloud Storage: 6-digit sign-in code",
+     "Cobalt Cloud Storage <security@cobalt.example.com>",
+     "Your sign-in code is 719044. It expires in 10 minutes. After you log in, explore our new backup add-ons — first month 50% off."),
+    ("guidelines-with-offer", "New community guidelines for ChitChat",
+     "ChitChat <policy@chitchat.example.com>",
+     "We have refreshed our community guidelines for safer conversations. Please read them before posting. Get 20% off ChitChat Plus to celebrate our refreshed look."),
+    ("es-appointment-reminder-with-offer", "Recordatorio de cita en Clínica Miravalle",
+     "Clínica Miravalle <citas@clinicamiravalle.example.com>",
+     "Te recordamos tu revisión dental del 22 de octubre a las 16:30 con la doctora Ríos. Aprovecha un 15 % de descuento en limpieza dental si reservas otra cita antes de fin de mes."),
+    ("fr-price-change-with-offer", "Changement de tarif pour votre abonnement Nuage Clair",
+     "Nuage Clair <abonnement@nuageclair.example.com>",
+     "À partir du 1er décembre, votre forfait 2 To passera de 12,00 à 14,00 euros par mois. Vous pouvez résilier avant le renouvellement. Passez à l'offre Famille et économisez 20 % la première année."),
     # English transactional / account mail
     ("receipt", "Your receipt from Acme", "billing@acme.example.com",
      "Thanks for your purchase. Receipt #RC-99381 is attached."),
