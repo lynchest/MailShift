@@ -4,6 +4,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from ..i18n import t
 from ..models.models import ScanResult, ScanStats
 
 console = Console()
@@ -28,7 +29,7 @@ def print_banner() -> None:
     console.print(
         Panel(
             Text(BANNER, style="bold cyan", justify="center"),
-            subtitle="[dim]Privacy-first newsletter purger (Proton requires Bridge & Premium)[/dim]",
+            subtitle=t("styles.banner.subtitle"),
             border_style="cyan",
             box=box.DOUBLE_EDGE,
         )
@@ -39,7 +40,7 @@ def build_results_table(results: list[ScanResult]) -> Table:
     """Geri dönüşteki mesajları silmek üzere işaretlenmiş tabloyu oluşturur."""
     
     table = Table(
-        title="[bold red]Messages marked for deletion[/bold red]",
+        title=t("styles.results.title"),
         box=box.ROUNDED,
         border_style="red",
         show_lines=True,
@@ -47,11 +48,11 @@ def build_results_table(results: list[ScanResult]) -> Table:
     
     # Sütun tanımlamaları
     table.add_column("#", style="dim", width=4)
-    table.add_column("From", style="cyan", max_width=35, no_wrap=True)
-    table.add_column("Subject", style="white", max_width=50, no_wrap=True)
-    table.add_column("Date", style="dim", max_width=22)
-    table.add_column("Size", style="yellow", justify="right")
-    table.add_column("Reason", style="magenta", max_width=20)
+    table.add_column(t("styles.results.col.from"), style="cyan", max_width=35, no_wrap=True)
+    table.add_column(t("styles.results.col.subject"), style="white", max_width=50, no_wrap=True)
+    table.add_column(t("styles.results.col.date"), style="dim", max_width=22)
+    table.add_column(t("styles.results.col.size"), style="yellow", justify="right")
+    table.add_column(t("styles.results.col.reason"), style="magenta", max_width=20)
 
     for idx, result in enumerate(results, start=1):
         m = result.mail
@@ -64,8 +65,8 @@ def build_results_table(results: list[ScanResult]) -> Table:
         
         table.add_row(
             str(idx),
-            m.sender[:35] if m.sender else "[dim]unknown[/dim]",
-            m.subject[:50] if m.subject else "[dim](no subject)[/dim]",
+            m.sender[:35] if m.sender else t("styles.results.unknown"),
+            m.subject[:50] if m.subject else t("styles.results.no_subject"),
             m.date[:22] if m.date else "",
             size_str,
             result.reason,
@@ -77,20 +78,20 @@ def build_results_table(results: list[ScanResult]) -> Table:
 def build_stats_panel(stats: ScanStats, dry_run: bool) -> Panel:
     """Toplam istatistikleri özetleyen paneli oluşturur."""
     
-    mode_tag = "[yellow]DRY RUN[/yellow]" if dry_run else "[red]LIVE[/red]"
+    mode_tag = t("styles.stats.dry_run") if dry_run else t("styles.stats.live")
     
-    t = Table(box=None, show_header=False, padding=(0, 1))
-    t.add_column(style="bold", min_width=24)
-    t.add_column()
-    t.add_row("Total scanned:", str(stats.total_scanned))
-    t.add_row("Marked for deletion:", str(stats.marked_for_deletion))
-    t.add_row("Space saved:", f"{stats.space_saved_mb:.2f} MB")
-    t.add_row("Errors:", str(len(stats.errors)))
-    t.add_row("Mode:", mode_tag)
+    table = Table(box=None, show_header=False, padding=(0, 1))
+    table.add_column(style="bold", min_width=24)
+    table.add_column()
+    table.add_row(t("styles.stats.total_scanned"), str(stats.total_scanned))
+    table.add_row(t("styles.stats.marked"), str(stats.marked_for_deletion))
+    table.add_row(t("styles.stats.space_saved"), f"{stats.space_saved_mb:.2f} MB")
+    table.add_row(t("styles.stats.errors"), str(len(stats.errors)))
+    table.add_row(t("styles.stats.mode"), mode_tag)
     
     return Panel(
-        t,
-        title="[bold green]Scan Statistics[/bold green]",
+        table,
+        title=t("styles.stats.title"),
         border_style="green",
         box=box.ROUNDED,
     )

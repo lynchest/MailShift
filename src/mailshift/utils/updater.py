@@ -12,6 +12,8 @@ import urllib.request
 from pathlib import Path
 
 from rich.panel import Panel
+
+from ..i18n import t
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 
@@ -196,16 +198,14 @@ def check_and_prompt_update(console) -> None:
 
             console.print(
                 Panel(
-                    f"[bold]Yerel sürüm :[/bold] [dim]{short_local}[/dim]\n"
-                    f"[bold]Son sürüm   :[/bold] [green]{short_remote}[/green]\n\n"
-                    "GitHub'da yeni bir güncelleme mevcut.",
-                    title="[bold green]Güncelleme Mevcut (Git)[/bold green]",
+                    t("updater.git.available", local=short_local, remote=short_remote),
+                    title=t("updater.git.available_title"),
                     border_style="green",
                 )
             )
 
             from rich.prompt import Confirm
-            if not Confirm.ask("Şimdi güncellensin mi?", default=False):
+            if not Confirm.ask(t("updater.confirm"), default=False):
                 return
 
             with Progress(
@@ -214,7 +214,7 @@ def check_and_prompt_update(console) -> None:
                 console=console,
                 transient=True,
             ) as progress:
-                progress.add_task("Güncelleniyor...", total=None)
+                progress.add_task(t("updater.updating"), total=None)
                 pull_kwargs = (
                     {"cwd": str(_VERIFIED_REPO_ROOT)}
                     if _VERIFIED_REPO_ROOT is not None
@@ -231,9 +231,8 @@ def check_and_prompt_update(console) -> None:
             if result.returncode == 0:
                 console.print(
                     Panel(
-                        "Güncelleme başarıyla tamamlandı.\n\n"
-                        "[bold]Lütfen uygulamayı yeniden başlatın.[/bold]",
-                        title="[bold green]Güncelleme Tamamlandı[/bold green]",
+                        t("updater.git.completed"),
+                        title=t("updater.git.completed_title"),
                         border_style="green",
                     )
                 )
@@ -241,8 +240,8 @@ def check_and_prompt_update(console) -> None:
             else:
                 console.print(
                     Panel(
-                        f"[red]git pull başarısız oldu:[/red]\n{result.stderr.strip()}",
-                        title="[bold red]Güncelleme Başarısız[/bold red]",
+                        t("updater.git.failed", stderr=result.stderr.strip()),
+                        title=t("updater.git.failed_title"),
                         border_style="red",
                     )
                 )
@@ -259,13 +258,8 @@ def check_and_prompt_update(console) -> None:
             if _parse_version(pypi_ver) > _parse_version(installed_ver):
                 console.print(
                     Panel(
-                        f"[bold]Kurulu sürüm :[/bold] [dim]v{installed_ver}[/dim]\n"
-                        f"[bold]Güncel sürüm :[/bold] [green]v{pypi_ver}[/green]\n\n"
-                        "PyPI üzerinde yeni bir MailShift sürümü yayınlandı!\n\n"
-                        "Güncellemek için terminalinizde çalıştırın:\n"
-                        "  [bold cyan]pipx upgrade mailshift[/bold cyan]\n"
-                        "  [dim](pip kullanıyorsanız: pip install --upgrade mailshift)[/dim]",
-                        title="[bold green]Yeni Sürüm Mevcut (PyPI)[/bold green]",
+                        t("updater.pypi.available", installed=installed_ver, latest=pypi_ver),
+                        title=t("updater.pypi.available_title"),
                         border_style="green",
                     )
                 )
