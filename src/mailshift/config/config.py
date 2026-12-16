@@ -55,6 +55,12 @@ class IMAPConfig(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+    @property
+    def cache_endpoint(self) -> str:
+        scheme = "imaps" if self.use_ssl else "imap"
+        return f"{scheme}://[{self.host}]:{self.port}"
+
+
 PROVIDER_DEFAULTS: dict[Provider, dict] = {
     Provider.GMAIL:  {"host": "imap.gmail.com", "port": 993, "use_ssl": True},
     Provider.PROTON: {"host": "127.0.0.1", "port": 1143, "use_ssl": False},
