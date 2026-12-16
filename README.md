@@ -202,7 +202,7 @@ Passing `--mode pro` without `--username`/`--password` still prompts for credent
 | `--host TEXT` | Custom IMAP hostname. Prompted for custom provider if omitted. |
 | `--port INTEGER` | Custom IMAP port (default `993`). |
 | `--use-ssl / --no-ssl` | Use SSL for a custom IMAP connection (default: enabled). |
-| `--dry-run / --no-dry-run` | Dry-run flag, default enabled. Dry-run shows a preview panel and writes a preview log; the post-scan menu still asks explicitly before deleting or moving to Trash. |
+| `--dry-run / --no-dry-run` | Dry-run flag, default enabled. Dry-run shows a preview panel and writes a preview log but never mutates IMAP (no delete/trash) and never sends unsubscribe requests; re-run with `--no-dry-run` (including with the interactive wizard) to perform live actions after confirmation. |
 | `--scan-limit INTEGER` | Maximum number of messages to scan, newest first. Default: all. |
 | `--since TEXT` | Inclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`. |
 | `--before TEXT` | Exclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`; must be after `--since`. |
@@ -218,7 +218,7 @@ Passing `--mode pro` without `--username`/`--password` still prompts for credent
 | `--remove-whitelist TEXT` | Remove a keyword from the whitelist. |
 | `--add-blacklist TEXT` | Add a keyword to the blacklist. |
 | `--remove-blacklist TEXT` | Remove a keyword from the blacklist. |
-| `--uninstall` | Interactively remove MailShift's local files/data from its root directory (asks for confirmation first). |
+| `--uninstall` | List and remove only MailShift's own user data (database, logs, settings, user keyword lists, keyring credentials) from the per-user data directory after confirmation; never deletes source or package files. |
 | `-h, --help` | Show help and exit. |
 
 Startup also runs a version check: source checkouts compare the local Git commit with GitHub when the working tree is clean; pip/pipx installs compare the installed version with PyPI and show upgrade instructions. Errors are ignored silently.
@@ -232,7 +232,7 @@ Startup also runs a version check: source checkouts compare the local Git commit
 
 Keywords are matched as escaped literals, case-insensitively (not as regular expressions). You can edit the JSON files directly or use the CLI (`--add-whitelist`, `--remove-whitelist`, `--add-blacklist`, `--remove-blacklist`). CLI changes are saved to the JSON files and reloaded; a separate already-running MailShift process would need to be restarted to see external file edits.
 
-In a source checkout these files live in the repository root. A wheel/pipx install ships default copies in the `mailshift` package directory and keeps runtime data (SQLite cache, logs, learned worker profiles, edited keyword files) there too.
+Mutable user data lives in a per-user data directory: `%LOCALAPPDATA%\MailShift` on Windows, `~/Library/Application Support/MailShift` on macOS, and `$XDG_DATA_HOME/mailshift` (fallback `~/.local/share/mailshift`) on Linux. Set `MAILSHIFT_DATA_DIR` to override it. On first use MailShift seeds `whitelist.json` and `blacklist.json` from the packaged defaults and copies any legacy files from an older repo-root or package-directory location without deleting the originals; your edits are stored in the user data directory.
 
 ---
 
@@ -283,7 +283,7 @@ MailShift/
 └── tests/                       # pytest suite
 ```
 
-Runtime files: `mailshift.db` (SQLite cache), `logs/` (`mailshift.log`, `cleanup_log_*.json`, optional unsubscribe exports), `worker_profiles.json`, and `power_user_settings.json`. Delete `mailshift.db` to force a fresh header/body fetch.
+Runtime files (inside the per-user data directory described above): `mailshift.db` (SQLite cache), `logs/` (`mailshift.log`, `cleanup_log_*.json`, optional unsubscribe exports), `worker_profiles.json`, `power_user_settings.json`, and your `whitelist.json`/`blacklist.json`. Delete `mailshift.db` to force a fresh header/body fetch.
 
 ---
 

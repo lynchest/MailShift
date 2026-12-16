@@ -36,7 +36,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 1. `main.py` + `ui/cli.py` — collect provider, credentials (saved to OS keyring when confirmed), scan mode, LLM backend/model.
 2. `config/config.py` — frozen Pydantic config (`AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`); `PROVIDER_DEFAULTS` maps providers to IMAP hosts; `KeywordManager` loads/compiles keyword JSON.
 3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single IMAP connection despite the name), body prefetch for Pro candidates, delete/trash with retries/expunge.
-4. `db/database.py` — SQLite header/body cache + fetch checkpoint under project/package root (`mailshift.db` via `utils/paths.py`).
+4. `db/database.py` — SQLite header/body cache + fetch checkpoint in the per-user data directory (`mailshift.db` via `utils/paths.py`).
 5. **Fast mode** (`core/analyzers/fast.py`): heuristic only. Decision order: `has_attachment -> whitelist(TUT) -> safety-guard(TUT) -> blacklist(SIL) -> no-match(TUT)`.
 6. **Pro mode** (`core/analyzers/pro.py`): two-phase — Fast runs first, then local LLM (Ollama or LM Studio) is called only for `SIL` candidates; LLM failures fall back to `TUT`.
 7. `core/session.py` — `LLMWorker`, adaptive worker controller, Rich progress handlers.
@@ -45,14 +45,14 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 **Key files**:
 - `blacklist.json` — category map at repo root (e.g. `{"promotion": [...]}`); `whitelist.json` — JSON array at repo root. Wheel builds bundle both via `hatch` `force-include` into `mailshift/`.
-- `utils/paths.py` — `ROOT_DIR` is the repo root in a source checkout (detected via `pyproject.toml` + `src/mailshift`) or the package directory in a wheel install. `get_path()` resolves relative paths and rejects traversal (`is_relative_to`). Runtime data (`mailshift.db`, `logs/`, `worker_profiles.json`, `power_user_settings.json`) is relative to `ROOT_DIR`.
+- `utils/paths.py` — mutable user data lives in a per-user data directory (`%LOCALAPPDATA%\MailShift`, `~/Library/Application Support/MailShift`, `$XDG_DATA_HOME/mailshift` or `~/.local/share/mailshift`), overridable with `MAILSHIFT_DATA_DIR`. `DATA_DIR`/`ROOT_DIR` point there; `PACKAGE_DIR` and `LEGACY_DATA_DIR` locate packaged defaults and old repo-root/package-directory files. `get_path()` resolves relative to the data directory and rejects traversal (`is_relative_to`). `initialize_user_data()` seeds keyword lists from packaged defaults and copies legacy runtime files without deleting sources. Runtime data (`mailshift.db`, `logs/`, `worker_profiles.json`, `power_user_settings.json`, user keyword lists) lives in the data directory.
 - `utils/power_user_settings.py`, `utils/worker_profile_store.py` — persisted probe preference and learned worker profiles.
 - `utils/updater.py` — startup check: clean source checkout compares Git commit with GitHub API; pip/pipx install compares installed version with PyPI (prints upgrade instructions). Errors are ignored.
 
 ## Critical conventions
 
 - **Decision strings are Turkish**: `"SIL"` (delete), `"TUT"` (keep). Never use English equivalents in `ScanResult.decision`.
-- **`dry_run=True` is the immutable default** (`AppConfig` and `--dry-run/--no-dry-run`). Never change the default; destructive actions must follow explicit user confirmation.
+- **`dry_run=True` is the immutable default** (`AppConfig` and `--dry-run/--no-dry-run`). Never change the default; destructive actions must follow explicit user confirmation. In dry run the post-scan menu offers no delete/trash action, `_delete_or_move()` refuses mutations, and `_prompt_unsubscribe()` sends no unsubscribe requests; tell users to re-run with `--no-dry-run`. Interactive users reach live actions by launching the wizard with `--no-dry-run`.
 - **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`. Safety-first.
 - **Emails with `has_attachment=True` always return `"TUT"`** (guard in `core/analyzers/fast.py`). Do not remove it.
 - **Fast analyzer text split**: whitelist + safety-guard check `full_text` (subject + sender + body preview); blacklist checks `content_text` (subject + body preview only, sender excluded) to avoid false positives from legitimate automated senders such as `no-reply@github.com`.
@@ -77,11 +77,12 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - Worker policy source of truth is `resolve_worker_plan()` in `utils/hardware.py`; `calculate_optimal_workers()` is a compatibility wrapper. Manual workers are clamped to the safe upper limit and CLI shows a warning. Fast mode does not use workers.
 - Auto worker runs in Pro mode can persist learned recommendations in `worker_profiles.json` (hashed device signature + backend/model keys); warm-start applies only to auto plans and obeys limits/manual overrides.
 - `--power-worker-probe/--no-power-worker-probe` persists a preference in `power_user_settings.json` and can seed an initial `auto-probe` recommendation.
+- `--uninstall` (`handle_uninstall()` in `ui/cli.py`) lists and removes only MailShift user data under the per-user data directory (`mailshift.db*`, `logs/`, `worker_profiles.json`, `power_user_settings.json`, `whitelist.json`, `blacklist.json`) plus keyring credentials after confirmation; never delete source or package files.
 
 ## Known gotchas
 
 - `ScanStats.errors` is initialized in `__post_init__` (mutable default), not as a class-level list.
-- `database.py` resolves `DB_FILE` via `get_path("mailshift.db")` (root/package directory), not relative to CWD; tests changing directory do not relocate it.
+- `database.py` resolves `DB_FILE` via `get_path("mailshift.db")` (per-user data directory), not relative to CWD; tests changing directory do not relocate it.
 - `list_uids()` returns UIDs newest-first (`[::-1]`); `scan_limit` skips oldest messages.
 - `MailMeta.unsubscribe_url` is populated from the HTTP `List-Unsubscribe` header during header fetch; `mailto:` entries are ignored. `database.py` auto-migrates old DBs with `ALTER TABLE mails_cache ADD COLUMN unsubscribe_url ...` when absent.
 - `pro.py` decision parsing accepts plain-text/JSON-like outputs and normalizes Turkish dotted/dotless `i` (`SİL/SIL/sıl`). Keep the `TUT` fallback when no valid decision is found.
@@ -92,5 +93,4 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 ## Current known gaps
 
-- The post-scan interactive menu currently offers delete/trash even when `dry_run=True` (dry-run adds preview logging/warnings). Treat the documented dry-run constraint above as the intended behavior when changing this flow.
-- `--uninstall` (`handle_uninstall()` in `ui/cli.py`) deletes files under `ROOT_DIR` including repository files in a source checkout; review before invoking or changing.
+- None known.

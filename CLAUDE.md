@@ -39,14 +39,14 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 **Key files**:
 - `blacklist.json` — category map at repo root (`{"promotion": [...]}`); `whitelist.json` — JSON array at repo root. Wheel builds bundle both into `mailshift/` via hatch `force-include`.
-- `utils/paths.py` — `ROOT_DIR` resolves to repo root in a source checkout or package directory in a wheel install; `get_path()` blocks traversal. Runtime data (`mailshift.db`, `logs/`, `worker_profiles.json`, `power_user_settings.json`) is relative to `ROOT_DIR`.
+- `utils/paths.py` — mutable user data lives in a per-user data directory (`%LOCALAPPDATA%\MailShift`, `~/Library/Application Support/MailShift`, `$XDG_DATA_HOME/mailshift` or `~/.local/share/mailshift`), overridable with `MAILSHIFT_DATA_DIR`. `DATA_DIR`/`ROOT_DIR` point there; `get_path()` blocks traversal; `initialize_user_data()` seeds keyword defaults and copies legacy files without deleting them. Runtime data (`mailshift.db`, `logs/`, `worker_profiles.json`, `power_user_settings.json`, user keyword lists) is relative to `ROOT_DIR`.
 - `utils/unsubscribe.py` — `UnsubscribeEntry`, `build_unsubscribe_entries()`, `perform_unsubscribe()`, `export_unsubscribe_links()`.
 - `utils/updater.py` — startup update check: Git remote for clean source checkouts, PyPI for installed packages.
 
 ## Critical conventions
 
 - **Decision strings are Turkish**: `"SIL"` (delete), `"TUT"` (keep). Never use English equivalents in `ScanResult.decision`.
-- **`dry_run=True` is the immutable default** (`AppConfig`, `--dry-run/--no-dry-run`). Never change the default; destructive actions require explicit confirmation.
+- **`dry_run=True` is the immutable default** (`AppConfig`, `--dry-run/--no-dry-run`). Never change the default; destructive actions require explicit confirmation. Dry run must never mutate IMAP or send unsubscribe requests; the menu omits delete/trash and tells users to re-run with `--no-dry-run`.
 - **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`.
 - **Emails with `has_attachment=True` always return `"TUT"`** — keep this guard in `core/analyzers/fast.py`.
 - **`IMAPConfig.password` is `SecretStr`** — access via `.get_secret_value()` only.
@@ -65,7 +65,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - `perform_unsubscribe()` uses stdlib `urllib.request` with SSRF protections (blocks non-http(s)/private/local hosts, validates redirects, pins IPs) and tries GET then RFC 8058 one-click POST (`List-Unsubscribe=One-Click`). Do not swap in bare `requests`.
 - `fetch_headers_concurrent` is sequential at IMAP level (single connection). Do not add per-thread IMAP connections without careful locking.
 - `list_uids()` reverses UIDs (`[::-1]`) so newest-first; `scan_limit` skips oldest emails.
-- `database.py` resolves `DB_FILE` via `get_path("mailshift.db")` (root/package directory), not CWD.
+- `database.py` resolves `DB_FILE` via `get_path("mailshift.db")` (per-user data directory), not CWD.
 - `ScanStats.errors` is initialized in `__post_init__`, not as a class-level default list.
 - `pro.py` decision parsing accepts plain-text/JSON-like LLM outputs and normalizes Turkish dotted/dotless `i`; keep the `TUT` fallback.
 - `pro.py` uses Ollama `/api/chat` with a JSON decision schema, reads `message.content` first (then `response`), and sends `think: false` plus higher `num_predict` for `qwen3.5` models to avoid empty content.
@@ -73,4 +73,4 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - `prompt_llm_backend()` in `ui/cli.py` selects LM Studio or Ollama; `prompt_mode()` returns `(Mode, model_name, llm_backend, manual_workers)`. Non-interactive `--mode pro` uses Ollama with `--ollama-model`.
 - `hardware.py` detects Apple Silicon/Intel Mac GPUs, NVIDIA via `pynvml`/`nvidia-smi`, and Windows Intel/AMD via `Win32_VideoController`. Worker policy comes from `resolve_worker_plan()`; manual workers are clamped; Fast mode does not use workers.
 - Proton Mail requires Bridge at `127.0.0.1:1143` (no SSL); Gmail is `imap.gmail.com:993` (SSL).
-- `--uninstall` currently deletes files under `ROOT_DIR` including repository files in a source checkout; review before invoking or changing.
+- `--uninstall` only lists and removes MailShift user data (database/logs/settings/user keyword lists/keyring credentials) under the per-user data directory after confirmation; never delete source or package files.
