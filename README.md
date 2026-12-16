@@ -7,7 +7,7 @@ Scan and clean your inbox with local heuristic matching or local AI verification
 
 [![PyPI Version](https://img.shields.io/pypi/v/mailshift.svg?color=blue)](https://pypi.org/project/mailshift/)
 [![Python Version](https://img.shields.io/pypi/pyversions/mailshift.svg)](https://pypi.org/project/mailshift/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/lynchest/MailShift/blob/main/LICENSE)
 [![Local by default](https://img.shields.io/badge/Privacy-Local%20by%20default-success.svg)](#privacy--safety)
 
 </div>
@@ -18,11 +18,11 @@ Scan and clean your inbox with local heuristic matching or local AI verification
 
 ### Provider Selection
 
-![MailShift provider selection](first.png)
+![MailShift provider selection](https://raw.githubusercontent.com/lynchest/MailShift/main/first.png)
 
 ### Scan Mode and Ollama Model Selection
 
-![MailShift scan mode and Ollama model selection](second.png)
+![MailShift scan mode and Ollama model selection](https://raw.githubusercontent.com/lynchest/MailShift/main/second.png)
 
 ---
 
@@ -212,7 +212,7 @@ Ollama model selection and LM Studio / decision backend selection happen in the 
 
 A chat model answers in free text, and MailShift has to parse a verdict out of it. A decision model returns a probability for each option, so MailShift can set one explicit bar: a mail is flagged only above `0.95`. The bar was chosen on a development set, not on the test set below.
 
-How the question is asked matters as much as the model. The first version asked d1-2B "is this junk?" and caught 38% of the junk. Asking which type of mail it is (promotion, newsletter, spam, keep) raised that to 68% with the same model ([details](benchmarks/TUNING.md)).
+How the question is asked matters as much as the model. The first version asked d1-2B "is this junk?" and caught 38% of the junk. Asking which type of mail it is (promotion, newsletter, spam, keep) raised that to 68% with the same model ([details](https://github.com/lynchest/MailShift/blob/main/benchmarks/TUNING.md)).
 
 #### Measured
 
@@ -232,7 +232,7 @@ Every row judged the same 320 synthetic mails (200 wanted, 120 junk; English, Tu
 - d1-2B and GLiDE-2B are shown at `0.95`. GS1-2B scores run high (at `0.95` it flagged 6 wanted mails), so it is shown at `0.995`, picked on the development set.
 - GLiDE-2B caught six more junk mails than d1-2B. MailShift does not use it yet: the gap is small on 120 mails, it flagged one wanted mail until a safety rule learned from this test set protected it, and it ships its own loading code that its authors validated on CUDA only.
 
-Reproduce with [`benchmarks/compare_models.py`](benchmarks/compare_models.py).
+Reproduce with [`benchmarks/compare_models.py`](https://github.com/lynchest/MailShift/blob/main/benchmarks/compare_models.py).
 
 #### What the code guarantees, whatever a model says
 
@@ -429,10 +429,10 @@ Runtime files (inside the per-user data directory described above): `mailshift.d
 
 ## Contributing & Security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and pull request guidelines, [SECURITY.md](SECURITY.md) for private vulnerability reporting, and [CHANGELOG.md](CHANGELOG.md) for release history.
+See [CONTRIBUTING.md](https://github.com/lynchest/MailShift/blob/main/CONTRIBUTING.md) for development setup and pull request guidelines, [SECURITY.md](https://github.com/lynchest/MailShift/blob/main/SECURITY.md) for private vulnerability reporting, and [CHANGELOG.md](https://github.com/lynchest/MailShift/blob/main/CHANGELOG.md) for release history.
 
 ---
 
 ## License
 
-MailShift is released under the [MIT License](LICENSE).
+MailShift is released under the [MIT License](https://github.com/lynchest/MailShift/blob/main/LICENSE).
