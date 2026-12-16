@@ -73,4 +73,4 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - `prompt_llm_backend()` in `ui/cli.py` selects LM Studio or Ollama; `prompt_mode()` returns `(Mode, model_name, llm_backend, manual_workers)`. Non-interactive `--mode pro` uses Ollama with `--ollama-model`.
 - `hardware.py` detects Apple Silicon/Intel Mac GPUs, NVIDIA via `pynvml`/`nvidia-smi`, and Windows Intel/AMD via `Win32_VideoController`. Worker policy comes from `resolve_worker_plan()`; manual workers are clamped; Fast mode does not use workers.
 - Proton Mail requires Bridge at `127.0.0.1:1143` (no SSL); Gmail is `imap.gmail.com:993` (SSL).
-- `--uninstall` currently deletes files under `ROOT_DIR` including repository files in a source checkout; review before invoking or changing.
+- `--uninstall` only lists and removes MailShift user data (database/logs/settings/user keyword lists/keyring credentials) under the per-user data directory after confirmation; never delete source or package files.

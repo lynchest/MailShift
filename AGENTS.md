@@ -77,6 +77,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - Worker policy source of truth is `resolve_worker_plan()` in `utils/hardware.py`; `calculate_optimal_workers()` is a compatibility wrapper. Manual workers are clamped to the safe upper limit and CLI shows a warning. Fast mode does not use workers.
 - Auto worker runs in Pro mode can persist learned recommendations in `worker_profiles.json` (hashed device signature + backend/model keys); warm-start applies only to auto plans and obeys limits/manual overrides.
 - `--power-worker-probe/--no-power-worker-probe` persists a preference in `power_user_settings.json` and can seed an initial `auto-probe` recommendation.
+- `--uninstall` (`handle_uninstall()` in `ui/cli.py`) lists and removes only MailShift user data under the per-user data directory (`mailshift.db*`, `logs/`, `worker_profiles.json`, `power_user_settings.json`, `whitelist.json`, `blacklist.json`) plus keyring credentials after confirmation; never delete source or package files.
 
 ## Known gotchas
 
@@ -92,4 +93,4 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 ## Current known gaps
 
-- `--uninstall` (`handle_uninstall()` in `ui/cli.py`) deletes files under `ROOT_DIR` including repository files in a source checkout; review before invoking or changing.
+- None known.

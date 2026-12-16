@@ -218,7 +218,7 @@ Passing `--mode pro` without `--username`/`--password` still prompts for credent
 | `--remove-whitelist TEXT` | Remove a keyword from the whitelist. |
 | `--add-blacklist TEXT` | Add a keyword to the blacklist. |
 | `--remove-blacklist TEXT` | Remove a keyword from the blacklist. |
-| `--uninstall` | Interactively remove MailShift's local files/data from its root directory (asks for confirmation first). |
+| `--uninstall` | List and remove only MailShift's own user data (database, logs, settings, user keyword lists, keyring credentials) from the per-user data directory after confirmation; never deletes source or package files. |
 | `-h, --help` | Show help and exit. |
 
 Startup also runs a version check: source checkouts compare the local Git commit with GitHub when the working tree is clean; pip/pipx installs compare the installed version with PyPI and show upgrade instructions. Errors are ignored silently.
