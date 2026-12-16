@@ -206,28 +206,16 @@ def test_non_gmail_never_uses_gmail_trash_fallbacks():
 
 
 @pytest.mark.parametrize("provider", NEW_PROVIDERS)
-def test_provider_delete_without_uidplus_guards_expunge(provider):
+def test_imap4rev2_providers_use_uid_expunge(provider):
     engine = _make_engine(provider)
     conn = _mock_conn()
-    conn.capabilities = (b"IMAP4REV1",)
-    search_calls = []
-
-    def _uid_side_effect(command, uid, *args):
-        if command == "search":
-            search_calls.append(uid)
-            return ("OK", [b"" if len(search_calls) == 1 else b"601"])
-        if command == "store":
-            return ("OK", [b"flagged"])
-        raise AssertionError(f"Unexpected UID command: {command}")
-
-    conn.uid.side_effect = _uid_side_effect
-    conn.expunge.return_value = ("OK", [b"expunged"])
+    conn.capabilities = ("IMAP4REV2",)
+    conn.uid.return_value = ("OK", [b""])
     engine._conn = conn
 
     assert engine.delete_mails(["601"]) == ["601"]
-    conn.uid.assert_any_call("store", "601", "+FLAGS", r"(\Deleted)")
-    conn.expunge.assert_called_once_with()
-    assert len(search_calls) == 2
+    conn.uid.assert_any_call("expunge", "601")
+    conn.expunge.assert_not_called()
 
 
 def test_provider_menu_lists_all_presets():

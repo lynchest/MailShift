@@ -169,8 +169,8 @@ CATALOG: dict[str, dict[str, str]] = {
         "pro.health.lmstudio_model_missing": "LM Studio is running but model '{model}' is not loaded.",
         # engine safety cancellations
         "engine.uidvalidity_changed": "Mailbox UIDVALIDITY changed; operation cancelled to avoid deleting the wrong messages.",
-        "engine.foreign_deleted": "Other messages are marked for deletion on the server; expunge cancelled for safety.",
-        "engine.preexisting_deleted": "Pre-existing deleted messages found; operation cancelled to protect existing messages.",
+        "engine.uid_expunge_required": "The server does not support UID EXPUNGE (UIDPLUS or IMAP4rev2). Permanent deletion was cancelled.",
+        "engine.uid_move_required": "The server does not support UID MOVE or UID EXPUNGE. Moving messages to Trash was cancelled.",
         "engine.flags_cleanup_failed": "Removing temporary deletion flags after cancellation failed; affected messages may remain marked for deletion on the server.",
         # history
         "history.title": "[bold cyan]Cleanup History[/bold cyan]",
@@ -490,8 +490,8 @@ CATALOG: dict[str, dict[str, str]] = {
         "pro.health.lmstudio_model_missing": "LM Studio çalışıyor fakat '{model}' modeli yüklü değil.",
         # engine safety cancellations
         "engine.uidvalidity_changed": "Posta kutusu UIDVALIDITY değeri değişti; yanlış iletileri silmemek için işlem iptal edildi.",
-        "engine.foreign_deleted": "Sunucuda silinmek üzere işaretlenmiş başka iletiler var; güvenlik için expunge iptal edildi.",
-        "engine.preexisting_deleted": "Önceden silinmiş iletiler bulundu; mevcut iletileri korumak için işlem iptal edildi.",
+        "engine.uid_expunge_required": "Sunucu UID EXPUNGE (UIDPLUS veya IMAP4rev2) desteklemiyor. Kalıcı silme iptal edildi.",
+        "engine.uid_move_required": "Sunucu UID MOVE veya UID EXPUNGE desteklemiyor. Çöp Kutusu’na taşıma iptal edildi.",
         "engine.flags_cleanup_failed": "İptalden sonra geçici silme işaretleri kaldırılamadı; etkilenen iletiler sunucuda silinmek üzere işaretli kalmış olabilir.",
         # history
         "history.title": "[bold cyan]Temizlik Geçmişi[/bold cyan]",

@@ -605,7 +605,7 @@ def test_main_shows_preexisting_deleted_reason_when_action_is_cancelled():
     )
 
 
-def test_engine_records_reason_when_preexisting_deleted_messages_cancel_delete():
+def test_engine_records_reason_when_uid_expunge_is_unavailable():
     engine = MailEngine(AppConfig(
         provider=Provider.GMAIL,
         mode=Mode.FAST,
@@ -617,4 +617,4 @@ def test_engine_records_reason_when_preexisting_deleted_messages_cancel_delete()
     engine._conn = conn
 
     assert engine.delete_mails(["101"]) == []
-    assert "Pre-existing deleted messages found" in engine.action_cancel_reason
+    assert "does not support UID EXPUNGE" in engine.action_cancel_reason

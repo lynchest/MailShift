@@ -29,12 +29,12 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 **Data flow for a scan**:
 1. `main.py` + `ui/cli.py` — collect provider, credentials (OS keyring when confirmed), scan mode, LLM backend/model.
 2. `config/config.py` — frozen Pydantic models (`AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`, `DecisionConfig`); `PROVIDER_DEFAULTS` maps providers to IMAP hosts; `KeywordManager` loads keyword JSON.
-3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single connection despite the name), body prefetch for Pro candidates (decision mode fetches every missing body preview), delete/trash with retries/expunge.
+3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single connection despite the name), body prefetch for Pro candidates (decision mode fetches every missing body preview), delete/trash with retries and UID-scoped expunge.
 4. `db/database.py` — SQLite cache/checkpoint in the per-user data directory.
 5. **Fast mode** (`core/analyzers/fast.py`): heuristic only. Order: `has_attachment -> whitelist(TUT) -> safety-guard(TUT) -> blacklist(SIL) -> no-match(TUT)`.
 6. **Pro mode** (`core/analyzers/pro.py`): two-phase with Ollama or LM Studio — Fast runs first, then local LLM is called only for `SIL` candidates; errors fall back to `TUT`. With `llm_backend="decision"` (`core/analyzers/decision.py`, optional `decision` extra), `LiquidAI/d1-2B` scores every non-hard-protected mail via `decision_analyze` (`SIL` only when `P(junk) > threshold`, default `0.95`); failures fall back to `TUT` with visible error count/panel.
 7. `core/session.py` — `LLMWorker`, adaptive worker controller, progress handlers.
-8. `core/engine.py` — `delete_mails()` / `move_to_trash()`: chunk, flag `\Deleted`, expunge, retry on SSL/EOF.
+8. `core/engine.py` — `delete_mails()` / `move_to_trash()`: chunk, flag `\Deleted`, use UID EXPUNGE and retry on SSL/EOF. Trash can use UID MOVE on servers without UID EXPUNGE.
 9. `utils/history.py` — JSON logs under `logs/`, CSV/JSON export; `ui/styles.py` — Rich tables/panels.
 10. **Unsubscribe flow** (`utils/unsubscribe.py`): after scan action, `_prompt_unsubscribe()` in `main.py` collects HTTP `List-Unsubscribe` URLs from `SIL` candidates, deduplicates by URL, and offers auto-all / select / export / skip.
 

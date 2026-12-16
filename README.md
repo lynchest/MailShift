@@ -376,6 +376,7 @@ Runtime files (inside the per-user data directory described above): `mailshift.d
 - **Network activity**: the CLI contacts GitHub API or PyPI for the startup version check (metadata only), Hugging Face on an approved first decision-model download, your chosen IMAP server, and unsubscribe URLs only if you choose to send requests.
 - **Credentials**: if you save credentials, they go to the OS keyring. Passing `--password` on the command line can expose it in shell history; prefer interactive prompts.
 - **Explicit actions**: scans show results first; deletion or moving to Trash requires choosing an action in the post-scan prompt. Emails with attachments are always kept. LLM/analysis failures default to `TUT`.
+- **IMAP deletion support**. Permanent deletion requires UID EXPUNGE (UIDPLUS or IMAP4rev2). Moving to Trash also works on servers that offer UID MOVE. Servers without these capabilities still support scans and previews.
 - **Cache and logs**: `mailshift.db` and `logs/` contain email metadata (sender, subject, dates, snippets, decisions) locally. Protect or remove these files if you share a machine.
 
 ---
