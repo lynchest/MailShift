@@ -1,0 +1,104 @@
+# Decision-model backend (LiquidAI d1)
+
+`mailshift.core.analyzers.decision` adds a zero-output-token classifier backend
+as an alternative to the generative Pro-mode LLM pass. It is **not wired into
+the CLI yet**.
+
+## Usage
+
+Install the optional dependencies:
+
+```bash
+pip install -e ".[decision]"
+```
+
+Use a custom provider (no torch needed) or the LiquidAI d1 provider:
+
+```python
+from mailshift.models.models import MailMeta
+from mailshift.core.analyzers.decision import (
+    DEFAULT_THRESHOLD,
+    LiquidD1Provider,
+    decision_analyze,
+)
+
+provider = LiquidD1Provider()  # defaults to LiquidAI/d1-2B at its pinned commit
+result = decision_analyze(meta, provider, threshold=DEFAULT_THRESHOLD)
+# result.decision is "SIL" or "TUT"
+```
+
+Rules enforced by `decision_analyze`:
+
+- Attachments, whitelist matches and safety-guard matches always return `"TUT"`.
+- `"SIL"` only when `P(junk) > threshold`; equality keeps the mail.
+- Every exception (missing dependencies, load/inference error, invalid
+  probability, invalid threshold, cancellation) returns `"TUT"`.
+
+`hybrid_analyze` preserves the Pro-mode shape: a fast-heuristic `"SIL"` is
+accepted immediately, protective rules return `"TUT"`, and all remaining mails
+are scored by the decision model.
+
+## Models, revisions and remote code
+
+The d1 models ship custom Python code. `LiquidD1Provider` loads them with
+`AutoModel.from_pretrained(..., trust_remote_code=True)`, which **executes
+Python code downloaded from Hugging Face**. To prevent silent upstream changes,
+known model IDs default to pinned commit-hash revisions:
+
+| Model | Pinned revision | Parameters |
+| --- | --- | --- |
+| `LiquidAI/d1-2B` (default) | `8d1a2371d74692795ed438fef5c425f2978c80f0` | 1.92B |
+| `LiquidAI/d1-omni-600M` | `02b55d7076f15129e59ab3f94783f32c4b088674` | 587M |
+| `LiquidAI/d1-3B` | `05b80faf55536582ad5ffb2da7456f6a653acf71` | — |
+
+Unlisted model IDs are rejected unless the caller passes an explicit commit
+hash as `revision`. These hashes were read from the Hugging Face API on
+2026-12-16.
+
+Per the model cards (verified 2026-12-16), d1-2B and d1-omni-600M are
+decision models returning calibrated probabilities from one forward pass with
+zero output tokens (`system_one(state, {"junk": {"type": "noul", ...}})`;
+`answers.junk.noul = P(yes)`). Both cards say to calibrate decision thresholds
+on data from your own use. The listed model languages do **not** include
+Turkish; Turkish behaviour is measured separately in
+`benchmarks/RESULTS.md` on synthetic data.
+
+The d1 model cards require `transformers>=5.19` (d1-2B) or `>=5.15`
+(d1-omni-600M). The `decision` extra pins `transformers>=5.19,<5.20`: as of
+2026-12-16, `transformers==5.19.0` loaded d1-2B successfully, while the newer
+`transformers==5.27.1` failed at remote-code import because its `kernels`
+integration rejected the model's `@use_kernelized_func` usage
+(`apply_rotary_pos_emb` is not decorated with `@use_kernel_forward_from_hub`).
+The card quick-start also installs `torch`, `torchvision` and `pillow`.
+
+## License: LFM Open License v1.0 (not OSI-approved)
+
+The LiquidAI d1 models are released under the **LFM Open License v1.0**
+(`license: other`, `license_name: lfm1.0` on Hugging Face). This is **not an
+OSI-approved open-source license**. Key terms as read from the license file
+bundled in `LiquidAI/d1-2B` at the pinned revision:
+
+- Copyright and patent grants allow reproduction, derivative works, public
+  display/performance, sublicensing and distribution in source or object form.
+- **Commercial use is limited:** rights for commercial use are conditioned on
+  the licensee (and its legal entity) staying below the **Threshold of
+  USD 10,000,000 annual revenue**. Commercial use by a legal entity at or above
+  that threshold is not licensed under this agreement.
+- **Qualified Non-Profit Organizations** (tax-exempt charitable, scientific,
+  testing, literary or educational entities, or equivalent) are exempt from the
+  threshold for non-commercial or research purposes.
+- Redistribution requires including the license, marking modified files with
+  prominent change notices, retaining copyright/patent/attribution notices, and
+  including any NOTICE file contents.
+- No trademark license is granted beyond customary attribution.
+- The license disclaims warranties, limits liability, and terminates
+  automatically on breach (requiring cessation and deletion of copies if
+  terminated).
+
+This summary is informational, not legal advice. Review the upstream `LICENSE`
+before distributing or using the models commercially.
+
+## Evaluation
+
+See `benchmarks/eval_decision.py` and `benchmarks/RESULTS.md` for the
+methodology, real measurements, hardware/software versions and limitations.

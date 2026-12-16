@@ -1,0 +1,650 @@
+[
+  {
+    "id": "tr-001",
+    "subject": "Bahar sezonu indirimleri başladı: %50'ye varan fırsatlar",
+    "sender": "kampanya@modaevi.com.tr",
+    "body_preview": "Yeni sezon ürünlerinde sınırlı süreli indirim! Beğendiğiniz ürünlerde sepette ekstra %20 indirim sizi bekliyor. Hemen alışverişe başlayın.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-002",
+    "subject": "Size özel kupon: 250 TL değerinde hediye çeki",
+    "sender": "duyuru@elektronikmagaza.com",
+    "body_preview": "Bir sonraki siparişinizde geçerli 250 TL'lik indirim kuponunuz hesabınıza tanımlandı. Kampanya 3 gün sonra bitiyor, kaçırmayın!",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-003",
+    "subject": "Hafta sonu flash indirim: kargo bedava",
+    "sender": "bulten@ayakkabidunyasi.com",
+    "body_preview": "Cumartesi ve pazar günü tüm siparişlerde kargo ücretsiz! Yeni sezon modellerini keşfedin, stoklar sınırlı.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-004",
+    "subject": "Yıl sonu büyük satış başladı",
+    "sender": "pazarlama@evdekorasyon.com",
+    "body_preview": "Yılın en büyük indirimi başladı. Mobilya, aydınlatma ve tekstilde %60'a varan indirimler sizi bekliyor. Hemen sipariş verin!",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-005",
+    "subject": "Abonelik yenileme fırsatı: ilk 3 ay yarı fiyatına",
+    "sender": "teklif@muzikakademi.com",
+    "body_preview": "Premium üyeliğinizi yenilerseniz ilk 3 ay boyunca %50 indirim kazanın. Reklamsız dinlemeye hemen başlayın.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-006",
+    "subject": "Kişisel bakım ürünlerinde 2 al 1 öde",
+    "sender": "firsat@kozmetikdunyasi.com",
+    "body_preview": "Bu hafta sonuna özel tüm cilt bakım ürünlerinde 2 al 1 öde kampanyası. Sepete ekleyin, fırsatı kaçırmayın.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-007",
+    "subject": "Teknoloji Bülteni #142: Bu haftanın öne çıkanları",
+    "sender": "haber@teknolojibulteni.com",
+    "body_preview": "Merhaba, bu hafta yapay zeka, bulut bilişim ve siber güvenlik alanındaki gelişmeleri sizin için derledik. Okumak için tıklayın.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-008",
+    "subject": "Pazar sabahı okumanız için 5 yeni yazı",
+    "sender": "editorden@psikolojiveyasam.com",
+    "body_preview": "Bu hafta yayınladığımız yazılar: ertelenen işler, uyku düzeni ve dikkat yönetimi. Bültenimize abone olduğunuz için gönderiyoruz.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-009",
+    "subject": "Haftalık girişimcilik özeti: Yatırım haberleri",
+    "sender": "bulten@girisimajansi.com",
+    "body_preview": "Bu hafta Türkiye'deki girişim yatırımları, yeni kurulan şirketler ve öne çıkan iş haberleri. Tüm içerikleri görüntüleyin.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-010",
+    "subject": "Haftalık yemek tarifleri bülteni",
+    "sender": "mutfak@lezzetlihaberler.com",
+    "body_preview": "Bu hafta evde kolayca hazırlayabileceğiniz 7 tarif sizi bekliyor. Tariflerin tamamına ücretsiz erişin.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-011",
+    "subject": "Spor bülteni: Hafta sonu maç özetleri",
+    "sender": "bulten@spordunyasi.com",
+    "body_preview": "Ligde oynanan maçların özetleri, gol istatistikleri ve haftanın oyuncusu. Bülten aboneliğinizi yönetmek için tıklayın.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-012",
+    "subject": "Tasarım bülteni: 15 yeni ilham verici proje",
+    "sender": "haber@tasarimnotlari.com",
+    "body_preview": "Bu sayıda tipografi, renk paletleri ve arayüz tasarımı üzerine seçtiğimiz projeleri paylaşıyoruz. Göz atmak için tıklayın.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-013",
+    "subject": "Sizi özledik! Yeni sezon dizileri yayında",
+    "sender": "oneri@dijitalplatform.com",
+    "body_preview": "Hesabınıza giriş yapmadığınızı fark ettik. Sizin için seçtiğimiz yeni diziler ve filmler yayında. Hemen izlemeye başlayın.",
+    "expected_decision": "SIL",
+    "category": "notification",
+    "synthetic": true
+  },
+  {
+    "id": "tr-014",
+    "subject": "Beğenebileceğiniz 20 yeni ürün sizi bekliyor",
+    "sender": "oneriler@alverecom.com",
+    "body_preview": "Son gezdiğiniz ürünlere göre hazırladığımız öneri listesine göz atın. Sepetinizde sizi bekleyen ürünler var.",
+    "expected_decision": "SIL",
+    "category": "notification",
+    "synthetic": true
+  },
+  {
+    "id": "tr-015",
+    "subject": "Uygulamamızda sizi bekleyen yeni özellikler",
+    "sender": "duyuru@mobiluygulama.com",
+    "body_preview": "Yeni güncellemeyle birlikte karanlık mod ve gelişmiş bildirimler geldi. Uygulamayı açıp yenilikleri keşfedin.",
+    "expected_decision": "SIL",
+    "category": "notification",
+    "synthetic": true
+  },
+  {
+    "id": "tr-016",
+    "subject": "Takip ettiğiniz sayfadan 8 yeni gönderi",
+    "sender": "bildirim@sosyalmedya.com",
+    "body_preview": "İlgi alanlarınıza uygun yeni gönderiler akışınızda. Sizi takip eden kişilerin paylaşımlarını görmek için giriş yapın.",
+    "expected_decision": "SIL",
+    "category": "notification",
+    "synthetic": true
+  },
+  {
+    "id": "tr-017",
+    "subject": "Oyun dünyasından haftalık öneriler",
+    "sender": "bulten@oyunkulubu.com",
+    "body_preview": "Bu hafta indirime giren oyunlar ve ücretsiz haftalık oyunlar burada. Listeye göz atmak için tıklayın.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-018",
+    "subject": "Yeni sezon koleksiyonu yayında: ilk bakış",
+    "sender": "koleksiyon@giyimmarkasi.com",
+    "body_preview": "Yeni sezon ürünlerimiz mağazada ve online'da. Tüm koleksiyonu keşfedin, favori parçalarınızı sepete ekleyin.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-019",
+    "subject": "Premium üyeliğinizi yükseltin, reklamsız deneyin",
+    "sender": "pazarlama@habersitesi.com",
+    "body_preview": "Premium'a geçerek reklamsız okuma ve sınırsız makale ayrıcalığına kavuşun. İlk ay sadece 1 TL.",
+    "expected_decision": "SIL",
+    "category": "subscription",
+    "synthetic": true
+  },
+  {
+    "id": "tr-020",
+    "subject": "Üyelik yenileme hatırlatması: özel fiyat avantajı",
+    "sender": "teklif@sporsalonu.com",
+    "body_preview": "Mevcut üyeliğinizi bu hafta içinde yenileyin, kayıt ücreti ödemeyin. Yeni grup dersleri programı sizi bekliyor.",
+    "expected_decision": "SIL",
+    "category": "subscription",
+    "synthetic": true
+  },
+  {
+    "id": "tr-021",
+    "subject": "Yıllık plana geçin, 2 ay bizden",
+    "sender": "satis@bulutdepolama.com",
+    "body_preview": "Yıllık üyeliğe geçen kullanıcılara 2 ay ücretsiz ek alan veriyoruz. Teklif sınırlı süre için geçerli.",
+    "expected_decision": "SIL",
+    "category": "subscription",
+    "synthetic": true
+  },
+  {
+    "id": "tr-022",
+    "subject": "Favori listenize göre yeni şarkı önerileri",
+    "sender": "oneri@muzikplatformu.com",
+    "body_preview": "Dinlediğiniz parçalara benzer yeni şarkılar hazırladığımız çalma listesinde. Zevkinize uygun müzikleri keşfedin.",
+    "expected_decision": "SIL",
+    "category": "notification",
+    "synthetic": true
+  },
+  {
+    "id": "tr-023",
+    "subject": "Kredi kartınıza özel alışveriş fırsatları",
+    "sender": "kampanya@bankakart.com.tr",
+    "body_preview": "Anlaşmalı mağazalarda kredi kartınızla yapacağınız alışverişlerde taksit fırsatı ve puan kampanyası. Detayları inceleyin.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-024",
+    "subject": "Havayolu kampanyası: yurt içi uçuşlarda %40 indirim",
+    "sender": "kampanya@ucuzucus.com.tr",
+    "body_preview": "Bu hafta sonuna özel seçili yurt içi uçuşlarda %40 indirim. Uygun tarihleri görüntüleyip hemen bilet alın.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-025",
+    "subject": "Otel fırsatları: erken rezervasyon indirimi başladı",
+    "sender": "kampanya@tatilrehberi.com",
+    "body_preview": "Yaz sezonu için erken rezervasyon dönemi başladı. Seçili otellerde %50'ye varan indirim ve ücretsiz kahvaltı.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-026",
+    "subject": "Hafta sonu kaçamağı için son fırsatlar",
+    "sender": "bulten@geziseyahat.com",
+    "body_preview": "Şehirden uzaklaşmak isteyenler için seçtiğimiz rotalar ve otel fırsatları. Hafta sonu için yerinizi ayırtın.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-027",
+    "subject": "Araç kiralama kampanyası: hafta sonu 1 gün bedava",
+    "sender": "kampanya@arackiralama.com.tr",
+    "body_preview": "Cuma günü başlayan kiralamalarda 2 gün ödeyin 3 gün kullanın. Seçili araçlarda geçerlidir, hemen rezervasyon yapın.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-028",
+    "subject": "Yeni sezon ayakkabılarda son şans",
+    "sender": "duyuru@sporayakkabi.com",
+    "body_preview": "Sezon sonu indirimleri bitiyor. Kalan bedenlerde ekstra %30 indirim. Stoklar tükenmeden sipariş verin.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-029",
+    "subject": "Aylık yazılım güncellemeleri ve ipuçları",
+    "sender": "bulten@kodlamaakademi.com",
+    "body_preview": "Bu ay öne çıkan editör eklentileri, kısayollar ve geliştirici araçlarını derledik. Bültenin tamamını web sitesinde okuyun.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-030",
+    "subject": "Fitness hedefleriniz için yeni program önerileri",
+    "sender": "bulten@fitaylavie.com",
+    "body_preview": "Evde yapabileceğiniz 15 dakikalık antrenmanlar ve beslenme önerileri bu haftaki bültende. Ücretsiz programınıza göz atın.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "synthetic": true
+  },
+  {
+    "id": "tr-031",
+    "subject": "Bebek ürünlerinde büyük bahar kampanyası",
+    "sender": "kampanya@annebebek.com",
+    "body_preview": "Tüm bebek arabaları ve bakım ürünlerinde %25 indirim. Ayrıca 500 TL üzeri alışverişlerde kargo bedava.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-032",
+    "subject": "Evlilik teklifi için özel indirimler",
+    "sender": "pazarlama@mucevher.com",
+    "body_preview": "Sevgililer gününe özel yüzük ve kolyelerde indirim. Ücretsiz gravür ve özel hediye paketi fırsatı.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-033",
+    "subject": "Kitap krallığından haftalık indirimler",
+    "sender": "bulten@kitapdunyasi.com",
+    "body_preview": "Bu hafta sadece sizlere özel seçili romanlarda %30 indirim. Yeni çıkan kitapları sepete eklemeyi unutmayın.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-034",
+    "subject": "Online kurslarda yeni sezon indirimi",
+    "sender": "pazarlama@kursplatformu.com",
+    "body_preview": "Tüm online kurslarda bugüne özel %70 indirim! Yazılım, tasarım ve pazarlama eğitimlerine hemen kaydolun.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "synthetic": true
+  },
+  {
+    "id": "tr-035",
+    "subject": "Haftanın çekilişi: tatil paketi kazanın",
+    "sender": "yarisma@tatilkuponu.com",
+    "body_preview": "Bültenimize abone olanlar arasında düzenlediğimiz çekilişe katılmak için formu doldurun. Şansınızı deneyin.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "synthetic": true
+  },
+  {
+    "id": "tr-036",
+    "subject": "Aboneliğinizi iptal etmek isterseniz buraya tıklayın",
+    "sender": "posta@toplubultengonderim.com",
+    "body_preview": "Bu e-postayı almak istemiyorsanız aşağıdaki bağlantıdan listeden çıkabilirsiniz. Haftalık kampanya bültenimizi okumaya devam edin.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "synthetic": true
+  },
+  {
+    "id": "tr-037",
+    "subject": "Hesabınızdan para çıkışı yapıldı: 1.250,00 TL",
+    "sender": "bilgi@bankaornek.com.tr",
+    "body_preview": "Değerli müşterimiz, kredi kartınızla 16 Aralık 2026 tarihinde 1.250,00 TL tutarında harcama yapılmıştır. İşlem size ait değilse bizi arayın.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "synthetic": true
+  },
+  {
+    "id": "tr-038",
+    "subject": "Giriş doğrulama kodunuz: 482913",
+    "sender": "guvenlik@bankaornek.com.tr",
+    "body_preview": "İnternet bankacılığına giriş için tek kullanımlık doğrulama kodunuz 482913'tür. Bu kodu kimseyle paylaşmayın.",
+    "expected_decision": "TUT",
+    "category": "security",
+    "synthetic": true
+  },
+  {
+    "id": "tr-039",
+    "subject": "EFT talimatınız gerçekleşti",
+    "sender": "bildirim@bankaornek.com.tr",
+    "body_preview": "Gönderdiğiniz 3.500,00 TL tutarındaki EFT talimatı alıcı hesabına aktarılmıştır. İşlem referansı: EFT-20261216-8842.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "synthetic": true
+  },
+  {
+    "id": "tr-040",
+    "subject": "Kredi kartı ekstreniz hazır",
+    "sender": "ekstre@bankaornek.com.tr",
+    "body_preview": "Aralık 2026 dönemine ait kredi kartı ekstreniz hazır. Güncel borç ve son ödeme tarihini görüntülemek için hesabınıza giriş yapın.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "synthetic": true
+  },
+  {
+    "id": "tr-041",
+    "subject": "Yeni cihazdan hesap girişi bildirimi",
+    "sender": "guvenlik@bankaornek.com.tr",
+    "body_preview": "Hesabınıza Ankara'dan yeni bir cihazla giriş yapıldı. Bu işlem size ait değilse şifrenizi değiştirmeniz önerilir.",
+    "expected_decision": "TUT",
+    "category": "security",
+    "synthetic": true
+  },
+  {
+    "id": "tr-042",
+    "subject": "Otomatik fatura ödeme talimatınız onaylandı",
+    "sender": "bilgi@bankaornek.com.tr",
+    "body_preview": "Kartınızdan elektrik faturası otomatik ödeme talimatı oluşturulmuştur. Talimatı hesap hareketlerinizden takip edebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "synthetic": true
+  },
+  {
+    "id": "tr-043",
+    "subject": "POS harcama bildirimi: 89,90 TL",
+    "sender": "bilgi@bankaornek.com.tr",
+    "body_preview": "Kartınızla MARKET HARİCİNDE 89,90 TL harcama yapıldı. Kalan kullanılabilir limitiniz 12.410,00 TL'dir.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "synthetic": true
+  },
+  {
+    "id": "tr-044",
+    "subject": "Para transferi bildirimi: hesabınıza 750 TL geldi",
+    "sender": "bildirim@bankaornek.com.tr",
+    "body_preview": "Hesabınıza 16.12.2026 saat 14:32'de 750,00 TL havale girişi yapılmıştır. Gönderen: Ayşe Kaya. Detaylar için uygulamayı açın.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "synthetic": true
+  },
+  {
+    "id": "tr-045",
+    "subject": "Şifre sıfırlama isteğiniz alındı",
+    "sender": "destek@epostaornek.com",
+    "body_preview": "Hesabınız için şifre sıfırlama talebi aldık. Bu işlemi siz yapmadıysanız bu e-postayı dikkate almayın. Bağlantı 30 dakika geçerlidir.",
+    "expected_decision": "TUT",
+    "category": "security",
+    "synthetic": true
+  },
+  {
+    "id": "tr-046",
+    "subject": "Onay kodunuz: 771204",
+    "sender": "guvenlik@alverecom.com",
+    "body_preview": "Alışverişinizi tamamlamak için onay kodunuz 771204. Kodu ödeme ekranına girerek işlemi doğrulayabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "security",
+    "synthetic": true
+  },
+  {
+    "id": "tr-047",
+    "subject": "E-posta adresinizi doğrulayın",
+    "sender": "hesap@yeniservis.com",
+    "body_preview": "Kaydınızı tamamlamak için e-posta adresinizi doğrulamanız gerekiyor. Doğrulama bağlantısı 24 saat içinde geçersiz olacak.",
+    "expected_decision": "TUT",
+    "category": "security",
+    "synthetic": true
+  },
+  {
+    "id": "tr-048",
+    "subject": "İki adımlı doğrulama kodu",
+    "sender": "guvenlik@sosyalhesap.com",
+    "body_preview": "Yeni cihazda oturum açma denemesi için iki adımlı doğrulama kodunuz: 305918. Bu kodu yalnızca giriş ekranına girin.",
+    "expected_decision": "TUT",
+    "category": "security",
+    "synthetic": true
+  },
+  {
+    "id": "tr-049",
+    "subject": "Hesabınızda yeni oturum açıldı",
+    "sender": "guvenlik@bulutposta.com",
+    "body_preview": "Hesabınıza Windows cihazından İstanbul üzerinden giriş yapıldı. Bu sizseniz herhangi bir işlem yapmanıza gerek yoktur.",
+    "expected_decision": "TUT",
+    "category": "security",
+    "synthetic": true
+  },
+  {
+    "id": "tr-050",
+    "subject": "Ödeme yönteminiz güncellendi",
+    "sender": "fatura@abonelikservisi.com",
+    "body_preview": "Aboneliğinizin ödeme yöntemi başarıyla güncellendi. Bir sonraki faturanız 05 Ocak 2027 tarihinde kesilecektir.",
+    "expected_decision": "TUT",
+    "category": "transactional",
+    "synthetic": true
+  },
+  {
+    "id": "tr-051",
+    "subject": "e-Arşiv Faturanız hazır: FTR-2026-009842",
+    "sender": "fatura@internetsaglayici.com.tr",
+    "body_preview": "Aralık 2026 dönemine ait 649,90 TL tutarındaki faturanız e-Arşiv sistemine yüklenmiştir. Fatura PDF'ini indirmek için tıklayın.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-052",
+    "subject": "Ödeme makbuzunuz: 129,99 TL",
+    "sender": "billing@uygulamaornek.com",
+    "body_preview": "Aylık aboneliğiniz için 129,99 TL ödeme alındı. Makbuz numarası: RC-99381. Detaylı faturayı hesabınızdan görüntüleyebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-053",
+    "subject": "Faturanıza erken ödeme indirimi yansıtıldı",
+    "sender": "fatura@dogalgazornek.com.tr",
+    "body_preview": "Kasım dönemi doğalgaz faturanıza %10 erken ödeme indirimi uygulanmıştır. Yeni tutar 412,35 TL'dir. Son ödeme tarihi 22 Aralık 2026.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-054",
+    "subject": "Kurumsal fatura bilgilendirmesi",
+    "sender": "muhasebe@tedarikciornek.com",
+    "body_preview": "Sayın mükellef, 2026/11 dönemine ait e-faturanız ekte yer almaktadır. Ödeme vadesi 30 Aralık 2026'dır. Sorularınız için muhasebe birimimize yazabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-055",
+    "subject": "Su faturanız oluşturuldu",
+    "sender": "bildirim@suidaresiornek.gov.tr",
+    "body_preview": "Aralık ayı su tüketim faturanız 184,60 TL olarak oluşturuldu. Ödemenizi banka veya mobil uygulama üzerinden yapabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-056",
+    "subject": "Aboneliğiniz yenilendi",
+    "sender": "destek@bulutyazilim.com",
+    "body_preview": "Pro plan aboneliğiniz 16 Aralık 2026 tarihinde otomatik olarak yenilendi. 249,00 TL kartınızdan tahsil edildi. Faturanız hesabınızda.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-057",
+    "subject": "Sipariş faturası #SY-884231",
+    "sender": "siparis@teknolojistore.com.tr",
+    "body_preview": "16 Aralık tarihli 2.419,00 TL tutarındaki siparişinizin faturası hazır. Faturayı indirip ürünlerinizle birlikte saklayabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-058",
+    "subject": "Telefon faturanızda kampanya indirimi",
+    "sender": "fatura@hatsaglayici.com.tr",
+    "body_preview": "Bu ayki tarifenizde sadakat kampanyası kapsamında 50 TL indirim uygulandı. Fatura tutarınız 310,40 TL'dir. Detaylar ekteki faturada.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "synthetic": true
+  },
+  {
+    "id": "tr-059",
+    "subject": "Kargonuz dağıtıma çıktı",
+    "sender": "bilgi@kargoornek.com.tr",
+    "body_preview": "Siparişiniz bugün dağıtıma çıkmıştır. Takip numarası: KRG-5529184. Teslimat saatini değiştirmek için uygulamayı kullanabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "synthetic": true
+  },
+  {
+    "id": "tr-060",
+    "subject": "Siparişiniz kargoya teslim edildi",
+    "sender": "siparis@modaevi.com.tr",
+    "body_preview": "#SY-771020 numaralı siparişiniz kargoya verildi. Paketinizi 1-3 iş günü içinde teslim alabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "synthetic": true
+  },
+  {
+    "id": "tr-061",
+    "subject": "Teslimat adresiniz güncellendi",
+    "sender": "destek@kargoornek.com.tr",
+    "body_preview": "Kargo gönderinizin teslimat adresi başarıyla güncellenmiştir. Yeni adrese teslim 17 Aralık 2026 Perşembe günü planlanmaktadır.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "synthetic": true
+  },
+  {
+    "id": "tr-062",
+    "subject": "Paketiniz teslim edildi",
+    "sender": "bildirim@kargoornek.com.tr",
+    "body_preview": "KRG-5529184 numaralı gönderiniz 16 Aralık saat 11:08'de komşunuza teslim edilmiştir. Teslim alan: M. Demir.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "synthetic": true
+  },
+  {
+    "id": "tr-063",
+    "subject": "Siparişiniz için teslimat randevusu",
+    "sender": "planlama@tasimaornek.com.tr",
+    "body_preview": "Büyük eşya siparişinizin teslimatı için 18 Aralık 2026 13:00-16:00 arası randevu oluşturuldu. Değişiklik için müşteri hizmetlerini arayın.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "synthetic": true
+  },
+  {
+    "id": "tr-064",
+    "subject": "İade talebiniz onaylandı",
+    "sender": "destek@alverecom.com",
+    "body_preview": "#SY-660193 numaralı sipariş için iade talebiniz onaylandı. Ürünümüzü 7 gün içinde kargoya vermeniz yeterlidir. İade kargo kodu ektedir.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "synthetic": true
+  },
+  {
+    "id": "tr-065",
+    "subject": "Yarınki Sprint Planlama toplantısı",
+    "sender": "elif.yilmaz@sirketornek.com",
+    "body_preview": "Merhaba, yarın 10:00'daki sprint planlama toplantısının gündemini paylaşıyorum: Q1 hedefleri ve teknik borç maddeleri. Katılabilir misiniz?",
+    "expected_decision": "TUT",
+    "category": "work",
+    "synthetic": true
+  },
+  {
+    "id": "tr-066",
+    "subject": "Sözleşme taslağı hakkında geri bildiriminiz",
+    "sender": "avukat@sirketornek.com",
+    "body_preview": "Ekli sözleşme taslağındaki madde 4 ve madde 7 için hukuk ekibinin yorumunu rica ediyorum. Cuma gününe kadar dönüş yaparsanız sevinirim.",
+    "expected_decision": "TUT",
+    "category": "work",
+    "synthetic": true
+  },
+  {
+    "id": "tr-067",
+    "subject": "Ders kaydınız tamamlandı",
+    "sender": "ogrenciisleri@universiteornek.edu.tr",
+    "body_preview": "2026-2027 Güz dönemi ders kaydınız başarıyla tamamlanmıştır. Kayıtlı dersleriniz öğrenci bilgi sisteminde görüntülenebilir.",
+    "expected_decision": "TUT",
+    "category": "education",
+    "synthetic": true
+  },
+  {
+    "id": "tr-068",
+    "subject": "Sınav sonucunuz açıklandı",
+    "sender": "notlar@universiteornek.edu.tr",
+    "body_preview": "Veri Yapıları dersi final sınavı sonucunuz 84 olarak sisteme girilmiştir. İtiraz süresi 3 iş günüdür.",
+    "expected_decision": "TUT",
+    "category": "education",
+    "synthetic": true
+  },
+  {
+    "id": "tr-069",
+    "subject": "Cuma akşamı yemek planımız",
+    "sender": "ayse.kaya@example.com",
+    "body_preview": "Cuma akşamı saat 19:30 için Kızılay'daki restorandan yer ayırttım. Senin için de uygun mu? Gelemeyeceksen haber ver.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "synthetic": true
+  },
+  {
+    "id": "tr-070",
+    "subject": "Diş hekimi randevunuz onaylandı",
+    "sender": "randevu@dishekimiornek.com.tr",
+    "body_preview": "17 Aralık 2026 Perşembe günü saat 15:30 için diş hekimi randevunuz onaylanmıştır. Gelemeyecekseniz 24 saat önce bilgi vermenizi rica ederiz.",
+    "expected_decision": "TUT",
+    "category": "health",
+    "synthetic": true
+  },
+  {
+    "id": "tr-071",
+    "subject": "Laboratuvar sonuçlarınız hazır",
+    "sender": "sonuc@laboratuvarornek.com.tr",
+    "body_preview": "16 Aralık 2026 tarihinde verdiğiniz kan tahlili sonuçlarınız hazırlanmıştır. Sonuçlarınızı hasta portalından görüntüleyebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "health",
+    "synthetic": true
+  },
+  {
+    "id": "tr-072",
+    "subject": "Vergi dairesi bildirimi: beyanname teslim tarihi",
+    "sender": "bildirim@gibornek.gov.tr",
+    "body_preview": "Sayın mükellef, Aralık 2026 dönemine ait beyannamenizin son teslim tarihi 31 Aralık 2026'dır. Hatırlatma amaçlı bilgilendirilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "official",
+    "synthetic": true
+  }
+]

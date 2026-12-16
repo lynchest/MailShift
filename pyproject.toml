@@ -29,6 +29,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=9.0.2"]
+decision = [
+    "transformers>=5.19,<5.20",
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "pillow>=10.0",
+]
 fast = ["lxml>=6.0.2"]
 nvidia = [
     "nvidia-ml-py>=13.595.45",
