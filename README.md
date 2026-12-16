@@ -242,7 +242,7 @@ mailshift --provider gmail --mode pro \
 # (first run asks for confirmation before the ~3.6 GB download)
 mailshift --provider gmail --mode pro \
   --username "you@gmail.com" --password "your-app-password" \
-  --llm-backend decision --decision-threshold 0.71
+  --llm-backend decision --decision-threshold 0.95
 
 # Limit to newest 500 messages and a date range
 mailshift --provider gmail --mode fast \
@@ -289,7 +289,7 @@ Scans a small built-in set of synthetic sample emails (fictional senders, Englis
 | `--ollama-prompt TEXT` | Custom system prompt for the LLM classifier. |
 | `--llm-backend [ollama\|lmstudio\|decision]` | Pro-mode backend for non-interactive runs (default: `ollama`). `decision` requires the optional `decision` extra. |
 | `--lm-studio-model TEXT` | LM Studio model name for non-interactive `--llm-backend lmstudio` runs. |
-| `--decision-threshold FLOAT` | Decision-model delete threshold in `[0, 1]` (default: `0.71`; `SIL` only when `P(junk) > threshold`). |
+| `--decision-threshold FLOAT` | Decision-model delete threshold in `[0, 1]` (default: `0.95`; `SIL` only when `P(junk) > threshold`). |
 | `-w, --workers INTEGER` | Pro-mode worker count hint; clamped to hardware limits. Not used by Fast mode. |
 | `--power-worker-probe / --no-power-worker-probe` | Enable/disable and save the power-user hardware probe preference for worker tuning. |
 | `--export TEXT` | Export flagged (`SIL`) candidates to a `.csv` or `.json` file. |

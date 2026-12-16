@@ -47,11 +47,11 @@ from typing import Any, Iterable, Protocol, Sequence, runtime_checkable
 from ...models.models import MailMeta, ScanResult
 from .fast import fast_analyze
 
-# Dev-split calibrated default. The model is a safety-first filter: only delete
-# when P(junk) is above this threshold. On the independent multilingual holdout
-# (synthetic data) 0.71 produced 0 false deletes with 0.333 recall. Recall is
-# low by design; calibrate on your own mail before lowering it.
-DEFAULT_THRESHOLD = 0.71
+# Dev-calibrated default for the choice question below: delete only when the
+# summed probability of the bulk-mail types is above this value. See
+# benchmarks/TUNING.md; all data is synthetic, so calibrate on your own mail
+# before lowering it.
+DEFAULT_THRESHOLD = 0.95
 
 # Approximate download size for the default 2B model (bf16 weights + code).
 DEFAULT_MODEL_SIZE_LABEL = "~3.6 GB"
@@ -68,21 +68,26 @@ PINNED_MODEL_REVISIONS: dict[str, str] = {
 DEFAULT_MODEL_ID = "LiquidAI/d1-2B"
 
 JUNK_QUESTION_NAME = "junk"
+# A named-type choice asks the model to separate bulk mail from transactional,
+# security and personal messages explicitly.  Dev tuning found this raises
+# recall at the same zero-false-delete operating point compared with the older
+# yes/no wording (see benchmarks/TUNING.md).
+JUNK_DELETE_TYPES = ("promotion", "newsletter", "spam")
 JUNK_QUESTION: dict[str, Any] = {
-    "type": "noul",
-    "instructions": (
-        "Is this email junk or unwanted bulk mail (newsletter, marketing, "
-        "promotion, or spam) that the user can safely delete?"
-    ),
+    "type": "choice",
+    "instructions": "Which type of email is this?",
     "criteria": {
-        "true": (
-            "Junk: unsolicited newsletter, marketing, promotion, advertisement, "
-            "or spam that should be deleted."
+        "promotion": (
+            "Marketing, sales, discount, coupon, or advertising sent to many recipients."
         ),
-        "false": (
-            "Keep: personal, work, transactional, invoice, receipt, shipping, "
-            "security alert, verification or OTP code, or other message the "
-            "user needs to keep."
+        "newsletter": (
+            "Recurring newsletter, digest, or content bulletin sent to many recipients."
+        ),
+        "spam": "Scam, phishing, fraud, or unsolicited spam.",
+        "keep": (
+            "Personal or work conversation, receipt, invoice, order, shipping, bank or "
+            "payment notice, security alert, verification or OTP code, appointment, "
+            "school, government, or a single notification about this recipient's account."
         ),
     },
 }
@@ -268,7 +273,13 @@ def build_mail_state(meta: MailMeta, max_body_chars: int = 4000) -> dict[str, st
 
 
 def extract_junk_probability(model_output: Any) -> float:
-    """Read and validate ``answers.junk.noul`` from a d1 ``system_one`` output."""
+    """Read P(junk) from a d1 ``system_one`` output.
+
+    The production question is a named-type choice, so P(junk) is the sum of the
+    ``promotion``, ``newsletter`` and ``spam`` option probabilities.  A plain
+    ``answers.junk.noul`` answer is still accepted for custom providers and
+    older model outputs.
+    """
     if not isinstance(model_output, dict):
         raise ValueError("model output is not a mapping")
     answers = model_output.get("answers")
@@ -277,8 +288,16 @@ def extract_junk_probability(model_output: Any) -> float:
     answer = answers.get(JUNK_QUESTION_NAME)
     if not isinstance(answer, dict):
         raise ValueError("model output has no junk answer")
+    probabilities = answer.get("probabilities")
+    if isinstance(probabilities, dict):
+        total = 0.0
+        for option in JUNK_DELETE_TYPES:
+            if option not in probabilities:
+                raise ValueError(f"model output has no {option} probability")
+            total += coerce_probability(probabilities[option])
+        return coerce_probability(total)
     if "noul" not in answer:
-        raise ValueError("model output has no noul probability")
+        raise ValueError("model output has no junk probability")
     return coerce_probability(answer["noul"])
 
 

@@ -40,7 +40,7 @@ def _cfg(**overrides):
         "mode": Mode.PRO,
         "imap": build_imap_config(Provider.GMAIL, "u@gmail.com", "secret"),
         "llm_backend": "decision",
-        "decision": DecisionConfig(threshold=0.71),
+        "decision": DecisionConfig(threshold=0.95),
         "max_workers": 2,
     }
     data.update(overrides)
@@ -63,7 +63,7 @@ class FakeProvider:
 def test_decision_config_defaults():
     cfg = DecisionConfig()
     assert cfg.model == DEFAULT_MODEL_ID
-    assert cfg.threshold == 0.71
+    assert cfg.threshold == 0.95
     assert cfg.revision is None
 
 
@@ -78,8 +78,8 @@ def test_liquid_provider_rejects_unpinned_or_non_commit_revision():
 
 
 def test_decision_provider_uses_threshold_and_protects_attachment():
-    provider = DecisionProvider(DecisionConfig(threshold=0.71))
-    fake = FakeProvider(0.9)
+    provider = DecisionProvider(DecisionConfig(threshold=0.95))
+    fake = FakeProvider(0.99)
     provider._provider = fake
     assert provider.analyze(_mail()).decision == "SIL"
     assert fake.calls == ["1"]
@@ -227,9 +227,9 @@ def test_decision_scan_fetches_bodies_and_scores_every_mail(monkeypatch):
     )
     assert engine.fetch_calls == [["a", "b", "c"]]
     assert sorted(seen) == [
-        ("a", "decision", 0.71),
-        ("b", "decision", 0.71),
-        ("c", "decision", 0.71),
+        ("a", "decision", 0.95),
+        ("b", "decision", 0.95),
+        ("c", "decision", 0.95),
     ]
     assert len(results) == 3
     assert all(r.decision == "TUT" for r in results)
@@ -459,7 +459,7 @@ def test_real_decision_model_end_to_end_pro_scan(monkeypatch):
     monkeypatch.setattr(main_mod, "_load_and_fetch_mails", lambda eng, uids: mails)
     monkeypatch.setattr(main_mod, "release_decision_backend", main_mod.release_decision_backend)
     cfg = _cfg(
-        decision=DecisionConfig(threshold=0.71, local_files_only=True),
+        decision=DecisionConfig(threshold=0.95, local_files_only=True),
         llm_backend="decision",
         max_workers=2,
     )

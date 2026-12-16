@@ -49,14 +49,14 @@ def _mail(**overrides):
 
 
 def test_default_threshold_is_safety_first():
-    assert DEFAULT_THRESHOLD == 0.71
-    assert JUNK_QUESTION["type"] == "noul"
-    assert set(JUNK_QUESTION["criteria"]) == {"true", "false"}
+    assert DEFAULT_THRESHOLD == 0.95
+    assert JUNK_QUESTION["type"] == "choice"
+    assert set(JUNK_QUESTION["criteria"]) == {"promotion", "newsletter", "spam", "keep"}
 
 
 @pytest.mark.parametrize(
     "probability,expected",
-    [(0.0, "TUT"), (0.5, "TUT"), (0.7099, "TUT"), (0.71, "TUT"), (0.7101, "SIL"), (1.0, "SIL")],
+    [(0.0, "TUT"), (0.5, "TUT"), (0.9499, "TUT"), (0.95, "TUT"), (0.9501, "SIL"), (1.0, "SIL")],
 )
 def test_threshold_only_deletes_above_threshold(probability, expected):
     result = decision_from_probability(_mail(), probability)
@@ -193,9 +193,24 @@ def test_build_state_truncates_and_preserves_turkish():
 def test_extract_junk_probability():
     out = {"answers": {"junk": {"noul": 0.75}}, "usage": {"output_tokens": 0}}
     assert extract_junk_probability(out) == 0.75
+    choice = {
+        "answers": {
+            "junk": {
+                "probabilities": {
+                    "promotion": 0.30,
+                    "newsletter": 0.20,
+                    "spam": 0.10,
+                    "keep": 0.40,
+                }
+            }
+        }
+    }
+    assert extract_junk_probability(choice) == pytest.approx(0.60)
     for bad in [None, {}, {"answers": {}}, {"answers": {"junk": {}}}]:
         with pytest.raises(ValueError):
             extract_junk_probability(bad)
+    with pytest.raises(ValueError):
+        extract_junk_probability({"answers": {"junk": {"probabilities": {"promotion": 0.9}}}})
 
 
 def test_pinned_revisions_are_full_commit_hashes():
@@ -221,7 +236,18 @@ def test_provider_loads_pinned_revision_with_trust_remote_code(monkeypatch):
         def system_one(self, state, questions):
             captured["state"] = state
             captured["questions"] = questions
-            return {"answers": {"junk": {"noul": 0.98}}}
+            return {
+                "answers": {
+                    "junk": {
+                        "probabilities": {
+                            "promotion": 0.50,
+                            "newsletter": 0.30,
+                            "spam": 0.18,
+                            "keep": 0.02,
+                        }
+                    }
+                }
+            }
 
     def fake_from_pretrained(model_id, **kwargs):
         captured["model_id"] = model_id
@@ -236,7 +262,7 @@ def test_provider_loads_pinned_revision_with_trust_remote_code(monkeypatch):
     assert captured["kwargs"]["revision"] == PINNED_MODEL_REVISIONS["LiquidAI/d1-2B"]
     assert captured["kwargs"]["trust_remote_code"] is True
     assert captured["kwargs"]["local_files_only"] is True
-    assert captured["questions"]["junk"]["type"] == "noul"
+    assert captured["questions"]["junk"]["type"] == "choice"
 
 
 def test_score_many_batch_preserves_order_with_injected_model():

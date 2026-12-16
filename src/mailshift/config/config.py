@@ -271,14 +271,14 @@ class LMStudioConfig(BaseModel):
 class DecisionConfig(BaseModel):
     """Settings for the local LiquidAI d1 decision-model backend.
 
-    The threshold is calibrated on the dev split; 0.71 is the safety-first
-    default documented in ``benchmarks/RESULTS.md``. ``revision`` stays
+    The threshold is calibrated on the dev split; 0.95 is the safety-first
+    default documented in ``benchmarks/TUNING.md``. ``revision`` stays
     ``None`` so the pinned commit hash in ``analyzers.decision`` is used.
     """
 
     model: str = "LiquidAI/d1-2B"
     revision: Optional[str] = None
-    threshold: float = 0.71
+    threshold: float = 0.95
     device: Optional[str] = None
     torch_dtype: Optional[str] = None
     local_files_only: bool = False
