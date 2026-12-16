@@ -24,6 +24,10 @@ KEEP_CASES = [
      "Your invoice for $42.00 is available in the portal."),
     ("order-shipped", "Your order #A1029 has shipped", "orders@shop.example.com",
      "Track your delivery with the tracking number below."),
+    ("order-number", "Your order #A1029", "orders@shop.example.com",
+     "Keep this number for your records."),
+    ("tr-order-number", "Sipariş #SY-884231", "siparis@example.com.tr",
+     "Sipariş numaranızı saklayabilirsiniz."),
     ("order-cancelled", "Your order has been cancelled", "orders@shop.example.com",
      "We cancelled order #A1029 and issued a refund."),
     ("delivery", "Your package was delivered", "delivery@shop.example.com",
@@ -136,6 +140,24 @@ KEEP_CASES = [
      "Votre facture de 42,00 € est disponible dans votre compte."),
     ("fr-password", "Réinitialisez votre mot de passe", "securite@example.com",
      "Utilisez le lien ci-dessous pour réinitialiser votre mot de passe."),
+    ("de-payment", "Zahlung erhalten", "billing@example.com",
+     "Ihre Zahlung über 42,00 € ist eingegangen."),
+    ("de-security", "Sicherheitscode für Ihre Anmeldung", "security@example.com",
+     "Ihr Bestätigungscode lautet 482913."),
+    ("es-payment", "Pago recibido", "pagos@example.com",
+     "Hemos recibido su pago de 42,00 € y actualizado su saldo."),
+    ("es-verification", "Código de verificación", "seguridad@example.com",
+     "Su código de verificación es 482913."),
+    ("fr-payment", "Paiement reçu", "facturation@example.com",
+     "Votre paiement de 42,00 € a bien été reçu."),
+    ("fr-verification", "Code de vérification", "securite@example.com",
+     "Votre code de vérification est 482913."),
+    ("de-personal-sale", "Hallo, hast du den Rabatt gesehen?", "freund@example.com",
+     "Wollen wir am Wochenende zusammen einkaufen gehen?"),
+    ("es-personal-sale", "Hola, ¿viste la oferta?", "amigo@example.com",
+     "¿Quieres venir conmigo el fin de semana?"),
+    ("fr-personal-sale", "Salut, tu as vu la réduction ?", "ami@example.com",
+     "On y va ensemble ce week-end ?"),
 ]
 
 
@@ -177,6 +199,8 @@ DELETE_CASES = [
      "Compra ahora y ahorra en toda la tienda."),
     ("fr-promo", "Offre exclusive : 50 % de réduction", "promo@example.com",
      "Achetez maintenant et profitez de la promotion."),
+    ("de-personal-promo", "Hallo, nur für dich: 50 % Rabatt", "werbung@example.com",
+     "Jetzt kaufen und sparen."),
 ]
 
 

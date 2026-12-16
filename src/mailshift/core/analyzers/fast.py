@@ -49,7 +49,7 @@ _TRANSACTIONAL_PATTERN = re.compile(
     (?:
         # Order lifecycle: an order needs an identifier or a state change.
         \b(?:order|sipariş|bestellung|commande|pedido)\w*\b.{0,60}
-        (?:#|no\.?|number|numarası|nummer|num[ée]ro|
+        (?:\#|no\.?(?=\s|$)|number|numarası|nummer|num[ée]ro|
            confirm|received|shipped|deliver|cancel|process|status|complete|
            return|onay|al[ıi]nd[ıi]|kargoya|teslim|iptal|haz[ıi]rlan|tamamlan|
            best[äa]tigt|erhalten|versandt|geliefert|storniert|
@@ -70,7 +70,8 @@ _TRANSACTIONAL_PATTERN = re.compile(
         \b(?:payment|[öo]deme|zahlung|paiement|pago)\w*\b.{0,80}
         (?:received|confirm|process|fail|declin|success|complete|
            tamamlan|al[ıi]nd[ıi]|onayland[ıi]|ba[şs]ar[ıi]s[ıi]z|ger[çc]ekle[şs]|
-           erfolgreich|fehlgeschlagen|re[çc]u|effectu[ée]|recibido|realizado|rechazad)
+           erfolgreich|fehlgeschlagen|erhalten|eingegangen|verbucht|
+           re[çc]u|effectu[ée]|recibido|realizado|rechazad)
         |
         \b(?:payment|[öo]deme|zahlung|paiement|pago)\w*\b.{0,40}
         (?:method|y[öo]ntem|methode|m[ée]thode|m[ée]todo).{0,60}
@@ -82,9 +83,10 @@ _TRANSACTIONAL_PATTERN = re.compile(
         |
         \b(?:charged|debited|credited|deposited|withdrawn|transferred|tahsil|tahsilat|
            [çc]ekildi|yatt[ıi]|aktar[ıi]ld[ıi]|havale|eft|
-           abgebucht|gutgeschrieben|eingezahlt|[üu]berwiesen|
-           d[ée]bit[ée]|cr[ée]dit[ée]|d[ée]pos[ée]|vir[ée]|cargado|abonado|
-           depositado|transferido)\b
+           abgebucht|abbuchung|lastschrift|gutgeschrieben|eingezahlt|
+           [üu]berwiesen|[üu]berweisung|
+           d[ée]bit[ée]|d[ée]bit|cr[ée]dit[ée]|d[ée]pos[ée]|vir[ée]|virement|
+           cargado|cargo|abonado|depositado|transferido|transferencia)\b
         |
         \b(?:para\s+(?:[çc][ıi]k[ıi][şs][ıi]|giri[şs]i|transferi)|
            hesab[ıi]n[ıi]za.{0,40}(?:geldi|yat[ıi]r[ıi]ld[ıi])|
@@ -107,6 +109,11 @@ _TRANSACTIONAL_PATTERN = re.compile(
         # Dues / membership-fee notices are account mail, not marketing.
         \b(?:aidat|dues|membership\s+fee|[üu]yelik\s+aidat[ıi]|cotisation)\w*
         |
+        # Loyalty/reward credits are account notifications, not "earn points" ads.
+        \b(?:bonus|reward|puan|points)\w*\b.{0,60}
+        (?:hesab[ıi]n[ıi]za|account|tan[ıi]mland[ıi]|added|credited|earned|
+           y[üu]klendi|i[şs]lendi)
+        |
         # Refunds and returns
         \b(?:refund|return|iade|r[üu]ckerstattung|remboursement|reembolso|
            devoluci[óo]n)\w*\b.{0,50}
@@ -116,6 +123,8 @@ _TRANSACTIONAL_PATTERN = re.compile(
         # Shipping and delivery events, tracking, address/date updates
         \b(?:tracking|takip)\s*(?:number|no|nummer|num[ée]ro|n[úu]mero)\b
         |
+        \b(?:sendungsverfolgung|suivi\s+de\s+colis|seguimiento\s+de\s+env[íi]o)\b
+        |
         \b(?:shipped|delivered|out\s+for\s+delivery|in\s+transit|on\s+its\s+way|
            kargoya\s+verildi|teslim\s+edildi|da[ğg][ıi]t[ıi]ma|yolda|g[öo]nderildi|
            versandt|geliefert|unterwegs|exp[ée]di[ée]|livr[ée]|en\s+transit|
@@ -124,8 +133,9 @@ _TRANSACTIONAL_PATTERN = re.compile(
         \b(?:shipment|delivery|kargo|teslimat|g[öo]nderi|lieferung|versand|
            livraison|colis|env[íi]o|entrega)\w*\b.{0,60}
         (?:update|status|address|date|scheduled|arriv|confirm|delay|fail|attempt|
-           adres|tarih|planland[ıi]|g[üu]ncellendi|gecik|zustellung|adresse|
-           datum|livraison|direcci[óo]n|fecha|retraso|retard)
+           tomorrow|today|adres|tarih|yar[ıi]n|bug[üu]n|planland[ıi]|
+           g[üu]ncellendi|gecik|zustellung|adresse|datum|livraison|
+           direcci[óo]n|fecha|retraso|retard)
         |
         \b(?:paket|g[öo]nderi|kargo|package|parcel)\w*\b.{0,60}
         (?:[şs]ube|da[ğg][ıi]t[ıi]m|teslim|haz[ıi]r|pickup|waiting|collect|
@@ -137,7 +147,9 @@ _TRANSACTIONAL_PATTERN = re.compile(
         (?:renews|renewed|will\s+renew|auto-?renew|
            renewal\s+(?:confirm|date|notice|invoice|charge|receipt)|
            expire|expires|expiring|ending|trial\s+(?:ends|ending|expires)|
-           charged|billing|payment\s+failed|ended|cancel|chang\w*|
+           charged|billing|payment\s+failed|ended|cancel|chang\w*|k[üu]ndigung|
+           aboneli[ğg]iniz\s+iptal|aboneli[ğg]iniz\s+sona\s+erdi|
+           abonelikten\s+[çc][ıi]kt[ıi]n[ıi]z|
            yenilendi|yenilenecek|otomatik|tahsil|sona\s+er|iptal|de[ğg]i[şs]\w*|
            prices?\s*(?:change|increase|rise|update|adjustment)|new\s+prices?|
            fiyat\w*\s*(?:de[ğg]i[şs]|art[ıi][şs]|art[ıi]yor|zamm|g[üu]ncellen)|
@@ -147,23 +159,30 @@ _TRANSACTIONAL_PATTERN = re.compile(
         |
         # Appointments, bookings, reservations, tickets
         \b(?:appointment|randevu|termin|rendez-vous|cita|turno)\w*\b.{0,80}
-        (?:confirm|scheduled|reminder|detail|reschedul|cancel|onay|olu[şs]tur|
-           hat[ıi]rlat|detay|ertelen|iptal|best[äa]tig|gebucht|erinnerung|
+        (?:confirm|scheduled|reminder|detail|reschedul|cancel|tomorrow|today|
+           date|time|onay|olu[şs]tur|hat[ıi]rlat|detay|ertelen|iptal|
+           yar[ıi]n|bug[üu]n|saat|tarih|best[äa]tig|gebucht|erinnerung|
            confirm[ée]|rappel|confirmada|recordatorio)
         |
         \b(?:booking|reservation|rezervasyon|buchung|r[ée]servation|reserva)\w*\b.{0,60}
-        (?:confirm|detail|number|reference|onay|detay|numara|referans|
+        (?:confirm|detail|number|reference|tomorrow|today|date|time|onay|
+           detay|numara|referans|yar[ıi]n|bug[üu]n|tarih|
            best[äa]tigt|confirm[ée]e|confirmada)
         |
         \b(?:ticket|bilet|e-?ticket|e-?bilet|boarding\s+pass)\w*\b.{0,60}
-        (?:confirm|number|no|date|event|etkinlik|tarih|numara|onay)
+        (?:confirm|number|no|date|event|tomorrow|today|time|etkinlik|tarih|
+           yar[ıi]n|bug[üu]n|numara|onay)
         |
         # Security: OTP, verification codes, password resets, new logins
         \b(?:otp|2fa|two[- ]factor|two[- ]step|iki\s+ad[ıi]ml[ıi]|
-           iki\s+fakt[öo]rl[üu]|one[- ]time\s+(?:password|code)|tek\s+kullan[ıi]ml[ıi]k)\b
+           iki\s+fakt[öo]rl[üu]|one[- ]time\s+(?:password|code)|tek\s+kullan[ıi]ml[ıi]k|
+           einmalpasswort)\b
         |
-        \b(?:verification|security|confirmation|login|approval|do[ğg]rulama|
+        \b(?:verification|verifizier|v[ée]rification|verificaci[óo]n|security|
+           sicherheit|confirmation|best[äa]tigung|login|approval|do[ğg]rulama|
            g[üu]venlik|onay|giri[şs])\s*(?:code|kodu|kod|nummer|number)\w*
+        |
+        \b(?:c[óo]digo|code)\s+(?:de\s+)?(?:verificaci[óo]n|v[ée]rification|seguridad|s[ée]curit[ée])\b
         |
         \b(?:password|[şs]ifre|parola|passwort|mot\s+de\s+passe|contrase[ñn]a)\w*\b.{0,50}
         (?:reset|change|changed|expir\w*|updated|s[ıi]f[ıi]rla|de[ğg]i[şs]|
@@ -172,6 +191,8 @@ _TRANSACTIONAL_PATTERN = re.compile(
         |
         \b(?:new|unusual|suspicious|unauthorized)\s+
         (?:login|sign[- ]?in|device|activity)\b
+        |
+        \b(?:inicio\s+de\s+sesi[óo]n|connexion|conexi[óo]n)\b
         |
         \b(?:yeni\s+cihaz|yeni\s+oturum|[şs][üu]pheli\s+(?:i[şs]lem|giri[şs]|etkinlik)|
            giri[şs]\s+yap[ıi]ld[ıi]|oturum\s+a[çc][ıi]ld[ıi])
@@ -190,14 +211,29 @@ _TRANSACTIONAL_PATTERN = re.compile(
         |
         \b(?:verification|do[ğg]rulama|onay)\s*(?:link|ba[ğg]lant[ıi]|e-?posta|email)\w*
         |
+        \b(?:email|e-?posta|account|hesap)\s+
+        (?:verification|do[ğg]rulama|confirmation|onay)\w*
+        |
         \b(?:card|kart)\w*\b.{0,40}
         (?:expir|sona\s+er|bitiyor|yenilen)\w*
+        |
+        # Account settings / unsubscribe confirmations
+        \b(?:preferences|settings|ayarlar|tercihler)\w*\b.{0,40}
+        (?:updated|changed|saved|g[üu]ncellendi|kaydedildi|de[ğg]i[şs]ti)
+        |
+        \b(?:unsubscribed\s+successfully|successfully\s+unsubscribed|
+           unsubscribe\s+success|you\s+have\s+unsubscribed|
+           abonelikten\s+[çc][ıi]kt[ıi]n[ıi]z)\b
+        |
+        \b(?:unsubscribe|abonelikten\s+[çc][ıi]k\w*)\s+
+        (?:request|talebi\w*)\b.{0,40}
+        (?:processed|received|complete|confirmed|al[ıi]nd[ıi]|tamamlan|onaylan)
         |
         # Legal, policy and contract notices
         \b(?:terms(?:\s+of\s+(?:service|use))?|privacy(?:\s+policy)?|
            polic(?:y|ies)|agreement|conditions|legal|kvkk|gdpr|datenschutz|
-           nutzungsbedingungen|agb|confidentialit[ée]|pol[íi]tica|privacidad|
-           t[ée]rminos)\b.{0,100}
+           nutzungsbedingungen|agb|vertrag|contract|confidentialit[ée]|
+           pol[íi]tica|privacidad|t[ée]rminos)\b.{0,100}
         (?:update|updated|change|changed|notice|effective|new\s+version|
            g[üu]ncellen|de[ğg]i[şs]|de[ğg]i[şs]iklik|y[üu]r[üu]rl[üu]k|
            bilgilendirme|aktualisiert|ge[äa]ndert|mis\s+[àa]\s+jour|
@@ -210,7 +246,7 @@ _TRANSACTIONAL_PATTERN = re.compile(
         # School, university, government and official notices
         \b(?:transcript|student|[öo][ğg]renci|okul|[üu]niversite|school|
            university|tuition|har[çc]|diploma|mezuniyet|semester|
-           immatrikulation|studium|pr[üu]fung|schule|universit[äa]t|
+           immatrikulation|studium|pr[üu]fung|schule|universit[äa]t|zeugnis|
            inscription|universit[ée]|[ée]tudiant|examen|matr[íi]cula|
            universidad|estudiante)\w*
         |
@@ -240,8 +276,8 @@ _TRANSACTIONAL_PATTERN = re.compile(
         |
         # Medical results, prescriptions and health records
         \b(?:lab(?:oratory)?\s+(?:results?|reports?)|test\s+results?|
-           tahlil\s+sonu[çc]|kan\s+tahlili|laboratuvar|re[çc]ete|prescription|
-           arztbrief|befund|
+           tahlil\s+sonu[çc]|kan\s+tahlili|laboratuvar|re[çc]ete|receta|
+           prescription|ordonnance|arztbrief|befund|impf|arzt|krankenhaus|
            r[ée]sultats?\s+d'analyses|resultados?\s+de\s+(?:laboratorio|an[áa]lisis)|
            medical\s+record|health\s+record|hasta\s+portal[ıi])\w*
     )
@@ -262,6 +298,17 @@ _WEAK_JUNK_TOKENS = frozenset(
         "on sale",
         "clearance",
         "promotion",
+        "promo",
+        "rabatt",
+        "angebot",
+        "günstig",
+        "descuento",
+        "oferta",
+        "compra",
+        "réduction",
+        "reduction",
+        "offre",
+        "soldes",
         "promotional",
         "promotional email",
         "campaign",
@@ -327,11 +374,16 @@ _PERSONAL_PATTERN = re.compile(
         \b(?:hi|hey|hello|dear|merhaba|selam|hallo|liebe[rn]?|hola|salut|bonjour)\b
         |
         \b(?:let'?s|meet|dinner|lunch|coffee|weekend|call\s+me|see\s+you|
-           catch\s+up|want\s+to|do\s+you|are\s+you|can\s+you|
-           bulu[şs]al[ıi]m|g[öo]r[üu][şs][üu]r[üu]z|haber\s+ver|m[üu]sait|
-           ak[şs]am|yar[ıi]n|gelir\s+misin|ister\s+misin|
-           treffen|kaffee|wochenende|quedamos|cena|comer|
-           d[ée]jeuner|d[îi]ner|week-end|on\s+se\s+voit)\b
+           catch\s+up|want\s+to|want\s+(?:it|one|anything)|interested|
+           join\s+me|shall\s+we|wanna|do\s+you|did\s+you|have\s+you|
+           are\s+you|can\s+you|bulu[şs]al[ıi]m|g[öo]r[üu][şs][üu]r[üu]z|
+           haber\s+ver|m[üu]sait|ak[şs]am|yar[ıi]n|gelir\s+misin|
+           ister\s+misin|kat[ıi]l[ıi]r\s+m[ıi]s[ıi]n|var\s+m[ıi]s[ıi]n|
+           gidelim\s+mi|ne\s+dersin|g[öo]rd[üu]n\s+m[üu]|treffen|kaffee|
+           wochenende|hast\s+du|wei[ßs]t\s+du|kennst\s+du|wollen\s+wir|
+           lust\s+auf|kommst\s+du|gehen\s+wir|quedamos|cena|comer|viste|
+           quieres|vamos|d[ée]jeuner|d[îi]ner|week-end|on\s+se\s+voit|
+           tu\s+as\s+vu|tu\s+viens|[çc]a\s+te\s+dit)\b
         |
         # First-person / direct-addressee pronouns
         \b(?:i|my|me|ben|benim|bana|sen|sana|senin|sizi|sizin|ich|mir|
@@ -356,6 +408,10 @@ _STRONG_PROMO_PATTERN = re.compile(
         (?:sana|size|senin|sizin)\s+(?:[öo]zel|i[çc]in)|
         seni\s+bekliyor|sizi\s+bekliyor|bug[üu]ne\s+[öo]zel|
         sadece\s+bug[üu]n|son\s+[şs]ans|
+        nur\s+f[üu]r\s+dich|exklusiv\s+f[üu]r\s+dich|
+        solo\s+para\s+ti|s[óo]lo\s+para\s+ti|
+        rien\s+que\s+pour\s+toi|exclusivement\s+pour\s+toi|
+        jetzt\s+kaufen|compra\s+ahora|achetez\s+maintenant|
         (?:soldes|rebajas|ausverkauf)\b
     )
     """,
