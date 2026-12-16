@@ -427,11 +427,17 @@ class MailEngine:
         self.action_cancel_reason: Optional[str] = None
         self._uidvalidity: Optional[str] = None
 
+    @property
+    def cache_endpoint(self) -> str:
+        imap = self.cfg.imap
+        scheme = "imaps" if imap.use_ssl else "imap"
+        return f"{scheme}://[{imap.host}]:{imap.port}"
+
     def _activate_cache_scope(self) -> None:
         from ..db.database import set_active_cache_scope
         set_active_cache_scope(
             self.cfg.imap.username,
-            self.cfg.imap.host,
+            self.cache_endpoint,
             "INBOX",
             self._uidvalidity,
         )
@@ -631,7 +637,7 @@ class MailEngine:
         if resume:
             done = get_fetched_uids(
                 self.cfg.imap.username,
-                self.cfg.imap.host,
+                self.cache_endpoint,
                 "INBOX",
                 uidvalidity=self._uidvalidity,
             )
@@ -714,7 +720,7 @@ class MailEngine:
                 mark_uids_fetched(
                     [m.uid for m in chunk_results],
                     self.cfg.imap.username,
-                    self.cfg.imap.host,
+                    self.cache_endpoint,
                     "INBOX",
                     uidvalidity=self._uidvalidity,
                 )
@@ -722,7 +728,7 @@ class MailEngine:
                     chunk_results,
                     batch_size=rl.db_batch_size,
                     username=self.cfg.imap.username,
-                    host=self.cfg.imap.host,
+                    host=self.cache_endpoint,
                     mailbox="INBOX",
                     uidvalidity=self._uidvalidity,
                 )
@@ -803,7 +809,7 @@ class MailEngine:
             mails,
             batch_size=rl.db_batch_size,
             username=self.cfg.imap.username,
-            host=self.cfg.imap.host,
+            host=self.cache_endpoint,
             mailbox="INBOX",
             uidvalidity=self._uidvalidity,
         )
@@ -1311,7 +1317,7 @@ class MailEngine:
             uids = self.list_uids()
             if not uids:
                 from ..db.database import clear_checkpoint
-                clear_checkpoint(self.cfg.imap.username, self.cfg.imap.host, "INBOX")
+                clear_checkpoint(self.cfg.imap.username, self.cache_endpoint, "INBOX")
                 log.info("No messages found.")
                 return [], ScanStats()
 
@@ -1320,7 +1326,7 @@ class MailEngine:
             )
             results, stats = self.analyze(mails, progress_cb=analyze_progress_cb)
             from ..db.database import clear_checkpoint
-            clear_checkpoint(self.cfg.imap.username, self.cfg.imap.host, "INBOX")
+            clear_checkpoint(self.cfg.imap.username, self.cache_endpoint, "INBOX")
 
             if not self.cfg.dry_run and (
                 delete_uids := [r.mail.uid for r in results if r.decision == "SIL"]

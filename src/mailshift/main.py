@@ -646,7 +646,7 @@ def _connect_and_list_uids(cfg: AppConfig, engine: MailEngine):
         current_uids = engine.list_uids()
 
     if not current_uids:
-        clear_checkpoint(cfg.imap.username, cfg.imap.host, "INBOX")
+        clear_checkpoint(cfg.imap.username, engine.cache_endpoint, "INBOX")
         return engine, []
 
     console.print(f"[green]Found [bold]{len(current_uids)}[/bold] message(s) in INBOX.[/green]")
@@ -1190,7 +1190,7 @@ def main(
         )
 
         # Build final stats object
-        clear_checkpoint(cfg.imap.username, cfg.imap.host, "INBOX")
+        clear_checkpoint(cfg.imap.username, engine.cache_endpoint, "INBOX")
         for r in scan_results:
             stats.total_scanned += 1
             stats.total_size_bytes += r.mail.size_bytes
