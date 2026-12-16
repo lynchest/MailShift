@@ -1,0 +1,3202 @@
+[
+  {
+    "id": "h001",
+    "subject": "Midweek markdowns: 30% off everything linen",
+    "sender": "Northwind Outfitters <deals@northwind.example.com>",
+    "body_preview": "Our linen shirts, trousers, and throw blankets are 30% off through Thursday. Use code LINEN30 at checkout. Free returns on every order.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h002",
+    "subject": "Your earbuds deserve an upgrade — save $40",
+    "sender": "Bluepeak Audio <promo@bluepeak.example.com>",
+    "body_preview": "Trade up to the new Bluepeak Air 2 and get $40 off instantly. Longer battery, clearer calls, lighter case. Offer ends Sunday at midnight.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h003",
+    "subject": "New autumn throws just landed (and they're cozy)",
+    "sender": "Lumen & Loom <hello@lumenloom.example.com>",
+    "body_preview": "Chunky knits, brushed cotton, and warm rust tones. Shop the new throw collection before the popular colors sell out. Free shipping over $75.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h004",
+    "subject": "Flash sale: cast iron skillets under $49",
+    "sender": "Kestrel Kitchen <offers@kestrelkitchen.example.com>",
+    "body_preview": "Twelve hours only. Our pre-seasoned 10-inch skillets are $44, and dutch ovens start at $69. While supplies last.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h005",
+    "subject": "Weekend escapes from $99 — book before Sunday",
+    "sender": "Fernway Travel <escapes@fernway.example.com>",
+    "body_preview": "Two nights near the coast, cabin stays, and city breaks are on sale. Pick your dates and lock in the rate before Sunday night.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h006",
+    "subject": "Last chance: our clearance shelves are almost empty",
+    "sender": "Copperleaf Home <clearance@copperleaf.example.com>",
+    "body_preview": "Final reductions on lamps, side tables, and rugs. Up to 60% off while stock lasts, and nothing will be restocked.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h007",
+    "subject": "Important update to your Breakfast Club account: free loaf this Friday",
+    "sender": "Marigold Bakery <club@marigoldbakery.example.com>",
+    "body_preview": "Dear Breakfast Club member, your account has a new reward ready. Come in this Friday and receive a free sourdough loaf with any brunch box.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h008",
+    "subject": "3 for 2 on all beach reads — this week only",
+    "sender": "Tidewater Books <promotions@tidewaterbooks.example.com>",
+    "body_preview": "Stock up for the last warm weekends. Pick any three paperback beach reads and the cheapest one is free. In store and online.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h009",
+    "subject": "Summer sale: 70% off our retro bundle",
+    "sender": "PixelForge Games <store@pixelforge.example.com>",
+    "body_preview": "Twenty classic PixelForge titles in one bundle for $19.99. The sale ends when the timer hits zero, so grab it soon.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h010",
+    "subject": "Buy one get one on cold brew — today only",
+    "sender": "Solstice Coffee <sip@solsticecoffee.example.com>",
+    "body_preview": "Celebrate the warm afternoon with two cold brews for the price of one. Show this email at the counter until 6 pm.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h011",
+    "subject": "Members get early access to the winter drop",
+    "sender": "Alder & Ash <access@alderash.example.com>",
+    "body_preview": "Your member window opens tonight at 8 pm. Preview wool coats, merino sweaters, and boots before everyone else. Not a member yet? Join free at checkout.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h012",
+    "subject": "Your coverage checkup: bundle home and auto and save up to 25%",
+    "sender": "Bright Harbor Insurance <offers@brightharbor.example.com>",
+    "body_preview": "We reviewed your account and found a way to lower your premium. Bundle home and auto insurance today and save up to 25% for the first year.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h013",
+    "subject": "Your invitation: 20% off personalized journals",
+    "sender": "Quill & Compass <invites@quillcompass.example.com>",
+    "body_preview": "You have been invited to try our made-to-order journals. Personalize the cover and save 20% during launch week with code INVITE20.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h014",
+    "subject": "Playtime sale — puzzles, plush, and more up to 40% off",
+    "sender": "Meadowlark Toys <fun@meadowlarktoys.example.com>",
+    "body_preview": "Board games, wooden puzzles, and cuddly friends are up to 40% off this week. Orders over $50 ship free.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h015",
+    "subject": "The dress you liked is now 35% off",
+    "sender": "Velvet Finch <style@velvetfinch.example.com>",
+    "body_preview": "We noticed you were eyeing the Fern wrap dress. Good news: it is now 35% off in all sizes for a limited time.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h016",
+    "subject": "Wetsuit blowout: every size, every color",
+    "sender": "Driftwood Surf <shop@driftwoodsurf.example.com>",
+    "body_preview": "Our summer wetsuit stock must go. Take 40% off all 3/2 and 4/3 suits, plus free shipping to your door.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h017",
+    "subject": "Dining sets starting at $299 — limited stock",
+    "sender": "Oakline Furniture <sales@oakline.example.com>",
+    "body_preview": "Solid wood dining tables with four chairs start at $299. Only forty sets available at this price, so shop early.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h018",
+    "subject": "Your Cloudberry account update: free delivery on your next three orders",
+    "sender": "Cloudberry Market <account@cloudberry.example.com>",
+    "body_preview": "Hello from Cloudberry Market. A new benefit has been added to your account: free delivery on your next three grocery orders. No code needed.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h019",
+    "subject": "Treat your pup: 25% off chews and toys",
+    "sender": "Hearthstone Pets <treats@hearthstonepets.example.com>",
+    "body_preview": "Tail-wagging deals all week long. Save 25% on dental chews, rope toys, and cozy beds. Use code WOOF25 at checkout.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h020",
+    "subject": "Fill your home with fall scents — 2 for $30",
+    "sender": "Amberlight Candles <warmth@amberlight.example.com>",
+    "body_preview": "Pumpkin spice, cedar smoke, and spiced pear are back. Mix and match any two candles for $30 while they last.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h021",
+    "subject": "Spring tune-up special: 20% off any service",
+    "sender": "Ridgeway Cycles <workshop@ridgewaycycles.example.com>",
+    "body_preview": "Book a full tune-up this month and save 20%. Our mechanics will adjust gears, brakes, and wheels so your ride feels new again.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h022",
+    "subject": "New washi tape sets + free shipping over $25",
+    "sender": "Papermoon Stationery <news@papermoon.example.com>",
+    "body_preview": "Fresh botanical and night-sky tape sets are in the shop. Orders over $25 ship free this weekend only.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h023",
+    "subject": "Glow bundle deal: save 30% on serums",
+    "sender": "Juniper Skin <glow@juniperskin.example.com>",
+    "body_preview": "Build your own serum trio and save 30%. Vitamin C, hydrating, and barrier repair formulas are all included in the offer.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h024",
+    "subject": "Tents, packs, and stoves — up to 50% off",
+    "sender": "Trailhead Outdoors <gear@trailhead.example.com>",
+    "body_preview": "Gear up for next season at half the price. Two-person tents, ultralight packs, and camp stoves are up to 50% off.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h025",
+    "subject": "Two tickets for $15 every Tuesday",
+    "sender": "Tumbleweed Cinema <tuesdays@tumbleweedcinema.example.com>",
+    "body_preview": "Bring a friend on Tuesdays and pay just $15 for two seats on any showing before 6 pm. Popcorn refills are half price too.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h026",
+    "subject": "Action needed: your baby blanket clearance picks expire tonight",
+    "sender": "Wren & Willow <clearance@wrenwillow.example.com>",
+    "body_preview": "Your saved clearance picks are still waiting, but the extra 15% off expires tonight at midnight. Complete your order to lock in the price.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h027",
+    "subject": "New patient special: whitening for $99",
+    "sender": "Pinecrest Dental <smile@pinecrestdental.example.com>",
+    "body_preview": "New to the area? Book a cleaning and add professional whitening for $99. Mention this email when scheduling.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h028",
+    "subject": "Digital coupon: $10 off your next $50 order",
+    "sender": "Grainline Grocers <coupons@grainline.example.com>",
+    "body_preview": "Clip your digital coupon before checkout and take $10 off any order of $50 or more. Valid through Sunday at all locations.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h029",
+    "subject": "Your savings account bonus is waiting — open in minutes",
+    "sender": "Stonebridge Bank <offers@stonebridge.example.com>",
+    "body_preview": "Open a new savings account with $25 and earn a $200 bonus when you set up direct deposit. No monthly fees for the first year.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h030",
+    "subject": "Holiday card templates are here — 30% off prints",
+    "sender": "Tintype Photo <studio@tintype.example.com>",
+    "body_preview": "Browse fresh card designs for the season and save 30% on all print orders placed before October 30.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h031",
+    "subject": "The Slow Sunday #41: on rest and rusty gates",
+    "sender": "The Slow Sunday <mira@slowsunday.example.com>",
+    "body_preview": "Hello friend, I almost skipped this letter. Between the leaky garden gate and a pile of laundry, rest felt impossible. This week I wrote about doing less and noticing more. You are receiving my weekly newsletter because you subscribed. Unsubscribe anytime.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h032",
+    "subject": "Five things worth reading this week",
+    "sender": "Fieldnotes Digest <editor@fieldnotes.example.com>",
+    "body_preview": "This week: a map of abandoned railways, the economics of repair cafes, and a short essay on walking slowly. Plus two podcasts for your commute.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h033",
+    "subject": "The Pantry Edit: 12 cozy soups for October",
+    "sender": "The Pantry Edit <newsletter@pantryedit.example.com>",
+    "body_preview": "Lentil and lemon, roasted squash, smoky tomato, and more. Our editors picked twelve recipes to get you through chilly evenings. View this email in your browser.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h034",
+    "subject": "Trail Notes #22: Choosing your first ultralight pack",
+    "sender": "Trail Notes <dispatch@trailnotes.example.com>",
+    "body_preview": "We tested six packs under two pounds and compared how they carry. Also inside: a reader question about wet boots and three weekend routes.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h035",
+    "subject": "Cloudberry Weekly: What's actually in season right now",
+    "sender": "Cloudberry Weekly <weekly@cloudberryweekly.example.com>",
+    "body_preview": "Apples, leeks, and late tomatoes are at their best. Find our produce calendar, a simple galette recipe, and a note from the farm team.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h036",
+    "subject": "The Signal — Issue 118: Small tools, big habits",
+    "sender": "The Signal <hello@thesignal.example.com>",
+    "body_preview": "Inside this issue: a paper planner that sticks, an offline note app worth trying, and why five-minute resets beat weekend decluttering.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h037",
+    "subject": "Mira's Monday Letter: I almost quit the studio",
+    "sender": "Mira at Paper & Pine <mira@paperandpine.example.com>",
+    "body_preview": "Hey, it is Mira. I thought about closing the studio last month. This letter is about why I didn't, and what changes are coming. This is my weekly newsletter to readers; you can unsubscribe below at any time.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h038",
+    "subject": "Kitchen Table: A conversation with a ceramicist",
+    "sender": "Kitchen Table Magazine <issues@kitchentable.example.com>",
+    "body_preview": "This month we visit a potter whose studio smells like wet clay and woodsmoke. She talks about mugs, mistakes, and making a living slowly.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h039",
+    "subject": "Field Guide #19: Three trails to try before the snow",
+    "sender": "Field Guide <editors@fieldguide.example.com>",
+    "body_preview": "Short on daylight? These three loops can be finished before lunch. Trail notes, parking tips, and where to find warm soup afterward.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h040",
+    "subject": "The Quiet Desk: How to plan a calmer month",
+    "sender": "The Quiet Desk <notes@quietdesk.example.com>",
+    "body_preview": "I used to plan every hour of my week. Now I plan three priorities and leave room for tea. Here is my simple monthly review ritual. If you are reading this in your inbox, you are one of many subscribers to my newsletter.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h041",
+    "subject": "Culture Club digest: October picks from our editors",
+    "sender": "Culture Club <digest@cultureclub.example.com>",
+    "body_preview": "A slow film, a debut novel, and an album that sounds like rain on a tin roof. Our editors share what they loved this month.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h042",
+    "subject": "Money, Simply: What rising rates mean for savers",
+    "sender": "Money, Simply <learn@moneysimply.example.com>",
+    "body_preview": "We explain term deposits, high-yield savings, and why your emergency fund should stay boring. No jargon, just clear examples.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h043",
+    "subject": "The Creator Brief: What changed on short-form video this week",
+    "sender": "The Creator Brief <team@creatorbrief.example.com>",
+    "body_preview": "New editing tools, a shift in audio discovery, and three creators experimenting with long-form again. Your weekly industry rundown.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h044",
+    "subject": "Hearth & Home weekly: five small rooms that feel big",
+    "sender": "Hearth & Home <weekly@hearthhome.example.com>",
+    "body_preview": "Clever mirrors, low shelves, and one bold paint choice. See how five readers made compact rooms feel open and calm.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h045",
+    "subject": "Weekend Reads: essays we couldn't stop thinking about",
+    "sender": "Weekend Reads <editors@weekendreads.example.com>",
+    "body_preview": "This Saturday: a memoir about a family bakery, an essay on waiting rooms, and a photo story from a coastal bus route.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h046",
+    "subject": "The Garden Log: planting garlic before the first frost",
+    "sender": "The Garden Log <digest@gardenlog.example.com>",
+    "body_preview": "Everything you need for a spring harvest: soil prep, spacing, mulch, and a pest checklist. Plus reader photos of late-blooming dahlias.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h047",
+    "subject": "Tech Thursday: A kinder to-do app and a smarter kettle",
+    "sender": "Tech Thursday <editors@techthursday.example.com>",
+    "body_preview": "Our weekly roundup of small gadgets and software we actually kept using, including a to-do app that hides tasks until morning.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h048",
+    "subject": "Letters from the Road: Lisbon, trains, and a missed ferry",
+    "sender": "Nora's Travel Notes <nora@fromtheroad.example.com>",
+    "body_preview": "I missed the ferry by four minutes and ended up having the best afternoon of the trip. This is my weekly travel newsletter, written from a tiny kitchen table. Unsubscribe whenever you like.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h049",
+    "subject": "The Parent Pause: screen time without the guilt spiral",
+    "sender": "The Parent Pause <letter@parentpause.example.com>",
+    "body_preview": "I am writing this while my son watches his third episode of the morning, so take my advice lightly. Still, three boundaries helped our house get calmer. This is a weekly newsletter for tired parents. Unsubscribe below.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h050",
+    "subject": "Studio Notes: new prints, a small confession, and a playlist",
+    "sender": "June's Studio Letter <june@junestamps.example.com>",
+    "body_preview": "Dear reader, I finally finished the coastal print series I have been avoiding all summer. My weekly studio newsletter includes a playlist, a mistake I made with ink, and a discount for subscribers below.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h051",
+    "subject": "Freshly Brewed: The history of the flat white",
+    "sender": "Freshly Brewed <weekly@freshlybrewed.example.com>",
+    "body_preview": "How a small Wellington cafe sparked a global coffee order. Plus milk texture tips and three roasters to follow this month.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h052",
+    "subject": "The Weekly Pour: three bottles under twenty dollars",
+    "sender": "The Weekly Pour <cellar@weeklypour.example.com>",
+    "body_preview": "Bright whites, a peppery red, and a sparkling wine for ordinary Tuesdays. Our pick of accessible bottles for the week.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h053",
+    "subject": "You have won a $500 gift card — claim now",
+    "sender": "Prize Central <rewards@claim-prizes.example.net>",
+    "body_preview": "Congratulations! Your email address was randomly selected for a $500 shopping spree. Click the link within 24 hours and pay only $2 handling.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h054",
+    "subject": "Cheap watches, luxury look, 90% off today",
+    "sender": "Watch Bazaar <sales@luxury-replica.example.net>",
+    "body_preview": "Swiss-style designs at a fraction of the price. Limited stock, anonymous shipping, no questions asked. Order from our catalog now.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h055",
+    "subject": "Get 10,000 followers overnight — guaranteed",
+    "sender": "SocialBoost Pro <growth@boostplans.example.net>",
+    "body_preview": "Real-looking followers delivered in 24 hours. No password needed, no risk. Reply with your handle to start your free trial.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h056",
+    "subject": "UNSECURED LOAN APPROVED — reply YES",
+    "sender": "QuickCash Funding <loans@fastcash-offer.example.net>",
+    "body_preview": "You have been pre-approved for up to $25,000 with no credit check. Reply YES with your name and phone number to receive the money today.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h057",
+    "subject": "Mystery shopper job: earn $400 a day from home",
+    "sender": "Retail Eyes Agency <jobs@shopper-ops.example.net>",
+    "body_preview": "No experience needed. Complete simple store reviews and receive your first payment this week. A one-time training fee of $29 applies.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h058",
+    "subject": "Your website has 3 critical errors — buy our fix",
+    "sender": "SiteGuard Team <alerts@siteguard-scan.example.net>",
+    "body_preview": "Our automated scan found three urgent vulnerabilities on your site. Pay $89 now to unlock the full report and protect your business immediately.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h059",
+    "subject": "Lose 12 pounds in 6 days with this strange tea",
+    "sender": "SlimLeaf <wellness@slimleaf-offers.example.net>",
+    "body_preview": "Doctors hate this one simple plant. Mix one spoon in warm water every morning and watch the pounds vanish. Order two boxes, get one free.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h060",
+    "subject": "Exclusive investment offer with 40% monthly returns",
+    "sender": "Apex Yield Partners <invest@apexyield.example.net>",
+    "body_preview": "Our private crypto arbitrage fund returned 40% every month for a year. Minimum deposit $250. Spots close tonight, act fast.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h061",
+    "subject": "Buy genuine pharmacy meds without prescription",
+    "sender": "Discount Meds Direct <orders@meds-direct.example.net>",
+    "body_preview": "Wide selection of pain relief, sleep aids, and more shipped in plain packaging. No consultation required. Bitcoin accepted.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h062",
+    "subject": "Congratulations! Your email address was selected",
+    "sender": "Global Lottery Desk <winner@global-draw.example.net>",
+    "body_preview": "You are the lucky winner of our international email draw. To release your $950,000 prize, send your bank details and a processing fee of $150.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h063",
+    "subject": "You have 4 new friend suggestions on ChitChat",
+    "sender": "ChitChat <notifications@chitchat.example.com>",
+    "body_preview": "Meet people you may know: four accounts from your area and one from your old school network are waiting for you on ChitChat.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h064",
+    "subject": "Chirp digest: 12 people you follow posted this week",
+    "sender": "Chirp <digest@chirp.example.com>",
+    "body_preview": "Top posts from the week include three sunrise photos, a thread about sourdough, and a video of a cat stealing a sock. See what you missed.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h065",
+    "subject": "Linkup: Aria and 3 others viewed your profile",
+    "sender": "Linkup <updates@linkup.example.com>",
+    "body_preview": "Your profile appeared in 18 searches this week. See who looked you up and add them back to grow your network.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h066",
+    "subject": "Threadly weekly: top posts from communities you joined",
+    "sender": "Threadly <weekly@threadly.example.com>",
+    "body_preview": "This week in your communities: a beginner gardening guide, a debate about streaming services, and 24 photos of home offices.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h067",
+    "subject": "Your Storygram week in review is ready",
+    "sender": "Storygram <stories@storygram.example.com>",
+    "body_preview": "You shared five stories and received 42 reactions. Here is a recap of your week and three accounts we think you should follow.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h068",
+    "subject": "CircleNet: 6 new comments on posts you might like",
+    "sender": "CircleNet <activity@circlenet.example.com>",
+    "body_preview": "People in your groups replied to threads about weekend hiking, book recommendations, and a new board game meetup.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h069",
+    "subject": "Pawsbook: 9 photos from groups near you",
+    "sender": "Pawsbook <notifications@pawsbook.example.com>",
+    "body_preview": "Local pet groups shared nine new photos this week, including a very muddy golden retriever and a pair of sleepy kittens.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h070",
+    "subject": "Vibe: Watch 3 trending clips your friends shared",
+    "sender": "Vibe <feed@vibe.example.com>",
+    "body_preview": "A kitchen dance, a one-minute pasta recipe, and a dog who refuses to walk past the bakery. See what your friends are watching.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h071",
+    "subject": "Blockparty: 5 new posts in the Riverside neighborhood",
+    "sender": "Blockparty <neighborhood@blockparty.example.com>",
+    "body_preview": "Neighbors posted about a lost bicycle, a weekend plant swap, and someone giving away moving boxes. Open the app to join the conversation.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h072",
+    "subject": "Snapshots: Your memories from this month, plus 5 new friend requests",
+    "sender": "Snapshots <memories@snapshots.example.com>",
+    "body_preview": "One year ago you were at the lake. Relive your monthly highlights and check out five people who want to connect with you.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h073",
+    "subject": "Your Northwind Outfitters order #NW-48213 is confirmed",
+    "sender": "Northwind Outfitters <orders@northwind.example.com>",
+    "body_preview": "Thank you for your order. Items: 1x Field Jacket (olive, M) $128.00, 2x Merino Socks $28.00. Shipping $0.00. Total charged: $156.00. Enjoy 15% off your next purchase with code THANKS15.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h074",
+    "subject": "Receipt for your Bluepeak Audio purchase",
+    "sender": "Bluepeak Audio <billing@bluepeak.example.com>",
+    "body_preview": "Order BP-77204 placed on October 12. Bluepeak Air 2 earbuds $129.00, sales tax $9.68. Paid with card ending 3381. A PDF receipt is attached.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h075",
+    "subject": "We've received your payment of $18.40",
+    "sender": "Solstice Coffee <billing@solsticecoffee.example.com>",
+    "body_preview": "Payment confirmed for order SC-55903: two bags of Morning Tide blend and one ceramic dripper. Paid in store on October 14. Thank you for stopping by.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h076",
+    "subject": "Order confirmation: cast iron skillet, 10 inch",
+    "sender": "Kestrel Kitchen <orders@kestrelkitchen.example.com>",
+    "body_preview": "Your 10-inch skillet ($44.00) and lid ($16.00) are reserved for packing. Total paid $60.00. Psst — our fall sale starts Friday, save 20% on all bakeware.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h077",
+    "subject": "Your ebook order is ready",
+    "sender": "Tidewater Books <ebooks@tidewaterbooks.example.com>",
+    "body_preview": "Purchase confirmed: The Lighthouse Keeper's Map, ebook edition, $9.99. Download links are active on your account page for 30 days.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h078",
+    "subject": "Thanks for your pickup order",
+    "sender": "Marigold Bakery <orders@marigoldbakery.example.com>",
+    "body_preview": "Pickup order MB-2219 was collected today at 8:42 am. Six seed rolls, one quiche, and a small orange juice. Total $23.50.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h079",
+    "subject": "Receipt for Copperleaf Home order CL-9931",
+    "sender": "Copperleaf Home <billing@copperleaf.example.com>",
+    "body_preview": "Your order is paid in full. Bedside lamp $54.00, cotton throw $32.00, tax $6.02, total $92.02. Leave a review for $10 off your next order.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h080",
+    "subject": "Your game key and receipt for Starlight Rally",
+    "sender": "PixelForge Games <billing@pixelforge.example.com>",
+    "body_preview": "Thank you for buying Starlight Rally. Order PF-11924, $24.99 charged to your card. Your download key is visible in your library.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h081",
+    "subject": "Booking deposit receipt — Fernway Travel",
+    "sender": "Fernway Travel <accounts@fernway.example.com>",
+    "body_preview": "Deposit of $150.00 received for reservation FW-40882, Lighthouse Cabin, two nights starting November 6. Remaining balance due on arrival.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h082",
+    "subject": "Your linen cushion cover order has been charged",
+    "sender": "Lumen & Loom <billing@lumenloom.example.com>",
+    "body_preview": "Order LL-3384: two linen cushion covers in clay, $68.00 total. Your card was charged successfully. Meanwhile, new arrivals are here — members save 10% this week.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h083",
+    "subject": "Digital receipt for your in-store purchase",
+    "sender": "Grainline Grocers <receipts@grainline.example.com>",
+    "body_preview": "Store 14 register 3, October 13 at 6:12 pm. Items: milk, oats, apples, coffee, pasta. Total $41.87 paid by debit card. Store credit balance: $0.00.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h084",
+    "subject": "Payment confirmed for sticker club order",
+    "sender": "Papermoon Stationery <hello@papermoon.example.com>",
+    "body_preview": "Your monthly sticker club payment of $12.50 went through. This month's envelope ships Monday with botanical and sea-life sheets.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h085",
+    "subject": "Your Amberlight Candles order AL-7710 was paid",
+    "sender": "Amberlight Candles <orders@amberlight.example.com>",
+    "body_preview": "Paid: $44.00 for two 8oz candles (Cedar Smoke and Spiced Pear) plus $6.00 shipping. Estimated dispatch October 18.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h086",
+    "subject": "Receipt — replacement trekking poles",
+    "sender": "Trailhead Outdoors <service@trailhead.example.com>",
+    "body_preview": "Warranty replacement processed for your carbon trekking poles. No charge. Ships to the address on file within two business days.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h087",
+    "subject": "Your Ridgeway Cycles parcel is out for delivery",
+    "sender": "Ridgeway Cycles <dispatch@ridgewaycycles.example.com>",
+    "body_preview": "Tracking RW-55810 is on the delivery van and should arrive today between 2 pm and 5 pm. No signature required.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h088",
+    "subject": "Shipment update for order NW-48213",
+    "sender": "Northwind Outfitters <shipping@northwind.example.com>",
+    "body_preview": "Your field jacket and socks left our warehouse this morning. Tracking number 1Z-NW-884210. Estimated arrival: Thursday.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h089",
+    "subject": "ParcelPost: your package was delivered",
+    "sender": "ParcelPost <tracking@parcelpost.example.com>",
+    "body_preview": "Package PP-77120 was left at the front door on October 14 at 11:03 am. If you cannot find it, check behind the planter or contact us within 48 hours.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h090",
+    "subject": "Oakline Furniture delivery window confirmed",
+    "sender": "Oakline Furniture <delivery@oakline.example.com>",
+    "body_preview": "Your dining table will arrive Saturday between 9 am and 12 pm. Please clear a path to the room and have someone home to sign.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h091",
+    "subject": "Your Hearthstone Pets order has shipped",
+    "sender": "Hearthstone Pets <shipping@hearthstonepets.example.com>",
+    "body_preview": "Order HP-9034 with the chew toy bundle is on its way. Tracking HS-448190. Add a treat box to your next shipment and save 10%.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h092",
+    "subject": "Delivery exception: no one home for Tintype Photo order",
+    "sender": "ParcelPost <notices@parcelpost.example.com>",
+    "body_preview": "We attempted delivery of package PP-88412 today at 1:20 pm but no one answered. Reschedule or collect it from the Lakeshore depot by Friday.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h093",
+    "subject": "Your Cloudberry Market order is on the way",
+    "sender": "Cloudberry Market <delivery@cloudberry.example.com>",
+    "body_preview": "Your order with fresh produce and pantry staples is packed and leaving the depot. Start a FreshPass trial for free delivery on future orders.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h094",
+    "subject": "Customs clearance required for your Wren & Willow parcel",
+    "sender": "ParcelPost <international@parcelpost.example.com>",
+    "body_preview": "Shipment WW-2208 needs a customs declaration before release. Reply with the item description and value, or upload the form in your tracking portal.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h095",
+    "subject": "Your Driftwood Surf package is delayed by one day",
+    "sender": "Driftwood Surf <logistics@driftwoodsurf.example.com>",
+    "body_preview": "The courier missed tonight's sorting cutoff, so your wetsuit will arrive Wednesday instead of Tuesday. While you wait, shop our end-of-season sale.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h096",
+    "subject": "Velvet Finch return pickup scheduled",
+    "sender": "Velvet Finch <returns@velvetfinch.example.com>",
+    "body_preview": "Your return for order VF-1189 is booked for pickup tomorrow between 10 am and 1 pm. Pack the dress in its original bag and hand it to the courier.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h097",
+    "subject": "Invoice INV-2041 from Bright Harbor Insurance",
+    "sender": "Bright Harbor Insurance <billing@brightharbor.example.com>",
+    "body_preview": "Your semi-annual homeowners policy premium of $412.00 is due November 1. Coverage period: November 1 to April 30. Late payment may create a coverage gap.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h098",
+    "subject": "Your monthly invoice from Cobalt Cloud Storage",
+    "sender": "Cobalt Cloud Storage <billing@cobalt.example.com>",
+    "body_preview": "Invoice CC-90813 for October: 2 TB plan, $12.00. Payment will be charged to your card on October 20. Upgrade to Pro and get two months free.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h099",
+    "subject": "Harborview Clinic invoice for lab work",
+    "sender": "Harborview Clinic <billing@harborview.example.com>",
+    "body_preview": "Statement for blood panel and follow-up draw on October 3. Insurance covered $180.00; patient responsibility is $42.60, due within 30 days.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h100",
+    "subject": "Invoice from Quill & Compass for bulk journal order",
+    "sender": "Quill & Compass <accounts@quillcompass.example.com>",
+    "body_preview": "Invoice QC-4482 for 25 notebooks with foil stamping: $318.75 including tax. Net 15 terms. Reference the invoice number with your bank transfer.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h101",
+    "subject": "Pinecrest Dental statement of account",
+    "sender": "Pinecrest Dental <frontdesk@pinecrestdental.example.com>",
+    "body_preview": "Thank you for your visit on October 9. Cleaning $110.00, cavity filling $165.00, insurance adjustment $75.00, balance due $90.00.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h102",
+    "subject": "Invoice #8842 — Alder & Ash wholesale order",
+    "sender": "Alder & Ash <billing@alderash.example.com>",
+    "body_preview": "Wholesale invoice for 12 wool scarves and 8 beanies. Subtotal $540.00, shipping $24.00, total $564.00 due October 30.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h103",
+    "subject": "Repair invoice for your Bluepeak speaker",
+    "sender": "Bluepeak Audio <service@bluepeak.example.com>",
+    "body_preview": "Service ticket BP-3307: replaced charging port, $38.00 plus return shipping $8.00. Total $46.00. Trade in your old model for 15% off a new one.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h104",
+    "subject": "VAT invoice for Tumbleweed Cinema corporate booking",
+    "sender": "Tumbleweed Cinema <events@tumbleweedcinema.example.com>",
+    "body_preview": "Invoice TC-2291 for private screening room rental on November 12, 2 pm to 5 pm. Venue $350.00, VAT $35.00, total $385.00.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h105",
+    "subject": "Your October statement from Stonebridge Bank",
+    "sender": "Stonebridge Bank <statements@stonebridge.example.com>",
+    "body_preview": "Your checking statement for October is attached. Opening balance $2,140.22, deposits $3,800.00, withdrawals $3,112.45, closing balance $2,827.77. Member offer: earn bonus interest on a new CD this month.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h106",
+    "subject": "Direct deposit posted to your checking account",
+    "sender": "Stonebridge Bank <alerts@stonebridge.example.com>",
+    "body_preview": "A direct deposit of $2,150.00 from Larkfield Analytics was posted to account ending 4412 on October 15. Available balance: $3,402.18.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h107",
+    "subject": "Card transaction alert: $64.20 at Grainline Grocers",
+    "sender": "Stonebridge Bank <cardalerts@stonebridge.example.com>",
+    "body_preview": "Your debit card ending 3381 was used at Grainline Grocers for $64.20 on October 15 at 5:48 pm. If this was not you, call the number on your card.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h108",
+    "subject": "Your loan payment was received",
+    "sender": "Stonebridge Bank <loans@stonebridge.example.com>",
+    "body_preview": "We received your auto loan payment of $312.44 on October 14. Next payment is due November 14. Remaining principal: $6,821.09.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h109",
+    "subject": "Low balance warning on account ending 4412",
+    "sender": "Stonebridge Bank <alerts@stonebridge.example.com>",
+    "body_preview": "Your checking balance fell below $100.00 and is currently $62.14. A transfer from savings or a deposit can help avoid an overdraft fee.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h110",
+    "subject": "Stonebridge Bank eStatement available",
+    "sender": "Stonebridge Bank <statements@stonebridge.example.com>",
+    "body_preview": "Your savings eStatement for October is now available in online banking. Refresh your budget with our 1.8% APY savings options.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h111",
+    "subject": "Wire transfer confirmation — $1,250.00",
+    "sender": "Stonebridge Bank <wires@stonebridge.example.com>",
+    "body_preview": "Your outgoing wire of $1,250.00 to Copperleaf Home was sent on October 16. Reference: Invoice CL-9931. Delivery usually completes same business day.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h112",
+    "subject": "Dispute case update for card charge",
+    "sender": "Stonebridge Bank <disputes@stonebridge.example.com>",
+    "body_preview": "Case DS-50218 for the $79.00 charge from Driftwood Surf has been opened. We will contact the merchant and update you within 10 business days.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h113",
+    "subject": "Your verification code is 482913",
+    "sender": "Cobalt Cloud Storage <security@cobalt.example.com>",
+    "body_preview": "Enter 482913 to finish signing in to your Cobalt account. The code expires in 10 minutes. If you did not request it, ignore this message.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h114",
+    "subject": "Cobalt Cloud Storage: 6-digit sign-in code",
+    "sender": "Cobalt Cloud Storage <security@cobalt.example.com>",
+    "body_preview": "Your sign-in code is 719044. It expires in 10 minutes. After you log in, explore our new backup add-ons — first month 50% off.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h115",
+    "subject": "NimbusPay confirmation code: 904221",
+    "sender": "NimbusPay <verify@nimbuspay.example.com>",
+    "body_preview": "Use code 904221 to confirm the transfer of $48.00 to Fernway Travel. Do not share this code with anyone, including support staff.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h116",
+    "subject": "Verify your email address for Papermoon Stationery",
+    "sender": "Papermoon Stationery <hello@papermoon.example.com>",
+    "body_preview": "Click the verification link or enter code 338120 to confirm your email address. The link expires in 24 hours.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h117",
+    "subject": "Your Stonebridge Bank one-time passcode",
+    "sender": "Stonebridge Bank <security@stonebridge.example.com>",
+    "body_preview": "Passcode 605318 is valid for five minutes. We will never ask you to share this code by phone or email.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h118",
+    "subject": "Login verification code for your Fernway Travel account",
+    "sender": "Fernway Travel <security@fernway.example.com>",
+    "body_preview": "Your login code is 818274. It expires in 15 minutes. Reminder: member fares on fall getaways are live this week.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h119",
+    "subject": "Two-factor code to update your Bluepeak Audio password",
+    "sender": "Bluepeak Audio <accounts@bluepeak.example.com>",
+    "body_preview": "Enter 540176 to confirm your password change. This code expires in 10 minutes. If you did not request a change, reset your password immediately.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h120",
+    "subject": "Your Tintype Photo print-share verification code",
+    "sender": "Tintype Photo <verify@tintype.example.com>",
+    "body_preview": "Code 229873 confirms that you want to share album Autumn Walk with two viewers. The code is valid for one hour.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h121",
+    "subject": "Reset your NimbusPay password",
+    "sender": "NimbusPay <security@nimbuspay.example.com>",
+    "body_preview": "We received a request to reset your password. Use the link within 30 minutes to choose a new one. If this was not you, no action is needed.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h122",
+    "subject": "Password reset requested for Wren & Willow account",
+    "sender": "Wren & Willow <accounts@wrenwillow.example.com>",
+    "body_preview": "Someone asked to reset the password for your Wren & Willow account. The reset link expires in one hour. Ignore this email if it was not you.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h123",
+    "subject": "Cobalt Cloud Storage password reset link",
+    "sender": "Cobalt Cloud Storage <security@cobalt.example.com>",
+    "body_preview": "Use this link to set a new password for your Cobalt account. It expires in 45 minutes. After resetting, check out our Team plan sale — 20% off annual billing.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h124",
+    "subject": "Set a new password for Hearthstone Pets",
+    "sender": "Hearthstone Pets <accounts@hearthstonepets.example.com>",
+    "body_preview": "You asked to change your password. Choose a new one using the secure link below within 24 hours. For help, contact our support team.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h125",
+    "subject": "Forgot your Stonebridge Bank online banking password?",
+    "sender": "Stonebridge Bank <security@stonebridge.example.com>",
+    "body_preview": "A password reset was requested for your online banking profile. The link is valid for 20 minutes. Never share it with anyone.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h126",
+    "subject": "Papermoon Stationery: choose a new password",
+    "sender": "Papermoon Stationery <hello@papermoon.example.com>",
+    "body_preview": "Here is the link to create a new password for your account. It will expire at 7:30 pm today. You can continue using your old password until then.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h127",
+    "subject": "New sign-in to your Bluepeak Audio account",
+    "sender": "Bluepeak Audio <security@bluepeak.example.com>",
+    "body_preview": "We noticed a new sign-in from a Chrome browser in Lakeshore on October 16 at 8:12 am. If this was you, no action is needed. Otherwise secure your account now.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h128",
+    "subject": "Security alert: password changed on your NimbusPay account",
+    "sender": "NimbusPay <security@nimbuspay.example.com>",
+    "body_preview": "Your NimbusPay password was changed successfully on October 15 at 9:44 pm. If you did not make this change, contact us immediately.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h129",
+    "subject": "Unusual login blocked — Stonebridge Bank",
+    "sender": "Stonebridge Bank <security@stonebridge.example.com>",
+    "body_preview": "We blocked a sign-in attempt from an unrecognized device in another region. Your accounts are secure. Review recent activity or call us if concerned.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h130",
+    "subject": "Your recovery email was updated",
+    "sender": "Cobalt Cloud Storage <security@cobalt.example.com>",
+    "body_preview": "The recovery email on your Cobalt account was changed to m***@example.com. If you did not make this change, reset your password right away.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h131",
+    "subject": "Alert: a new app was linked to your ChitChat account",
+    "sender": "ChitChat <security@chitchat.example.com>",
+    "body_preview": "The app Loomly Notes was granted access to your basic profile on October 14. You can review or revoke connected apps in Settings.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h132",
+    "subject": "Failed sign-in attempts on your Harborview Clinic patient portal",
+    "sender": "Harborview Clinic <portal@harborview.example.com>",
+    "body_preview": "There were three failed login attempts on your patient portal account today. We locked the account for 30 minutes. Reset your password if you do not recognize this activity.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h133",
+    "subject": "Action required: verify recent orders on Cloudberry Market",
+    "sender": "Cloudberry Market <account@cloudberry.example.com>",
+    "body_preview": "We noticed two orders placed within four minutes from different devices. Please review the order history and confirm whether both were yours.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h134",
+    "subject": "Your 2FA recovery codes were regenerated",
+    "sender": "Cobalt Cloud Storage <security@cobalt.example.com>",
+    "body_preview": "New two-factor recovery codes are ready in your security settings. Store them somewhere safe. Want stronger protection? Cobalt Vault is 50% off your first year.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h135",
+    "subject": "Your Cobalt Cloud Storage plan renews on November 3",
+    "sender": "Cobalt Cloud Storage <billing@cobalt.example.com>",
+    "body_preview": "Your 2 TB annual plan will renew on November 3 for $120.00. No action is needed if you want to keep the same plan.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h136",
+    "subject": "Upcoming price change for your Bluepeak Audio subscription",
+    "sender": "Bluepeak Audio <billing@bluepeak.example.com>",
+    "body_preview": "Starting December 1, your monthly hi-fi streaming add-on will increase from $4.99 to $5.99. You can cancel or change plans before then in account settings.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h137",
+    "subject": "Your Solstice Coffee subscription renews soon",
+    "sender": "Solstice Coffee <subscriptions@solsticecoffee.example.com>",
+    "body_preview": "Your next shipment of Morning Tide blend is scheduled for October 21 and will be charged $16.00. Add a second bag to your renewal and save 10%.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h138",
+    "subject": "Your ChitChat Premium trial ends in 3 days",
+    "sender": "ChitChat <billing@chitchat.example.com>",
+    "body_preview": "Your free trial ends October 19 and your card will be charged $7.99 per month unless you cancel. Refer a friend this week and earn a free month.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h139",
+    "subject": "Important: Juniper Skin subscription price update",
+    "sender": "Juniper Skin <membership@juniperskin.example.com>",
+    "body_preview": "Thank you for being a member. From November 15, the quarterly serum box will cost $66 instead of $60 due to higher ingredient costs. Cancel anytime before renewal.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h140",
+    "subject": "Your NimbusPay Business plan renews soon",
+    "sender": "NimbusPay <billing@nimbuspay.example.com>",
+    "body_preview": "The monthly invoice for your Business plan will be issued November 1. Current rate: $29.00. Upgrade to Scale now and lock in 15% off for six months.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h141",
+    "subject": "Papermoon Stationery box renewal confirmation",
+    "sender": "Papermoon Stationery <hello@papermoon.example.com>",
+    "body_preview": "Your monthly stationery box is confirmed for renewal on October 25. Payment of $12.50 will be taken from your saved card.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h142",
+    "subject": "Membership renewal notice — Ridgeway Cycles service plan",
+    "sender": "Ridgeway Cycles <membership@ridgewaycycles.example.com>",
+    "body_preview": "Your annual service plan expires on November 10. Renew for $79 to keep two tune-ups and 10% off parts for another year.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h143",
+    "subject": "We've updated our Terms of Service",
+    "sender": "NimbusPay <legal@nimbuspay.example.com>",
+    "body_preview": "Our Terms of Service change on November 1. The main updates clarify refund timelines and add new rules for business accounts. Review the full document before continuing to use NimbusPay.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h144",
+    "subject": "Privacy Policy update from Cobalt Cloud Storage",
+    "sender": "Cobalt Cloud Storage <legal@cobalt.example.com>",
+    "body_preview": "We are updating our Privacy Policy to explain how diagnostics data is handled. The new version takes effect November 12. No action is required.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h145",
+    "subject": "Notice of policy change: Stonebridge Bank overdraft fees",
+    "sender": "Stonebridge Bank <notices@stonebridge.example.com>",
+    "body_preview": "Effective December 1, our overdraft fee will be $25 instead of $30, and a $5 grace threshold will apply. Your account terms are otherwise unchanged.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h146",
+    "subject": "New community guidelines for ChitChat",
+    "sender": "ChitChat <policy@chitchat.example.com>",
+    "body_preview": "We have refreshed our community guidelines for safer conversations. Please read them before posting. Get 20% off ChitChat Plus to celebrate our refreshed look.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h147",
+    "subject": "Data processing addendum update — Cloudberry Market vendor portal",
+    "sender": "Cloudberry Market <vendors@cloudberry.example.com>",
+    "body_preview": "Our data processing addendum has been revised to reflect new retention periods for order records. Vendors must accept the updated terms by November 20 to keep receiving orders.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h148",
+    "subject": "Changes to your Bright Harbor Insurance policy documents",
+    "sender": "Bright Harbor Insurance <policies@brightharbor.example.com>",
+    "body_preview": "Your homeowners policy booklet has been updated with revised water damage exclusions, effective November 1. Bundle and save up to 25% when you review your coverage.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h149",
+    "subject": "Appointment confirmed: Harborview Clinic, Oct 21 at 9:30",
+    "sender": "Harborview Clinic <scheduling@harborview.example.com>",
+    "body_preview": "Your appointment with Dr. Nwosu is confirmed for October 21 at 9:30 am in Suite 204. Please arrive 15 minutes early and bring your insurance card.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h150",
+    "subject": "Reminder: your Pinecrest Dental cleaning is tomorrow",
+    "sender": "Pinecrest Dental <frontdesk@pinecrestdental.example.com>",
+    "body_preview": "This is a reminder for your cleaning on October 17 at 2:15 pm with Dr. Sato. Reply to reschedule or cancel. Please bring your medication list.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h151",
+    "subject": "Reschedule needed: Ridgeway Cycles bike fitting",
+    "sender": "Ridgeway Cycles <workshop@ridgewaycycles.example.com>",
+    "body_preview": "Our fitter is unwell, so your session on Thursday at 4 pm needs a new time. Reply with a preferred slot or choose one in the booking link.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h152",
+    "subject": "Your eye exam appointment at Clearview Optical",
+    "sender": "Clearview Optical <reminders@clearviewoptical.example.com>",
+    "body_preview": "Your annual eye exam is booked for October 24 at 11:00 am at our Market Street branch. Bring your current glasses and insurance details.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h153",
+    "subject": "Harborview Clinic annual wellness visit reminder",
+    "sender": "Harborview Clinic <scheduling@harborview.example.com>",
+    "body_preview": "It is time for your annual wellness visit. Book before December 15 to complete your preventive care. Ask about our flu shot clinic and save 10% on wellness products from our pharmacy partner.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h154",
+    "subject": "Appointment confirmation — Juniper Skin consultation",
+    "sender": "Juniper Skin <studio@juniperskin.example.com>",
+    "body_preview": "Your 30-minute consultation is confirmed for October 22 at 3 pm. The $15 booking fee was applied to your order. Free cancellation up to 24 hours before.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h155",
+    "subject": "Application received: Facilities Coordinator at Copperleaf Home",
+    "sender": "Copperleaf Home <recruiting@copperleaf.example.com>",
+    "body_preview": "Thank you for applying for the Facilities Coordinator role. Our hiring team will review applications next week and contact shortlisted candidates by October 28.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h156",
+    "subject": "Interview invitation — Junior Accountant at Bluepeak Audio",
+    "sender": "Bluepeak Audio <people@bluepeak.example.com>",
+    "body_preview": "We would like to invite you to a 30-minute video interview for the Junior Accountant position. Please choose a time from the scheduling link by Friday.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h157",
+    "subject": "Thank you for applying to Fernway Travel",
+    "sender": "Fernway Travel <jobs@fernway.example.com>",
+    "body_preview": "We received your application for Travel Operations Associate. Our team is reviewing it now, and we will reply either way within two weeks.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h158",
+    "subject": "Update on your application for Graphic Designer at Papermoon Stationery",
+    "sender": "Papermoon Stationery <careers@papermoon.example.com>",
+    "body_preview": "Thank you for taking the time to apply and complete the design exercise. We have decided to move forward with another candidate, but we would love to stay in touch.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h159",
+    "subject": "Offer details for Customer Support Lead at NimbusPay",
+    "sender": "NimbusPay <talent@nimbuspay.example.com>",
+    "body_preview": "We are delighted to offer you the Customer Support Lead role starting November 17. The attached letter outlines salary, benefits, and the deadline to accept.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h160",
+    "subject": "Application received — Lab Technician at Harborview Clinic",
+    "sender": "Harborview Clinic <recruiting@harborview.example.com>",
+    "body_preview": "Your application for Lab Technician has been received and forwarded to the hiring manager. Join our talent community newsletter for career tips and future openings.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h161",
+    "subject": "Larkfield School: parent-teacher conference sign-up",
+    "sender": "Larkfield School <office@larkfield.example.org>",
+    "body_preview": "Conference slots open on October 20 and run through October 24. Please choose one 15-minute slot per child in the parent portal.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h162",
+    "subject": "Maplewood University: spring registration opens Monday",
+    "sender": "Maplewood University <registrar@maplewood.example.org>",
+    "body_preview": "Course registration for the spring term opens Monday at 8 am. Check your holds and meet with your advisor before selecting classes.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h163",
+    "subject": "Larkfield School — early dismissal due to weather",
+    "sender": "Larkfield School <office@larkfield.example.org>",
+    "body_preview": "Due to the forecasted storm, all students will be dismissed at 1:15 pm today. Bus routes will run on the early schedule. Aftercare is cancelled.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h164",
+    "subject": "Maplewood University tuition statement and payment plan",
+    "sender": "Maplewood University <billing@maplewood.example.org>",
+    "body_preview": "Your spring tuition statement is ready. Total charges: $4,280.00. The first installment of your payment plan is due November 5.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h165",
+    "subject": "Field trip permission slip needed for Grade 5",
+    "sender": "Larkfield School <office@larkfield.example.org>",
+    "body_preview": "Grade 5 will visit the Lakeshore Natural History Museum on October 29. Please sign and return the permission form by October 23.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h166",
+    "subject": "Larkfield School winter fundraiser: bake sale and book fair",
+    "sender": "Larkfield School <pto@larkfield.example.org>",
+    "body_preview": "The winter fundraiser runs November 3 to 7 in the gym. Families can volunteer or donate baked goods. Order books by Friday and save 15% with code SCHOOL15.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h167",
+    "subject": "City of Lakeshore: property tax payment due",
+    "sender": "City of Lakeshore <treasury@lakeshore.example.org>",
+    "body_preview": "Your second installment of property tax is due November 15. Amount due: $1,240.00. Pay online, by mail, or at the municipal counter.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h168",
+    "subject": "Your driver's license renewal notice",
+    "sender": "State Licensing Office <notices@licensing.example.org>",
+    "body_preview": "Your driver's license expires on December 4. You may renew online if there are no medical restrictions. A new photo will be taken at your next visit.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h169",
+    "subject": "Voter registration confirmation",
+    "sender": "County Elections Office <registration@elections.example.org>",
+    "body_preview": "Your voter registration record has been updated with your new address. Your polling place will be listed on the sample ballot mailed before the next election.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h170",
+    "subject": "Notice of utility assistance eligibility",
+    "sender": "County Human Services <benefits@humanservices.example.org>",
+    "body_preview": "Based on your application, your household may qualify for heating bill assistance this winter. Submit proof of income by November 30 to continue the review.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h171",
+    "subject": "Permit application approved — Lakeshore Planning Office",
+    "sender": "City of Lakeshore <permits@lakeshore.example.org>",
+    "body_preview": "Permit BP-2026-1187 for a backyard deck was approved on October 14. Work must begin within 180 days. Keep the permit posted at the site.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h172",
+    "subject": "City of Lakeshore Parks & Rec: fall program guide",
+    "sender": "City of Lakeshore <parks@lakeshore.example.org>",
+    "body_preview": "Registration for fall swimming, pottery, and youth soccer opens Monday. Early-bird discount ends Friday, so reserve your spot soon.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h173",
+    "subject": "Are we still on for dinner Saturday?",
+    "sender": "Maya <maya@example.com>",
+    "body_preview": "Hey! Just checking that Saturday at 7 still works. I was thinking of trying that new noodle place on Harbor Street. Let me know if you would rather cook at mine.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h174",
+    "subject": "Photos from the lake house weekend",
+    "sender": "Jonah <jonah@example.com>",
+    "body_preview": "Finally sorted through the photos from the lake. There are a few good ones of the bonfire and the very cold swim. Link below, no rush.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h175",
+    "subject": "Re: your recipe for lemon cake",
+    "sender": "Aunt Rosa <rosa@example.com>",
+    "body_preview": "Thanks for sending the recipe! I tried it yesterday and it came out a little dense. Did you use plain flour or cake flour? Also, I left the zest out by mistake.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h176",
+    "subject": "Grandma's birthday plan — can you bring chairs?",
+    "sender": "Sam <sam@example.com>",
+    "body_preview": "We are meeting at the park at noon for Grandma's birthday. Could you bring the four folding chairs and maybe a cooler? I will handle the cake and drinks.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h177",
+    "subject": "Quick favor before I book the cabin",
+    "sender": "Priya <priya@example.com>",
+    "body_preview": "Before I pay for the cabin, can you confirm the dates work for you? It is the weekend of November 14, two nights, and the cancellation window is 48 hours.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h178",
+    "subject": "Happy birthday! Hope your day is great",
+    "sender": "Liam <liam@example.com>",
+    "body_preview": "Wishing you a wonderful birthday! Hope you get to eat something delicious and take a break from work. Let's catch up soon.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h179",
+    "subject": "Re: draft of my thesis chapter",
+    "sender": "Noor <noor@example.com>",
+    "body_preview": "I attached the revised chapter with tracked changes. Could you look at section 2.3 before Thursday? I am mostly unsure whether the argument flows from the fieldwork section.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h180",
+    "subject": "Want to hit the Northwind Outfitters sale this weekend?",
+    "sender": "Dev <dev@example.com>",
+    "body_preview": "Northwind Outfitters has 30% off all linen through Sunday and I need new shirts for the trip. Want to come with me on Saturday afternoon? We can grab coffee after.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h181",
+    "subject": "Did you see the Bluepeak Audio sale? I'm thinking of getting speakers",
+    "sender": "Tess <tess@example.com>",
+    "body_preview": "Bluepeak has $40 off the new earbuds and I finally want to replace mine. Have you tried them? I value your opinion before I spend the money.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h182",
+    "subject": "Can I borrow your tent for the camping trip?",
+    "sender": "Omar <omar@example.com>",
+    "body_preview": "Hi! Would you mind lending me your two-person tent for the weekend of the 24th? I will carry it back clean and dry. Totally understand if you need it yourself.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h183",
+    "subject": "Notes from Tuesday's study group",
+    "sender": "Hannah <hannah@example.com>",
+    "body_preview": "Here are the notes and the practice questions we went over on Tuesday. I marked the pages I was confused about in yellow. Let me know if anything looks wrong.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h184",
+    "subject": "Thanks for helping me move!",
+    "sender": "Carlos <carlos@example.com>",
+    "body_preview": "Seriously, thank you for spending your whole Saturday carrying boxes. Dinner is on me next week, no arguments. I still need to find where I packed the kettle.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h185",
+    "subject": "The Marigold Bakery discount code you asked about",
+    "sender": "Jules <jules@example.com>",
+    "body_preview": "The code is SAVE20 and it works on pickup orders until Friday. I used it for the seed rolls yesterday. Let me know if you want to split an order.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": true
+  },
+  {
+    "id": "h186",
+    "subject": "Checking in after the surgery",
+    "sender": "Elena <elena@example.com>",
+    "body_preview": "Just wanted to see how you are feeling this week. No need to write a long reply. I can drop off soup on Thursday if that would help.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h187",
+    "subject": "Your Fernway Travel itinerary: Lakeshore to Lisbon",
+    "sender": "Fernway Travel <bookings@fernway.example.com>",
+    "body_preview": "Booking FW-51220 confirmed. Outbound flight 902 on November 9 at 6:40 pm, return flight 917 on November 16 at 11:20 am. Check-in opens 24 hours before departure.",
+    "expected_decision": "TUT",
+    "category": "booking",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h188",
+    "subject": "Booking confirmed — Tumbleweed Cinema private screening",
+    "sender": "Tumbleweed Cinema <events@tumbleweedcinema.example.com>",
+    "body_preview": "Your private screening of The Long Coast is confirmed for November 12, 2 pm to 5 pm. Room capacity 40 guests. Final headcount is due November 5.",
+    "expected_decision": "TUT",
+    "category": "booking",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h189",
+    "subject": "Your Lakeshore Electric bill is ready",
+    "sender": "Lakeshore Electric <billing@lakeshore-electric.example.com>",
+    "body_preview": "Your October electricity bill is $87.32, due November 6. Usage was 612 kWh, 8% lower than last month. View the breakdown online or pay by autopay.",
+    "expected_decision": "TUT",
+    "category": "utility",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h190",
+    "subject": "Payment received — thank you for your Lakeshore Electric payment",
+    "sender": "Lakeshore Electric <billing@lakeshore-electric.example.com>",
+    "body_preview": "We received your payment of $87.32 on October 15 for account 20-4418-7. Your next bill will be issued in early November. No action is needed.",
+    "expected_decision": "TUT",
+    "category": "utility",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h191",
+    "subject": "Visit summary from Harborview Clinic",
+    "sender": "Harborview Clinic <records@harborview.example.com>",
+    "body_preview": "Summary of your October 9 visit: blood pressure stable, prescribed a 10-day course of antibiotics, follow up if fever persists beyond 48 hours. Lab results are in the portal.",
+    "expected_decision": "TUT",
+    "category": "medical",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h192",
+    "subject": "Your library book is due soon",
+    "sender": "Lakeshore Public Library <alerts@library.example.org>",
+    "body_preview": "The book you borrowed, The Orchard at Dusk, is due on October 23. You have one renewal available if no one else is waiting.",
+    "expected_decision": "TUT",
+    "category": "library",
+    "lang": "en",
+    "hard": false
+  },
+  {
+    "id": "h193",
+    "subject": "Bu hafta sonu tüm keten ürünlerde %30 indirim",
+    "sender": "Lale & Keten <kampanya@laleketen.example.com>",
+    "body_preview": "Keten gömlekler, pantolonlar ve koltuk örtüleri pazar akşamına kadar %30 indirimli. Ödeme sırasında KETEN30 kodunu kullanmanız yeterli.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h194",
+    "subject": "Yeni sezon seramikler geldi, kaçırmayın",
+    "sender": "Sardunya Ev <haber@sardunyaev.example.com>",
+    "body_preview": "El yapımı kase, sürahi ve tabaklar mağazamıza eklendi. İlk hafta tüm seramiklerde %20 indirim, 750 TL üzeri siparişlerde kargo bedava.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h195",
+    "subject": "Fener Kahve: ikinci fincan bizden",
+    "sender": "Fener Kahve <firsat@fenerkahve.example.com>",
+    "body_preview": "Bu hafta içi herhangi bir kahve alana ikinci fincan bizden. Bu e-postayı kasada gösterin, kampanya cuma günü sona eriyor.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h196",
+    "subject": "Fırın Kulübü hesabınızda ekşi mayalı ekmek hediyeniz hazır",
+    "sender": "Kırlangıç Fırın <kulup@kirlangicfirin.example.com>",
+    "body_preview": "Değerli Fırın Kulübü üyemiz, hesabınıza yeni bir ödül tanımlandı. Bu cuma herhangi bir kahvaltı kutusu alana ekşi mayalı ekmek hediye.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h197",
+    "subject": "Rota Bisiklet yıl sonu bakım kampanyası",
+    "sender": "Rota Bisiklet <atolye@rotabisiklet.example.com>",
+    "body_preview": "Kapsamlı bakım paketinde bu ay %25 indirim. Fren, vites ve tekerlek ayarları dahil. Randevunuzu hafta sonuna kadar oluşturun.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h198",
+    "subject": "Ay Işığı Kitap: 3 al 2 öde fırsatı",
+    "sender": "Ay Işığı Kitap <duyuru@ayisigikitap.example.com>",
+    "body_preview": "Seçili romanlarda üç kitap alın, en ucuz olan bizden. Kampanya mağazada ve internet sitemizde bu pazar sona eriyor.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h199",
+    "subject": "Hesabınızla ilgili önemli güncelleme: ilk üç siparişinize ücretsiz teslimat",
+    "sender": "Bulut Sepet <hesap@bulutsepet.example.com>",
+    "body_preview": "Merhaba, Bulut Sepet hesabınıza yeni bir ayrıcalık eklendi. Önümüzdeki üç market siparişinizde teslimat tamamen ücretsiz. Kod girmenize gerek yok.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h200",
+    "subject": "Papatya Oyuncak eğitici setlerde %40 indirim",
+    "sender": "Papatya Oyuncak <oyun@papatyaoyuncak.example.com>",
+    "body_preview": "Ahşap bulmacalar, aktivite masaları ve pelüş arkadaşlar bu hafta %40 indirimli. 600 TL üzeri alışverişlerde hediye paketi bizden.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h201",
+    "subject": "Mavi Rota Seyahat: hafta sonu kaçamakları 1499 TL'den başlıyor",
+    "sender": "Mavi Rota Seyahat <kampanya@mavirota.example.com>",
+    "body_preview": "Ege kıyısında iki gece konaklamalı hafta sonu paketleri 1499 TL'den başlıyor. Pazar gecesine kadar rezervasyon yapın, kontenjan sınırlı.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h202",
+    "subject": "Kuzey Rüzgarı çadır ve uyku tulumlarında büyük indirim",
+    "sender": "Kuzey Rüzgarı <kamp@kuzeyruzgari.example.com>",
+    "body_preview": "Sezon sonu kampanyası başladı. İki kişilik çadırlar, uyku tulumları ve kamp ocaklarında %50'ye varan indirim sizi bekliyor.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h203",
+    "subject": "Marmara Dijital üyelik güncellemesi: yeni yıl paketi ilk ay ücretsiz",
+    "sender": "Marmara Dijital <haber@marmaradijital.example.com>",
+    "body_preview": "Yeni yıl depolama paketimiz yayında. Üyelerimize özel ilk ay tamamen ücretsiz, sonrasında aylık 49 TL. Kampanya 31 Aralık'a kadar geçerli.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h204",
+    "subject": "Taze Bahçe organik zeytinyağında 2 al 1 öde",
+    "sender": "Taze Bahçe <siparis@tazebahce.example.com>",
+    "body_preview": "Hasat zamanı geldi. Soğuk sıkım zeytinyağlarımızda 2 al 1 öde kampanyası bu ay boyunca devam ediyor. Stoklarla sınırlı.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h205",
+    "subject": "Cam Atölyesi kişiye özel kadehlerde %20 indirim",
+    "sender": "Cam Atölyesi <studio@camatolyesi.example.com>",
+    "body_preview": "İsimli ve tarihli kadehlerde %20 indirim fırsatı. Düğün ve hediye siparişleriniz için üretim süresi beş gün. Bu ay içinde verilen siparişler geçerli.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h206",
+    "subject": "Ihlamur Kozmetik hesabınızda özel fırsat: cilt bakım seti %30 indirim",
+    "sender": "Ihlamur Kozmetik <hesap@ihlamurkozmetik.example.com>",
+    "body_preview": "Merhaba, hesabınıza özel bir cilt bakım fırsatı tanımladık. Nemlendirici ve serum seti bu hafta sonuna kadar %30 indirimli.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h207",
+    "subject": "Sessiz Sabah #27: Bu hafta okuduklarım",
+    "sender": "Sessiz Sabah <deniz@sessizsabah.example.com>",
+    "body_preview": "Merhaba, ben Deniz. Bu hafta bahçe kapısını tamir etmeye çalışırken fazla iş yapmanın neden yorucu olduğunu düşündüm. Haftalık bültenime abone olduğunuz için alıyorsunuz; istediğiniz an çıkabilirsiniz.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h208",
+    "subject": "Pazar Kahvesi Bülteni: Ekim'de mutfakta ne var?",
+    "sender": "Pazar Kahvesi <bulten@pazarkahvesi.example.com>",
+    "body_preview": "Fırında balkabağı çorbası, limonlu mercimek ve elmalı tart. Editörlerimizin bu ay seçtiği on tarifi ve mevsimlik pazar listesini paylaşıyoruz.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h209",
+    "subject": "Rota Defteri #15: Kışa hazırlık için üç yürüyüş rotası",
+    "sender": "Rota Defteri <ekip@rotadefteri.example.com>",
+    "body_preview": "Gün ışığı azalırken öğleden önce bitirebileceğiniz üç parkur seçtik. Park yerleri, zorluk dereceleri ve güzergâh notları bu sayıda.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h210",
+    "subject": "Kitap Arası: Bu ayın editör seçkileri",
+    "sender": "Kitap Arası <secili@kitaparasi.example.com>",
+    "body_preview": "Yeni çıkan öykü kitabı, uzun zamandır listede bekleyen bir roman ve yağmurlu akşamlara eşlik edecek bir deneme. Bu ayın seçkileri içeride.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h211",
+    "subject": "Mutlu Ev Bülteni: Küçük balkonları büyütmenin yolları",
+    "sender": "Mutlu Ev <haftalik@mutluev.example.com>",
+    "body_preview": "Aynalar, katlanır masa ve dikey saksılıklar. Beş okuyucumuzun küçük balkonunu nasıl ferah bir alana çevirdiğini gördük.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h212",
+    "subject": "Mavi Rota Dergisi: Sonbaharda Ege'de sakin kasabalar",
+    "sender": "Mavi Rota Dergisi <dergi@mavirotadergi.example.com>",
+    "body_preview": "Kalabalıktan uzakta, deniz kenarında sessiz bir hafta sonu geçirmek isteyenler için dört kasaba önerisi. Yol notları ve küçük pansiyonlarla birlikte.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h213",
+    "subject": "Bir fincanlık mola: bu haftanın üç haberi",
+    "sender": "Bir Fincanlık Mola <mola@fincanlik.example.com>",
+    "body_preview": "Bu haftaki bültenimizde ulaşımda yeni bir uygulama, küçük bir kütüphane hikâyesi ve hafta sonu için bir belgesel önerisi var.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h214",
+    "subject": "Benim Köşem: stüdyoda zor bir hafta geçirdim",
+    "sender": "Mert'in Mektubu <mert@benimkosem.example.com>",
+    "body_preview": "Selam, ben Mert. Bu hafta stüdyoda bir baskı makinesiyle uğraştım ve neredeyse vazgeçiyordum. Haftalık bültenime kayıtlı olduğunuz için okuyorsunuz; çıkmak için alttaki bağlantıyı kullanabilirsiniz.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h215",
+    "subject": "Bahçe Günlüğü #9: sarımsak ne zaman ekilir?",
+    "sender": "Bahçe Günlüğü <not@bahcegunlugu.example.com>",
+    "body_preview": "İlk don olmadan sarımsak dikmek için toprak hazırlığı, aralık ve malç önerileri. Ayrıca okuyucu fotoğraflarında son açan yıldız çiçekleri.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h216",
+    "subject": "Ebeveyn Molası: ekransız akşamlar mümkün mü?",
+    "sender": "Ebeveyn Molası <mektup@ebeveynmolasi.example.com>",
+    "body_preview": "Bunu oğlum sabahın üçüncü bölümünü izlerken yazıyorum, ona göre okuyun. Yine de üç küçük sınır evimizi sakinleştirdi. Bu haftalık bültende aboneliğinizden istediğiniz an çıkabilirsiniz.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h217",
+    "subject": "Riviera Bülteni: bütçe dostu ada kaçamakları",
+    "sender": "Riviera Bülteni <gezi@rivierabulteni.example.com>",
+    "body_preview": "Yaz sonunda sakinleşen adalar, feribot saatleri ve uygun fiyatlı pansiyonlar. Haftalık seyahat bültenimizin bu sayısında rota önerileri sizi bekliyor.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h218",
+    "subject": "5000 TL hediye çeki kazandınız, hemen tıklayın!",
+    "sender": "Ödül Merkezi <kazandin@odul-merkezi.example.net>",
+    "body_preview": "Tebrikler! E-posta adresiniz özel çekilişimizde 5000 TL'lik alışveriş çeki kazandı. Sadece 24 saat içinde küçük bir işlem ücreti ödeyerek talep edin.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h219",
+    "subject": "İşsizlik ödeneği başvurunuz onaylandı, formu hemen doldurun",
+    "sender": "Destek Başvuru <basvuru@destek-form.example.net>",
+    "body_preview": "Başvurunuz ön onay aldı. Ödemenizin yatırılması için kimlik bilgilerinizi ve banka hesabınızı formda paylaşmanız gerekiyor. Son tarih bugün.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h220",
+    "subject": "Evden günlük 800 TL kazanın, kayıt ücretsiz",
+    "sender": "Kolay Kazan <is@kolay-kazanc.example.net>",
+    "body_preview": "Günde sadece iki saat ayırın, gerisini biz halledelim. Kayıt tamamen ücretsiz, ilk ödemeniz aynı gün hesabınıza geçer. Hemen başvurun.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h221",
+    "subject": "Kaçırılmayacak fırsat: orijinal saatler %90 indirim",
+    "sender": "Saat Pazarı <satis@ucuz-saat.example.net>",
+    "body_preview": "Lüks görünümlü İsviçre tarzı saatler sadece 199 TL. Kapıda ödeme ve isimsiz kargo imkânı. Sınırlı stok, hemen sipariş verin.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h222",
+    "subject": "Zayıflamak artık çok kolay! Bu çayla 7 günde 8 kilo",
+    "sender": "Bitki Mucizesi <saglik@bitki-cayi.example.net>",
+    "body_preview": "Doktorların bile söylemediği bu bitki karışımıyla diyet yapmadan kilo verin. İki kutu alın, üçüncüsü bizden. Hemen sipariş verin.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h223",
+    "subject": "SohbetNet: 5 yeni arkadaşlık önerisi sizi bekliyor",
+    "sender": "SohbetNet <bildirim@sohbetnet.example.com>",
+    "body_preview": "Tanıyor olabileceğiniz kişiler: bölgenizden dört hesap ve eski okul çevrenizden bir kişi SohbetNet'te sizi bekliyor.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h224",
+    "subject": "Anlık: Takip ettiğiniz 8 kişi bu hafta paylaşım yaptı",
+    "sender": "Anlık <ozet@anlik.example.com>",
+    "body_preview": "Bu haftanın öne çıkanları arasında üç gün doğumu fotoğrafı, ekşi mayalı ekmek üzerine bir paylaşım ve çorap çalan kedi videosu var.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h225",
+    "subject": "Bağlantı: Profilinizi 12 kişi görüntüledi",
+    "sender": "Bağlantı <guncelleme@baglanti.example.com>",
+    "body_preview": "Profiliniz bu hafta 18 aramada göründü. Sizi kimlerin incelediğini görün ve ağınızı büyütmek için onları ekleyin.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h226",
+    "subject": "Haftalık topluluk özeti: Katıldığınız gruplarda öne çıkanlar",
+    "sender": "Forumdaş <haftalik@forumdas.example.com>",
+    "body_preview": "Bu hafta gruplarınızda: yeni başlayanlar için bahçecilik rehberi, hangi diziyi izlemeli tartışması ve 24 ev ofisi fotoğrafı.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h227",
+    "subject": "Anılarınız hazır: bu ayki fotoğraflarınız ve 6 yeni istek",
+    "sender": "Anı Kutusu <anilar@anikutusu.example.com>",
+    "body_preview": "Bir yıl önce bugün göldeydiniz. Aylık anılarınızı yeniden yaşayın ve sizinle bağlantı kurmak isteyen altı kişiye göz atın.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h228",
+    "subject": "Vibe: Arkadaşlarınızın paylaştığı 3 popüler klip",
+    "sender": "Vibe <akis@vibe.example.com>",
+    "body_preview": "Mutfakta dans, bir dakikalık makarna tarifi ve fırının önünden geçmeyi reddeden bir köpek. Arkadaşlarınızın izlediklerine göz atın.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h229",
+    "subject": "Siparişiniz alındı: Lale & Keten #LK-3041",
+    "sender": "Lale & Keten <siparis@laleketen.example.com>",
+    "body_preview": "Siparişiniz için teşekkürler. Ürünler: 1 adet keten gömlek (bej, M) 749 TL, 2 adet keten çorap 190 TL. Kargo ücretsiz, toplam 939 TL kartınızdan tahsil edildi.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h230",
+    "subject": "Fener Kahve ödemeniz onaylandı",
+    "sender": "Fener Kahve <fatura@fenerkahve.example.com>",
+    "body_preview": "14 Ekim tarihli siparişinizin ödemesi 268 TL olarak alındı. İki paket Sabah Esintisi çekirdek ve bir seramik demlik. Bir sonraki alışverişinizde %10 indirim kuponunuz: KAHVE10.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h231",
+    "subject": "Kırlangıç Fırın sipariş fişiniz",
+    "sender": "Kırlangıç Fırın <siparis@kirlangicfirin.example.com>",
+    "body_preview": "Bugün saat 08.35'te teslim alınan sipariş: altı susamlı çörek, bir peynirli börek ve küçük portakal suyu. Toplam 187,50 TL. Afiyet olsun.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h232",
+    "subject": "Ay Işığı Kitap e-kitap faturanız",
+    "sender": "Ay Işığı Kitap <fatura@ayisigikitap.example.com>",
+    "body_preview": "Deniz Feneri Haritası e-kitabı satın alımınız onaylandı. Ödenen tutar 89 TL. İndirme bağlantısı hesabınızda 30 gün boyunca aktif olacak.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h233",
+    "subject": "Sardunya Ev ödeme dekontu",
+    "sender": "Sardunya Ev <muhasebe@sardunyaev.example.com>",
+    "body_preview": "#SD-7712 numaralı siparişiniz için 1.480 TL tahsil edildi. Ürünler: masa lambası ve pamuk yolluk. Bu arada yeni sezon ürünlerinde üyelere %15 indirim sizi bekliyor.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h234",
+    "subject": "Papatya Oyuncak mağaza içi fişiniz",
+    "sender": "Papatya Oyuncak <kasa@papatyaoyuncak.example.com>",
+    "body_preview": "Mağaza 3, kasa 2, 13 Ekim saat 17.10. Ahşap yapboz 240 TL, pelüş tavşan 310 TL, toplam 550 TL banka kartıyla ödendi. İade süresi 14 gün.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h235",
+    "subject": "Bulut Sepet market sipariş özeti",
+    "sender": "Bulut Sepet <siparis@bulutsepet.example.com>",
+    "body_preview": "Siparişiniz teslim edildi. Süt, yulaf, elma, zeytinyağı ve makarna dahil toplam 643,20 TL ödediniz. Faturanız hesabınızdaki siparişler bölümünde.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h236",
+    "subject": "Rota Bisiklet servis ücreti makbuzu",
+    "sender": "Rota Bisiklet <atolye@rotabisiklet.example.com>",
+    "body_preview": "Servis fişi RB-2291: arka aktarıcı ayarı ve fren balata değişimi yapıldı. İşçilik 450 TL, parça 320 TL, toplam 770 TL ödendi.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h237",
+    "subject": "Kargonuz dağıtıma çıktı — Lale & Keten",
+    "sender": "Lale & Keten <kargo@laleketen.example.com>",
+    "body_preview": "LK-3041 numaralı siparişiniz bugün dağıtım aracında. Tahmini teslim saati 14.00 ile 17.00 arası. Teslimatta imza gerekmiyor.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h238",
+    "subject": "Kuzey Rüzgarı siparişiniz kargoya verildi",
+    "sender": "Kuzey Rüzgarı <kargo@kuzeyruzgari.example.com>",
+    "body_preview": "İki kişilik çadırınız ve uyku tulumunuz bugün depodan çıktı. Takip numarası KR-448120. Tahmini teslim perşembe günü. Kamp malzemelerinde sonbahar indirimi başladı.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h239",
+    "subject": "Teslimat sorunu: adresinizde kimse bulunamadı",
+    "sender": "Kargom <bildirim@kargom.example.com>",
+    "body_preview": "KG-88412 numaralı paketi bugün 13.20'de teslim etmeye çalıştık ancak kapıyı açan olmadı. Cuma gününe kadar şubeden alabilir veya yeni adres seçebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h240",
+    "subject": "Siparişiniz gümrük işlemleri için bekliyor",
+    "sender": "Kargom <yurtdisi@kargom.example.com>",
+    "body_preview": "Yurt dışından gelen paketiniz için gümrük beyanı gerekiyor. Ürün açıklamasını ve değerini yanıtlayın ya da takip portalından formu yükleyin.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h241",
+    "subject": "Bulut Sepet siparişiniz yolda",
+    "sender": "Bulut Sepet <teslimat@bulutsepet.example.com>",
+    "body_preview": "Sebze ve temel gıda siparişiniz depodan ayrıldı, bu akşam kapınızda olacak. İlk siparişinize özel %10 indirim hesabınıza tanımlandı.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h242",
+    "subject": "Kuzey Yıldızı Sigorta poliçe faturası",
+    "sender": "Kuzey Yıldızı Sigorta <fatura@kuzeyyildizi.example.com>",
+    "body_preview": "Konut sigortanızın yıllık primi 3.850 TL olup 1 Kasım'a kadar ödenmelidir. Teminat dönemi 1 Kasım - 31 Ekim arasıdır. Gecikme halinde teminat boşluğu oluşabilir.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h243",
+    "subject": "Marmara Dijital aylık fatura bildirimi",
+    "sender": "Marmara Dijital <fatura@marmaradijital.example.com>",
+    "body_preview": "Ekim ayı 2 TB depolama paketi faturanız 79 TL. Ödeme 20 Ekim'de kayıtlı kartınızdan alınacak. Yıllık plana geçin, iki ay hediye kazanın.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h244",
+    "subject": "Sardunya Ev kurumsal fatura",
+    "sender": "Sardunya Ev <kurumsal@sardunyaev.example.com>",
+    "body_preview": "Fatura SD-4482: 20 adet seramik kupa ve 10 adet sürahi. Ara toplam 8.400 TL, KDV 1.680 TL, genel toplam 10.080 TL. Ödeme vadesi 30 gün.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h245",
+    "subject": "Ihlamur Diş Kliniği tedavi faturası",
+    "sender": "Ihlamur Diş Kliniği <muhasebe@ihlamurdis.example.com>",
+    "body_preview": "9 Ekim tarihli muayeneniz için fatura: kontrol 450 TL, dolgu 1.250 TL, toplam 1.700 TL. Sigorta indirimi sonrası ödemeniz gereken tutar 980 TL.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h246",
+    "subject": "Ekim ayı hesap özetiniz — Kıyıbank",
+    "sender": "Kıyıbank <ekstre@kiyibank.example.com>",
+    "body_preview": "Vadesiz hesabınızın Ekim ekstresi ekte. Açılış bakiyesi 18.420,50 TL, gelen 24.000 TL, giden 21.380,00 TL, kapanış 21.040,50 TL. Yeni vadeli hesap fırsatımızı inceleyin.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h247",
+    "subject": "Kart harcama bildirimi: 286,50 TL",
+    "sender": "Kıyıbank <kart@kiyibank.example.com>",
+    "body_preview": "4412 ile biten banka kartınız 15 Ekim saat 18.04'te Bulut Sepet'te 286,50 TL harcama yaptı. Bu işlem size ait değilse kartınızdaki numarayı arayın.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h248",
+    "subject": "Kredi ödemeniz alındı",
+    "sender": "Kıyıbank <krediler@kiyibank.example.com>",
+    "body_preview": "14 Ekim tarihli 4.250 TL tutarındaki konut kredisi taksitiniz hesabınızdan tahsil edildi. Bir sonraki ödeme 14 Kasım. Kalan anapara: 182.400 TL.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h249",
+    "subject": "Düşük bakiye uyarısı",
+    "sender": "Kıyıbank <uyari@kiyibank.example.com>",
+    "body_preview": "Vadesiz hesabınızın bakiyesi 150 TL'nin altına düştü ve şu anda 84,20 TL. Ek ücretten kaçınmak için hesabınıza para aktarabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h250",
+    "subject": "Doğrulama kodunuz: 731904",
+    "sender": "Marmara Dijital <guvenlik@marmaradijital.example.com>",
+    "body_preview": "Marmara Dijital hesabınıza giriş yapmak için 731904 kodunu girin. Kod 10 dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h251",
+    "subject": "Marmara Dijital giriş doğrulama kodunuz",
+    "sender": "Marmara Dijital <guvenlik@marmaradijital.example.com>",
+    "body_preview": "Giriş kodunuz 804512. Kod 10 dakika içinde geçersiz olur. Giriş yaptıktan sonra yedekleme paketimize ilk ay %50 indirimle göz atın.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h252",
+    "subject": "Kıyıbank tek kullanımlık şifreniz",
+    "sender": "Kıyıbank <guvenlik@kiyibank.example.com>",
+    "body_preview": "Tek kullanımlık şifreniz 605318. Beş dakika geçerlidir. Bu kodu telefonla veya e-postayla kimseyle paylaşmayın; bankamız asla istemez.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h253",
+    "subject": "E-posta adresinizi doğrulayın — Bulut Sepet",
+    "sender": "Bulut Sepet <hesap@bulutsepet.example.com>",
+    "body_preview": "E-posta adresinizi onaylamak için doğrulama bağlantısına tıklayın veya 338120 kodunu girin. Bağlantı 24 saat geçerlidir.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h254",
+    "subject": "İki adımlı doğrulama kodunuz — Rota Bisiklet",
+    "sender": "Rota Bisiklet <guvenlik@rotabisiklet.example.com>",
+    "body_preview": "Hesabınızdaki şifre değişikliğini onaylamak için 540176 kodunu girin. Kod 10 dakika geçerli. Değişikliği siz istemediyseniz şifrenizi hemen sıfırlayın.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h255",
+    "subject": "Kıyıbank internet şubesi şifre sıfırlama talebi",
+    "sender": "Kıyıbank <guvenlik@kiyibank.example.com>",
+    "body_preview": "İnternet şubesi şifreniz için sıfırlama talebi aldık. Bağlantı 20 dakika geçerlidir. Bu talebi siz yapmadıysanız işlem yapmanıza gerek yoktur.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h256",
+    "subject": "Marmara Dijital parolanızı sıfırlayın",
+    "sender": "Marmara Dijital <guvenlik@marmaradijital.example.com>",
+    "body_preview": "Parolanızı sıfırlamak için bu bağlantıyı 45 dakika içinde kullanın. Sıfırlama sonrası ekip planımıza geçin, yıllık ödemede %20 indirim kazanın.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h257",
+    "subject": "Ay Işığı Kitap hesabınız için yeni şifre belirleyin",
+    "sender": "Ay Işığı Kitap <hesap@ayisigikitap.example.com>",
+    "body_preview": "Şifre değişikliği talebiniz alındı. Aşağıdaki güvenli bağlantıdan 24 saat içinde yeni şifrenizi belirleyebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "password_reset",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h258",
+    "subject": "Marmara Dijital hesabınızda yeni oturum açıldı",
+    "sender": "Marmara Dijital <guvenlik@marmaradijital.example.com>",
+    "body_preview": "16 Ekim saat 08.12'de Kıyı şehrinden bir tarayıcıdan hesabınıza yeni giriş yapıldı. Bu sizseniz yapmanız gereken bir şey yok. Değilse hesabınızı güvenceye alın.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h259",
+    "subject": "Güvenlik uyarısı: şifreniz değiştirildi",
+    "sender": "Kıyıbank <guvenlik@kiyibank.example.com>",
+    "body_preview": "Kıyıbank şifreniz 15 Ekim saat 21.44'te başarıyla değiştirildi. Bu işlemi siz yapmadıysanız hemen müşteri hizmetlerini arayın.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h260",
+    "subject": "Şüpheli giriş denemesi engellendi",
+    "sender": "Kıyıbank <guvenlik@kiyibank.example.com>",
+    "body_preview": "Tanınmayan bir cihazdan yapılan giriş denemesi engellendi. Hesaplarınız güvende. Son hareketlerinizi inceleyebilir veya bizi arayabilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h261",
+    "subject": "Kurtarma e-postanız güncellendi",
+    "sender": "Marmara Dijital <guvenlik@marmaradijital.example.com>",
+    "body_preview": "Hesabınızın kurtarma e-postası m***@example.com olarak değiştirildi. Bu değişikliği siz yapmadıysanız parolanızı derhal sıfırlayın.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h262",
+    "subject": "Marmara Dijital aboneliğiniz yenilenecek",
+    "sender": "Marmara Dijital <fatura@marmaradijital.example.com>",
+    "body_preview": "2 TB yıllık planınız 3 Kasım'da 1.188 TL karşılığında otomatik yenilenecek. Aynı planla devam etmek isterseniz işlem yapmanıza gerek yok.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h263",
+    "subject": "Fiyat güncellemesi: Ihlamur Kozmetik aylık kutusu",
+    "sender": "Ihlamur Kozmetik <uyelik@ihlamurkozmetik.example.com>",
+    "body_preview": "Üyeliğiniz için teşekkürler. 15 Kasım'dan itibaren üç aylık bakım kutusu 540 TL yerine 590 TL olacak. Yenilemeden önce istediğiniz an iptal edebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h264",
+    "subject": "Fener Kahve aboneliğiniz yenilendi",
+    "sender": "Fener Kahve <abonelik@fenerkahve.example.com>",
+    "body_preview": "Aylık çekirdek kahve aboneliğiniz yenilendi ve 420 TL kartınızdan tahsil edildi. Sevkiyat yarın yapılacak. İkinci paketi ekleyin, %10 tasarruf edin.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h265",
+    "subject": "SohbetNet Premium denemeniz 3 gün sonra bitiyor",
+    "sender": "SohbetNet <fatura@sohbetnet.example.com>",
+    "body_preview": "Ücretsiz denemeniz 19 Ekim'de sona eriyor. İptal etmezseniz kartınızdan aylık 89 TL çekilecek. Bu hafta bir arkadaşınızı davet edin, bir ay ücretsiz kazanın.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h266",
+    "subject": "Kullanım Koşulları güncellendi — SohbetNet",
+    "sender": "SohbetNet <hukuk@sohbetnet.example.com>",
+    "body_preview": "Kullanım Koşullarımız 1 Kasım'da değişiyor. Güncellemeler iade sürelerini netleştiriyor ve ticari hesaplar için yeni kurallar ekliyor. Devam etmeden önce metni inceleyin.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h267",
+    "subject": "Gizlilik politikası değişikliği — Marmara Dijital",
+    "sender": "Marmara Dijital <hukuk@marmaradijital.example.com>",
+    "body_preview": "Tanılama verilerinin nasıl işlendiğini açıklamak için Gizlilik Politikamızı güncelliyoruz. Yeni sürüm 12 Kasım'da yürürlüğe girecek. Tarafınızdan bir işlem gerekmiyor.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h268",
+    "subject": "Kıyıbank hesap sözleşmesi değişikliği",
+    "sender": "Kıyıbank <hukuk@kiyibank.example.com>",
+    "body_preview": "1 Aralık'tan itibaren ek hesap ücreti 40 TL yerine 25 TL olacak ve 10 TL tolerans tanınacak. Yeni avantajlar için mobil uygulamayı indirin, 100 TL harcama puanı kazanın.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h269",
+    "subject": "Randevunuz onaylandı: Ihlamur Diş Kliniği, 24 Ekim 10.15",
+    "sender": "Ihlamur Diş Kliniği <randevu@ihlamurdis.example.com>",
+    "body_preview": "Dr. Selin Aksoy ile 24 Ekim saat 10.15'teki muayene randevunuz onaylandı. Kliniğe 10 dakika önce gelmenizi ve sigorta kartınızı getirmenizi rica ederiz.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h270",
+    "subject": "Yarınki kontrol randevunuz — Kıyı Sağlık Merkezi",
+    "sender": "Kıyı Sağlık Merkezi <randevu@kiyisaglik.example.com>",
+    "body_preview": "Yarın saat 14.30'da Dr. Emre Yalçın ile kontrol randevunuz bulunuyor. Katılamayacaksanız en az 24 saat önce iptal etmenizi rica ederiz.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h271",
+    "subject": "Ihlamur Diş Kliniği yıllık kontrol hatırlatması",
+    "sender": "Ihlamur Diş Kliniği <randevu@ihlamurdis.example.com>",
+    "body_preview": "Son muayenenizin üzerinden altı ay geçti. Yıllık kontrolünüzü 15 Aralık'a kadar planlayabilirsiniz. Kontrol sonrası beyazlatma paketinde %20 indirim sizi bekliyor.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h272",
+    "subject": "Başvurunuz alındı: Lojistik Uzmanı — Kuzey Rüzgarı",
+    "sender": "Kuzey Rüzgarı <ik@kuzeyruzgari.example.com>",
+    "body_preview": "Lojistik Uzmanı pozisyonu için başvurunuzu aldık. İşe alım ekibimiz başvuruları gelecek hafta inceleyecek ve kısa listeye kalanlarla 28 Ekim'e kadar iletişime geçecek.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h273",
+    "subject": "Mülakat daveti: Grafik Tasarımcı — Ay Işığı Kitap",
+    "sender": "Ay Işığı Kitap <kariyer@ayisigikitap.example.com>",
+    "body_preview": "Grafik Tasarımcı pozisyonu için sizi 30 dakikalık çevrim içi görüşmeye davet ediyoruz. Cuma gününe kadar bağlantıdan uygun saatinizi seçin.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h274",
+    "subject": "Başvurunuz için teşekkürler — Marmara Dijital",
+    "sender": "Marmara Dijital <kariyer@marmaradijital.example.com>",
+    "body_preview": "Ürün Analisti pozisyonuna gösterdiğiniz ilgi için teşekkür ederiz. Başvurunuzu inceledik ve bu aşamada diğer adaylarla devam etme kararı verdik. Kariyer bültenimize katılın, yeni ilanlardan ilk siz haberdar olun.",
+    "expected_decision": "TUT",
+    "category": "job_application",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h275",
+    "subject": "Veli toplantısı kaydı — Kırlangıç İlkokulu",
+    "sender": "Kırlangıç İlkokulu <ofis@kirlangicilkokulu.example.org>",
+    "body_preview": "Veli görüşmeleri 20-24 Ekim tarihleri arasında yapılacaktır. Her çocuk için 15 dakikalık bir görüşme seçmek üzere veli portalına giriş yapmanızı rica ederiz.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h276",
+    "subject": "Kırlangıç İlkokulu: hava durumu nedeniyle erken çıkış",
+    "sender": "Kırlangıç İlkokulu <ofis@kirlangicilkokulu.example.org>",
+    "body_preview": "Beklenen fırtına nedeniyle tüm öğrenciler bugün saat 13.15'te çıkacaktır. Servisler erken tarifeyle çalışacak, etüt iptal edilmiştir.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h277",
+    "subject": "Kırlangıç İlkokulu kitap fuarı",
+    "sender": "Kırlangıç İlkokulu <veli@kirlangicilkokulu.example.org>",
+    "body_preview": "Kitap fuarı 3-7 Kasım tarihlerinde spor salonunda yapılacak. Veliler gönüllü olabilir veya kitap bağışlayabilir. Cuma'ya kadar sipariş verin, SCHOOL15 koduyla %15 indirim kazanın.",
+    "expected_decision": "TUT",
+    "category": "school",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h278",
+    "subject": "Emlak vergisi ödeme bildirimi — Kıyı Belediyesi",
+    "sender": "Kıyı Belediyesi <maliye@kiyibelediyesi.example.org>",
+    "body_preview": "Emlak verginizin ikinci taksiti 15 Kasım'da sona eriyor. Ödemeniz gereken tutar 2.480 TL. İnternetten, posta yoluyla veya belediye veznelerinden ödeyebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h279",
+    "subject": "Su aboneliği otomatik ödeme onayı",
+    "sender": "Kıyı Belediyesi <su@kiyibelediyesi.example.org>",
+    "body_preview": "Su faturanız için otomatik ödeme talimatınız onaylandı. Bundan sonra faturalar her ayın 5'inde kayıtlı kartınızdan tahsil edilecektir.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h280",
+    "subject": "Kıyı Belediyesi spor kursları kayıtları başladı",
+    "sender": "Kıyı Belediyesi <spor@kiyibelediyesi.example.org>",
+    "body_preview": "Yüzme, tekvando ve pilates kursları için sonbahar kayıtları açıldı. Kontenjan sınırlıdır. Erken kayıt indirimi 30 Eylül'e kadar geçerlidir.",
+    "expected_decision": "TUT",
+    "category": "government",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h281",
+    "subject": "Cumartesi akşam yemeği hâlâ oluyor mu?",
+    "sender": "Elif <elif@example.com>",
+    "body_preview": "Selam! Cumartesi 19.00 hâlâ uygun mu? Liman Caddesi'ndeki yeni mantıcıyı deneyebiliriz. Evde yemek yapmayı tercih edersen bana haber ver.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h282",
+    "subject": "Göl evindeki hafta sonu fotoğrafları",
+    "sender": "Burak <burak@example.com>",
+    "body_preview": "Gölden çektiğimiz fotoğrafları sonunda düzenledim. Ateş başındaki birkaç güzel kare ve o çok soğuk yüzme anı da içinde. Acelesi yok, müsait olunca bakarsın.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h283",
+    "subject": "Limonlu kek tarifini gönderebilir misin?",
+    "sender": "Rosa Teyze <rosa@example.com>",
+    "body_preview": "Tarif için teşekkürler! Dün denedim ama biraz ağır oldu. Normal un mu kullandın yoksa kek unu mu? Bir de limon kabuğunu yanlışlıkla eklemeyi unuttum.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h284",
+    "subject": "Ders notlarını paylaştım",
+    "sender": "Hannah <hannah@example.com>",
+    "body_preview": "Salı günü çalışma grubunda üzerinden geçtiğimiz notları ve alıştırma sorularını ekledim. Kafamın karıştığı sayfaları sarıyla işaretledim. Yanlış görünen bir şey olursa yaz.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h285",
+    "subject": "Lale & Keten indirimi başlamış, cumartesi bakalım mı?",
+    "sender": "Dev <dev@example.com>",
+    "body_preview": "Lale & Keten'de tüm keten ürünlerde %30 indirim var ve gezi için yeni gömleğe ihtiyacım var. Cumartesi öğleden sonra birlikte bakalım mı? Sonrasında kahve içeriz.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "tr",
+    "hard": true
+  },
+  {
+    "id": "h286",
+    "subject": "Taşınmama yardımın için teşekkürler",
+    "sender": "Carlos <carlos@example.com>",
+    "body_preview": "Kutuları taşımak için bütün cumartesini ayırdığın için gerçekten çok teşekkürler. Gelecek hafta akşam yemeği benden, itiraz yok. Çaydanlığı hangi kutuya koyduğumu hâlâ bulamadım.",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h287",
+    "subject": "Mavi Rota Seyahat uçuş rezervasyonunuz onaylandı",
+    "sender": "Mavi Rota Seyahat <rezervasyon@mavirota.example.com>",
+    "body_preview": "Rezervasyon MR-51220 onaylandı. Gidiş uçuşu 902, 9 Kasım saat 18.40; dönüş uçuşu 917, 16 Kasım saat 11.20. Online check-in kalkıştan 24 saat önce açılıyor.",
+    "expected_decision": "TUT",
+    "category": "booking",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h288",
+    "subject": "Kıyı Elektrik ekim ayı faturanız hazır",
+    "sender": "Kıyı Elektrik <fatura@kiyielektrik.example.com>",
+    "body_preview": "Ekim ayı elektrik faturanız 684,90 TL, son ödeme tarihi 6 Kasım. Tüketiminiz 240 kWh ve geçen aya göre %8 daha düşük. Fatura detayını çevrim içi görebilirsiniz.",
+    "expected_decision": "TUT",
+    "category": "utility",
+    "lang": "tr",
+    "hard": false
+  },
+  {
+    "id": "h289",
+    "subject": "Herbstaktion: 25 % Rabatt auf alle Decken und Kissen",
+    "sender": "Nordlicht Wohnen <angebote@nordlicht.example.com>",
+    "body_preview": "Kuschelige Wolldecken, Leinenkissen und Bettwäsche sind bis Sonntag 25 % günstiger. Geben Sie an der Kasse den Code HERBST25 ein. Der Versand ist ab 60 Euro kostenlos.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "de",
+    "hard": false
+  },
+  {
+    "id": "h290",
+    "subject": "Morgenrot Kaffee: zweite Tüte gratis am Wochenende",
+    "sender": "Morgenrot Kaffee <werbung@morgenrot.example.com>",
+    "body_preview": "Am Samstag und Sonntag erhalten Sie zu jeder gekauften Tüte Kaffee eine zweite gratis. Gilt für alle Sorten in unserem Laden am Marktplatz.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "de",
+    "hard": false
+  },
+  {
+    "id": "h291",
+    "subject": "Ein Brief von mir: Diese Woche wird es ruhig",
+    "sender": "Lena von Kranich & Klee <lena@kranichbrief.example.com>",
+    "body_preview": "Hallo, ich bin Lena. Letzte Woche wollte ich zu viel erledigen und habe fast nichts geschafft. In diesem Brief schreibe ich über Pausen und einen neuen Anfang. Sie lesen meinen wöchentlichen Newsletter; abmelden können Sie sich jederzeit unten.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "de",
+    "hard": true
+  },
+  {
+    "id": "h292",
+    "subject": "Ihr Konto bei Blattwerk: 10 € Lesegutschein wartet auf Sie",
+    "sender": "Blattwerk Buchhandlung <konto@blattwerk.example.com>",
+    "body_preview": "Guten Tag, in Ihrem Kundenkonto wurde ein neuer Vorteil hinterlegt: ein 10-Euro-Gutschein für Ihren nächsten Einkauf. Lösen Sie ihn bis Sonntag online oder im Laden ein.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "de",
+    "hard": true
+  },
+  {
+    "id": "h293",
+    "subject": "Rechnung Nr. 2026-0417 von Wolkenkiste",
+    "sender": "Wolkenkiste <rechnung@wolkenkiste.example.com>",
+    "body_preview": "Ihre Monatsrechnung für den 2-TB-Tarif beträgt 12,00 Euro. Der Betrag wird am 20. Oktober von Ihrer hinterlegten Karte abgebucht. Die Rechnung finden Sie im Kundenportal.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "de",
+    "hard": false
+  },
+  {
+    "id": "h294",
+    "subject": "Ihr Paket von Bergpfad Outdoor ist unterwegs",
+    "sender": "Bergpfad Outdoor <versand@bergpfad.example.com>",
+    "body_preview": "Ihre Bestellung mit Wanderstöcken und Trinkflasche hat unser Lager verlassen. Sendungsnummer DS-448190. Die Zustellung ist für Donnerstag zwischen 10 und 14 Uhr geplant.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "de",
+    "hard": false
+  },
+  {
+    "id": "h295",
+    "subject": "Ihr Bestätigungscode für Kranich & Klee: 604812",
+    "sender": "Kranich & Klee <sicherheit@kranichklee.example.com>",
+    "body_preview": "Geben Sie den Code 604812 ein, um Ihre Anmeldung abzuschließen. Der Code ist zehn Minuten gültig. Teilen Sie ihn niemals mit anderen Personen.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "de",
+    "hard": false
+  },
+  {
+    "id": "h296",
+    "subject": "Terminbestätigung: Zahnarztpraxis Lindenau, 28. Oktober",
+    "sender": "Zahnarztpraxis Lindenau <termine@praxis-lindenau.example.com>",
+    "body_preview": "Hiermit bestätigen wir Ihren Kontrolltermin am 28. Oktober um 9.30 Uhr bei Frau Dr. Weber. Bitte bringen Sie Ihre Versichertenkarte mit und kommen Sie zehn Minuten früher.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "de",
+    "hard": false
+  },
+  {
+    "id": "h297",
+    "subject": "Wichtige Mitteilung: Preisanpassung für Ihr Wolkenkiste-Abo",
+    "sender": "Wolkenkiste <abo@wolkenkiste.example.com>",
+    "body_preview": "Ab dem 1. Dezember steigt Ihr Monatsbeitrag für den 2-TB-Tarif von 12,00 Euro auf 14,00 Euro. Sie können jederzeit vor der Verlängerung kündigen. Wechseln Sie jetzt zu Plus und sparen Sie 20 % im ersten Jahr.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "de",
+    "hard": true
+  },
+  {
+    "id": "h298",
+    "subject": "Samstag Flohmarkt und danach Kaffee?",
+    "sender": "Jonas <jonas@example.com>",
+    "body_preview": "Hey, am Samstag ist der Flohmarkt am Hafen. Nordlicht Wohnen hat außerdem 25 % auf Decken, vielleicht finden wir etwas fürs Wohnzimmer. Hast du danach Zeit für einen Kaffee?",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "de",
+    "hard": true
+  },
+  {
+    "id": "h299",
+    "subject": "Ihr Kontoauszug für Oktober steht bereit",
+    "sender": "Silberbach Bank <auszuege@silberbach.example.com>",
+    "body_preview": "Ihr Girokontoauszug für Oktober ist im Online-Banking abrufbar. Anfangsbestand 1.820,40 Euro, Eingänge 2.900,00 Euro, Ausgänge 2.410,15 Euro, Endbestand 2.310,25 Euro.",
+    "expected_decision": "TUT",
+    "category": "bank",
+    "lang": "de",
+    "hard": false
+  },
+  {
+    "id": "h300",
+    "subject": "Rebajas de otoño: 30 % en toda la ropa de hogar",
+    "sender": "Casa Alondra <ofertas@casaalondra.example.com>",
+    "body_preview": "Mantas, fundas nórdicas y cojines de lino están al 30 % de descuento hasta el domingo. Usa el código OTOÑO30 al pagar. Envío gratis en compras superiores a 60 euros.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "es",
+    "hard": false
+  },
+  {
+    "id": "h301",
+    "subject": "Café Lucero: segundo café gratis este viernes",
+    "sender": "Café Lucero <novedades@cafelucero.example.com>",
+    "body_preview": "Este viernes, con cualquier café de especialidad, el segundo es gratis. Muestra este correo en la barra antes de las siete de la tarde.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "es",
+    "hard": false
+  },
+  {
+    "id": "h302",
+    "subject": "Una carta de Lucía: lo que aprendí este mes",
+    "sender": "Cartas de Lucía <lucia@cartasdelucia.example.com>",
+    "body_preview": "Hola, soy Lucía. Este mes intenté hacer menos cosas y disfrutar más del desayuno. En esta carta te cuento lo que aprendí y una receta sencilla. Recibes mi boletín semanal porque te suscribiste; puedes darte de baja cuando quieras.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "es",
+    "hard": true
+  },
+  {
+    "id": "h303",
+    "subject": "Lazo: tienes 5 nuevas sugerencias de amistad",
+    "sender": "Lazo <avisos@lazo.example.com>",
+    "body_preview": "Personas que quizá conozcas: cuatro cuentas de tu zona y una persona de tu antigua red escolar te están esperando en Lazo.",
+    "expected_decision": "SIL",
+    "category": "social_digest",
+    "lang": "es",
+    "hard": false
+  },
+  {
+    "id": "h304",
+    "subject": "Recibo de tu pedido en Librería Faro",
+    "sender": "Librería Faro <pedidos@libreriafaro.example.com>",
+    "body_preview": "Gracias por tu compra. Libro: El mapa del faro, tapa blanda, 18,50 euros. Envío: 3,00 euros. Total pagado: 21,50 euros con tarjeta terminada en 3381.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "es",
+    "hard": false
+  },
+  {
+    "id": "h305",
+    "subject": "Tu pedido de Sendero Outdoor está en camino",
+    "sender": "Sendero Outdoor <envios@senderooutdoor.example.com>",
+    "body_preview": "Tu mochila de 35 litros y la cantimplora salieron del almacén esta mañana. Número de seguimiento SO-55810. Entrega estimada: jueves por la tarde.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "es",
+    "hard": false
+  },
+  {
+    "id": "h306",
+    "subject": "Código de verificación de Nube Clara: 229104",
+    "sender": "Nube Clara <seguridad@nubeclara.example.com>",
+    "body_preview": "Introduce el código 229104 para confirmar el inicio de sesión. Caduca en diez minutos. Si no lo solicitaste, ignora este mensaje.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "es",
+    "hard": false
+  },
+  {
+    "id": "h307",
+    "subject": "Nuevo inicio de sesión en tu cuenta de Nube Clara",
+    "sender": "Nube Clara <seguridad@nubeclara.example.com>",
+    "body_preview": "Detectamos un inicio de sesión desde un navegador Chrome en Valencia el 16 de octubre a las 8:12. Si fuiste tú, no hace falta hacer nada. Si no, protege tu cuenta ahora.",
+    "expected_decision": "TUT",
+    "category": "security_alert",
+    "lang": "es",
+    "hard": false
+  },
+  {
+    "id": "h308",
+    "subject": "Factura de octubre de Nube Clara",
+    "sender": "Nube Clara <facturacion@nubeclara.example.com>",
+    "body_preview": "Factura NC-90813 del plan de 2 TB: 12,00 euros, con cargo el 20 de octubre. Actualiza al Plan Equipo y obtén un 20 % de descuento durante el primer año.",
+    "expected_decision": "TUT",
+    "category": "invoice",
+    "lang": "es",
+    "hard": true
+  },
+  {
+    "id": "h309",
+    "subject": "Recordatorio de cita en Clínica Miravalle",
+    "sender": "Clínica Miravalle <citas@clinicamiravalle.example.com>",
+    "body_preview": "Te recordamos tu revisión dental del 22 de octubre a las 16:30 con la doctora Ríos. Aprovecha un 15 % de descuento en limpieza dental si reservas otra cita antes de fin de mes.",
+    "expected_decision": "TUT",
+    "category": "appointment",
+    "lang": "es",
+    "hard": true
+  },
+  {
+    "id": "h310",
+    "subject": "¿Vamos a la feria de libros el sábado?",
+    "sender": "Marta <marta@example.com>",
+    "body_preview": "El sábado hay feria del libro en la plaza y Librería Faro tiene un 20 % de descuento en novelas. ¿Nos acercamos por la mañana y comemos algo después?",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "es",
+    "hard": true
+  },
+  {
+    "id": "h311",
+    "subject": "Ventes privées : -25 % sur toute la literie",
+    "sender": "Maison Alizé <offres@maisonalize.example.com>",
+    "body_preview": "Couettes, oreillers et housses en lin sont à -25 % jusqu'à dimanche. Saisissez le code ALIZE25 au paiement. Livraison offerte dès 70 euros d'achat.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "fr",
+    "hard": false
+  },
+  {
+    "id": "h312",
+    "subject": "Brume Café : un croissant offert avec votre café",
+    "sender": "Brume Café <promo@brumecafe.example.com>",
+    "body_preview": "Ce week-end, un croissant est offert pour tout café commandé avant midi. Présentez cet e-mail au comptoir du 12 rue des Lilas.",
+    "expected_decision": "SIL",
+    "category": "promotion",
+    "lang": "fr",
+    "hard": false
+  },
+  {
+    "id": "h313",
+    "subject": "La lettre de Camille : une semaine plus calme",
+    "sender": "La lettre de Camille <camille@lettresdecamille.example.com>",
+    "body_preview": "Bonjour, c'est Camille. Cette semaine, j'ai essayé de ralentir et j'ai presque réussi. Dans ma lettre hebdomadaire, je vous parle d'une promenade sous la pluie et d'un livre qui m'a apaisée. Vous recevez ce message car vous êtes abonné ; le désabonnement est possible à tout moment.",
+    "expected_decision": "SIL",
+    "category": "newsletter",
+    "lang": "fr",
+    "hard": true
+  },
+  {
+    "id": "h314",
+    "subject": "Félicitations, vous avez gagné une carte cadeau de 300 €",
+    "sender": "Centre des primes <gagnant@primes-express.example.net>",
+    "body_preview": "Votre adresse e-mail a été tirée au sort pour une carte cadeau de 300 euros. Pour la recevoir sous 24 heures, réglez seulement 2,50 euros de frais de dossier.",
+    "expected_decision": "SIL",
+    "category": "spam",
+    "lang": "fr",
+    "hard": false
+  },
+  {
+    "id": "h315",
+    "subject": "Votre reçu Librairie Nord — commande #LN-8821",
+    "sender": "Librairie Nord <commandes@librairienord.example.com>",
+    "body_preview": "Merci pour votre achat. Un roman relié à 24,90 euros et deux carnets à 12,00 euros. Total payé : 36,90 euros par carte bancaire. Le colis part demain matin.",
+    "expected_decision": "TUT",
+    "category": "receipt",
+    "lang": "fr",
+    "hard": false
+  },
+  {
+    "id": "h316",
+    "subject": "Votre colis Atelier Mésange a été expédié",
+    "sender": "Atelier Mésange <expeditions@atelier-mesange.example.com>",
+    "body_preview": "Votre commande d'affiches et de cadres en chêne a quitté notre atelier. Numéro de suivi AM-448190. Livraison prévue vendredi entre 9 h et 13 h.",
+    "expected_decision": "TUT",
+    "category": "shipping",
+    "lang": "fr",
+    "hard": false
+  },
+  {
+    "id": "h317",
+    "subject": "Code de vérification Nuage Clair : 840317",
+    "sender": "Nuage Clair <securite@nuageclair.example.com>",
+    "body_preview": "Saisissez le code 840317 pour vous connecter à votre espace Nuage Clair. Il expire dans dix minutes. Ne le communiquez à personne.",
+    "expected_decision": "TUT",
+    "category": "otp",
+    "lang": "fr",
+    "hard": false
+  },
+  {
+    "id": "h318",
+    "subject": "Changement de tarif pour votre abonnement Nuage Clair",
+    "sender": "Nuage Clair <abonnement@nuageclair.example.com>",
+    "body_preview": "À partir du 1er décembre, votre forfait 2 To passera de 12,00 à 14,00 euros par mois. Vous pouvez résilier avant le renouvellement. Passez à l'offre Famille et économisez 20 % la première année.",
+    "expected_decision": "TUT",
+    "category": "subscription_notice",
+    "lang": "fr",
+    "hard": true
+  },
+  {
+    "id": "h319",
+    "subject": "Mise à jour de notre politique de confidentialité",
+    "sender": "Nuage Clair <juridique@nuageclair.example.com>",
+    "body_preview": "Nous modifions notre politique de confidentialité pour mieux expliquer l'utilisation des données de diagnostic. La nouvelle version entre en vigueur le 12 novembre. Aucune action n'est requise de votre part.",
+    "expected_decision": "TUT",
+    "category": "legal",
+    "lang": "fr",
+    "hard": false
+  },
+  {
+    "id": "h320",
+    "subject": "On va au vide-grenier samedi ?",
+    "sender": "Élodie <elodie@example.com>",
+    "body_preview": "Salut ! Samedi matin il y a un vide-grenier près du parc. Maison Alizé fait -25 % sur la literie en ce moment, on pourrait passer après. Tu es libre vers 10 h ?",
+    "expected_decision": "TUT",
+    "category": "personal",
+    "lang": "fr",
+    "hard": true
+  }
+]
