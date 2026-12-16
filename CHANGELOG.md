@@ -4,6 +4,15 @@ All notable changes to MailShift are documented here. This file is derived from 
 
 Only `v1.0.2` is tagged in git; earlier versions reflect release markers that appear in commit messages.
 
+## 1.1.1 – 2026-12-16
+
+### Changed
+- New question for the decision model, default threshold `0.91` (was `0.95`), tuned on synthetic data and one real Turkish/English inbox.
+
+### Fixed
+- Keep account, security, quota, expiry and message notifications that were flagged as junk.
+- The dry-run results screen no longer says you can delete from it.
+
 ## 1.1.0 – 2026-12-16
 
 ### Added

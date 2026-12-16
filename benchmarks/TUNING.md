@@ -2,7 +2,10 @@
 
 The first version asked a yes/no question ("is this junk?"). The current version
 asks which type the mail is (`promotion`, `newsletter`, `spam`, `keep`) and sums
-the three delete types. Both questions use the same model revision and the current protection rules.
+the three delete types. Both questions use the same model revision and the same protection rules.
+
+The first two tables below describe the choice question shipped in 1.1.0. The
+question used since 1.1.1 is described in [Retuning on a real inbox](#retuning-on-a-real-inbox).
 
 Reproduce: `python benchmarks/tune_decision.py` (needs the `decision` extra).
 
@@ -30,9 +33,29 @@ A second experiment required both `qwen3.5:4b` and d1 (yes/no) to say delete.
 It never reached zero false deletes on dev (7-23 depending on threshold), so it
 is not offered.
 
+## Retuning on a real inbox
+
+A dry run on one real Turkish/English inbox flagged wanted mail that the
+synthetic sets had not surfaced. Version 1.1.1 extends each criterion with
+general mail types (no sender names, subject lines or example mails) and lowers
+the threshold to 0.91. About a dozen variants were compared on one half of the
+hand-labelled inbox; the other half was scored once, with the chosen variant and
+the 1.1.0 question. Labels were made by one person with help from an assistant
+that had seen all subjects, so the second half is not fully blind.
+
+| Set | 1.1.0 (0.95) false deletes / recall | 1.1.1 (0.91) false deletes / recall |
+|---|---:|---:|
+| Inbox, tuning half | 8 of 191 / 0.34 | 1 of 191 / 0.50 |
+| Inbox, held-out half | 3 of 153 / 0.34 | 4 of 153 / 0.45 |
+| Synthetic dev | 1 of 335 / 0.700 | 1 of 335 / 0.738 |
+| Synthetic holdout | 0 of 200 / 0.675 | 0 of 200 / 0.633 |
+
+Inbox rows count groups of similar mail (one sender and subject template), not
+single messages. No mail or labels from that inbox are in this repository.
+
 ## Limits
 
-- All mail here is synthetic and short; no real inbox has been measured.
+- The public sets are synthetic and short; only one real inbox has been looked at.
 - The holdout was used to report earlier variants and found four regressions in
   the Fast rules that now have dedicated tests. Use fresh data for further
   tuning and independent evaluation.

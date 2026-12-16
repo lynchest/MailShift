@@ -9,7 +9,7 @@ first interactive backend entry when the extra is importable).
 
 - `--mode pro --llm-backend decision` (non-interactive) or choosing the decision
   model in the Pro-menu selects `LiquidAI/d1-2B` with a safety-first threshold of
-  `0.95` by default; `--decision-threshold` overrides it in `[0, 1]`.
+  `0.91` by default; `--decision-threshold` overrides it in `[0, 1]`.
 - Unlike the Ollama/LM Studio Pro path (which only verifies fast `SIL`
   candidates), this backend runs `decision_analyze` for **every** mail that is
   not hard-protected (attachment, whitelist, safety guard). Body previews are
@@ -28,12 +28,13 @@ first interactive backend entry when the extra is importable).
   reason; the CLI shows an error panel and count instead of silently reporting
   a clean inbox.
 
-**Honest evaluation caveat:** all measurements are on synthetic repository
-fixtures, not real mailboxes. On the independent 320-mail multilingual holdout,
-the current question at threshold `0.95` gave **0 false deletes and 0.675
-recall** (the earlier yes/no question: 0 and 0.375; see
-`benchmarks/TUNING.md`). About a third of junk is still kept, by design.
-Calibrate on your own mail before lowering the threshold.
+**Honest evaluation caveat:** the published measurements are on synthetic
+repository fixtures. On the 320-mail multilingual holdout, the current question
+at threshold `0.91` gave **0 false deletes and 0.633 recall**. The question and
+threshold were also tuned on one real Turkish/English inbox, and the holdout was
+checked while choosing them, so neither is an independent test (see
+`benchmarks/TUNING.md`). Calibrate on your own mail before lowering the
+threshold.
 
 ## Library usage
 

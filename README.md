@@ -201,7 +201,7 @@ Pure local matching against the keyword JSON files. Whitelist matches return `TU
 
 Choose a local backend in interactive mode or pass `--llm-backend`:
 
-- **Decision model (optional `decision` extra)**. `LiquidAI/d1-2B` scores mail that passes the attachment, whitelist, and safety guards. It returns `SIL` only when `P(junk) > threshold`, with a default of `0.95` and a `--decision-threshold` override. On the 320-message synthetic multilingual holdout, this setting flagged 81 of 120 junk messages and zero of 200 wanted messages. The development set had one false delete. See [Why a decision model, and how safe is it](#why-a-decision-model-and-how-safe-is-it).
+- **Decision model (optional `decision` extra)**. `LiquidAI/d1-2B` scores mail that passes the attachment, whitelist, and safety guards. It returns `SIL` only when `P(junk) > threshold`, with a default of `0.91` and a `--decision-threshold` override. On the 320-message synthetic multilingual holdout, this setting flagged 76 of 120 junk messages and zero of 200 wanted messages. The development set had one false delete. See [Why a decision model, and how safe is it](#why-a-decision-model-and-how-safe-is-it).
   On first use, MailShift asks for confirmation before downloading about 3.6 GB from Hugging Face. The model uses the LFM Open License v1.0, which lacks OSI approval. MailShift executes the model's custom code from a commit-hash-pinned revision and frees the model after scanning. Scoring failures keep the mail and appear in the scan error count. The interactive menu recommends the decision model when its optional dependencies are available and defaults to Ollama otherwise.
 - **Ollama**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates (and fetches their body previews if needed) to local Ollama. The model returns JSON with `decision` (`SIL` or `TUT`) and a short reason; invalid output or request errors fall back to `TUT`. Non-interactive `--mode pro` defaults to Ollama with `--ollama-model` (default `qwen3.5:2B`). Recommended interactive choices are `qwen3.5:0.8B`, `qwen3.5:2B`, and `qwen3.5:4B`; missing recommended models are downloaded and verified from the selection screen. If Ollama is missing, MailShift offers installation/startup guidance and falls back to Fast mode if it cannot continue.
 - **LM Studio**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates to the local LM Studio server. MailShift lists models from `http://localhost:1234/v1/models`, can start the local server with `lms server start` when available, can trigger a Hugging Face model download through the LM Studio API, and unloads the model after Pro analysis. LM Studio can be installed via `winget` on Windows or `brew install --cask lm-studio` on macOS; on Linux install it manually.
@@ -210,9 +210,9 @@ Ollama model selection and LM Studio / decision backend selection happen in the 
 
 ### Why a decision model, and how safe is it
 
-A chat model answers in free text, and MailShift has to parse a verdict out of it. A decision model returns a probability for each option, so MailShift can set one explicit bar: a mail is flagged only above `0.95`. The bar was chosen on a development set, not on the test set below.
+A chat model answers in free text, and MailShift has to parse a verdict out of it. A decision model returns a probability for each option, so MailShift can set one explicit bar: a mail is flagged only above `0.91`. The bar and the question were chosen on a development set and on one real inbox; the test set below was also checked while choosing them.
 
-How the question is asked matters as much as the model. The first version asked d1-2B "is this junk?" and caught 38% of the junk. Asking which type of mail it is (promotion, newsletter, spam, keep) raised that to 68% with the same model ([details](https://github.com/lynchest/MailShift/blob/main/benchmarks/TUNING.md)).
+How the question is asked matters as much as the model. The first version asked d1-2B "is this junk?" and caught 38% of the junk. Asking which type of mail it is (promotion, newsletter, spam, keep) raised that to 68% with the same model. The current, longer version of that question catches fewer of these synthetic mails (63%) but far more of the junk in the real inbox it was tuned on ([details](https://github.com/lynchest/MailShift/blob/main/benchmarks/TUNING.md)).
 
 #### Measured
 
@@ -220,17 +220,17 @@ Every row judged the same 320 synthetic mails (200 wanted, 120 junk; English, Tu
 
 | Model | Wanted mail flagged (of 200) | Junk caught (of 120) | Median seconds per mail |
 | :--- | ---: | ---: | ---: |
-| Fast rules, no model | 3 | 50 (42%) | under 0.001 |
-| qwen3.5:0.8b | 35 | 104 (87%) | 0.21 |
-| qwen3.5:2b | 24 | 95 (79%) | 0.70 |
-| qwen3.5:4b | 5 | 101 (84%) | 0.82 |
-| GS1-2B | 0 | 74 (62%) | 0.52 |
-| **d1-2B (used by MailShift)** | **0** | **81 (68%)** | **0.12** |
-| GLiDE-2B | 0 | 87 (73%) | 0.18 |
+| Fast rules, no model | 3 | 49 (41%) | under 0.001 |
+| qwen3.5:0.8b | 34 | 103 (86%) | 0.17 |
+| qwen3.5:2b | 24 | 94 (78%) | 0.49 |
+| qwen3.5:4b | 5 | 100 (83%) | 0.63 |
+| GS1-2B | 0 | 77 (64%) | 0.51 |
+| **d1-2B (used by MailShift)** | **0** | **76 (63%)** | **0.11** |
+| GLiDE-2B | 1 | 89 (74%) | 0.18 |
 
 - The qwen rows show each model on its own. In MailShift, Ollama and LM Studio only see mails that Fast mode already flagged, so they cannot catch more junk than Fast mode does.
-- d1-2B and GLiDE-2B are shown at `0.95`. GS1-2B scores run high (at `0.95` it flagged 6 wanted mails), so it is shown at `0.995`, picked on the development set.
-- GLiDE-2B caught six more junk mails than d1-2B. MailShift does not use it yet: the gap is small on 120 mails, it flagged one wanted mail until a safety rule learned from this test set protected it, and it ships its own loading code that its authors validated on CUDA only.
+- d1-2B is shown at MailShift's `0.91`. GS1-2B and GLiDE-2B are shown at thresholds picked on the development set (`0.9935` and `0.905`).
+- GLiDE-2B caught 13 more junk mails than d1-2B and flagged one wanted mail. MailShift does not use it yet: it has not been checked against the real inbox used for tuning, and it ships its own loading code that its authors validated on CUDA only.
 
 Reproduce with [`benchmarks/compare_models.py`](https://github.com/lynchest/MailShift/blob/main/benchmarks/compare_models.py).
 
@@ -243,14 +243,20 @@ Reproduce with [`benchmarks/compare_models.py`](https://github.com/lynchest/Mail
 
 #### What the numbers do not show
 
-- All test mail is synthetic and short. No real inbox has been measured.
+- The test mail below is synthetic and short. The one real inbox was used for tuning, so it is not an independent measurement.
 - Zero of 200 is not zero risk. With 200 wanted mails, a true error rate of up to about 1.5% is still compatible with that result (95% confidence). The development set had 1 false delete in 335.
 - The test set was looked at several times while the question and the safety rules were developed, so treat these numbers as optimistic.
-- Some groups are tiny: German, Spanish and French have 4 junk mails each. Turkish junk recall was 20 of 36.
+- Some groups are tiny: German, Spanish and French have 4 junk mails each. Turkish junk recall was 18 of 36.
 
 For your first runs, move mail to Trash instead of deleting it permanently, and look through the list first.
 
 ---
+
+### Tuned on a real Turkish inbox
+
+MailShift's protection rules for Fast mode and the question it asks the decision model were tuned against mistakes found on a real Turkish/English Gmail inbox of about 5,800 mails. Password resets, sign-up confirmations, storage and quota warnings, expiry notices and "sent you a message" alerts are now kept.
+
+This is a single inbox, so your results will differ. Run a dry run first and review the list before deleting anything. No mail from that inbox is included in this repository.
 
 ## Usage
 
@@ -286,7 +292,7 @@ mailshift --provider gmail --mode pro \
 # (first run asks for confirmation before the ~3.6 GB download)
 mailshift --provider gmail --mode pro \
   --username "you@gmail.com" --password "your-app-password" \
-  --llm-backend decision --decision-threshold 0.95
+  --llm-backend decision --decision-threshold 0.91
 
 # Limit to newest 500 messages and a date range
 mailshift --provider gmail --mode fast \
@@ -333,7 +339,7 @@ Scans a small built-in set of synthetic sample emails (fictional senders, Englis
 | `--ollama-prompt TEXT` | Custom system prompt for the LLM classifier. |
 | `--llm-backend [ollama\|lmstudio\|decision]` | Pro-mode backend for non-interactive runs (default: `ollama`). `decision` requires the optional `decision` extra. |
 | `--lm-studio-model TEXT` | LM Studio model name for non-interactive `--llm-backend lmstudio` runs. |
-| `--decision-threshold FLOAT` | Decision-model delete threshold in `[0, 1]` (default: `0.95`; `SIL` only when `P(junk) > threshold`). |
+| `--decision-threshold FLOAT` | Decision-model delete threshold in `[0, 1]` (default: `0.91`; `SIL` only when `P(junk) > threshold`). |
 | `-w, --workers INTEGER` | Pro-mode worker count hint; clamped to hardware limits. Not used by Fast mode. |
 | `--power-worker-probe / --no-power-worker-probe` | Enable/disable and save the power-user hardware probe preference for worker tuning. |
 | `--export TEXT` | Export flagged (`SIL`) candidates to a `.csv` or `.json` file. |

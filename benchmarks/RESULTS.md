@@ -23,34 +23,38 @@ GLiDE-2B (Fastino Community License) and GS1-2B (Apache-2.0) are pinned in the
 script. The sections after this one are the earlier snapshot.
 
 ```text
-fast                     wrong_deletes=3/200 junk_caught=50/120 (41.7%) median_sec=0.000
-                         de 2/4 (wrong 0); en 27/72 (wrong 2); es 1/4 (wrong 0); fr 0/4 (wrong 0); tr 20/36 (wrong 1)
-d1 @0.9500               wrong_deletes=0/200 junk_caught=81/120 (67.5%) median_sec=0.117
-                         de 2/4 (wrong 0); en 54/72 (wrong 0); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 20/36 (wrong 0)
-                         dev: wrong_deletes=1/335 recall=70.0%
-d1 @0.9405               wrong_deletes=0/200 junk_caught=85/120 (70.8%) median_sec=0.117
-                         de 2/4 (wrong 0); en 57/72 (wrong 0); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 21/36 (wrong 0)
-                         dev: wrong_deletes=1/335 recall=71.7%
+fast                     wrong_deletes=3/200 junk_caught=49/120 (40.8%) median_sec=0.000
+                         de 2/4 (wrong 0); en 26/72 (wrong 2); es 1/4 (wrong 0); fr 0/4 (wrong 0); tr 20/36 (wrong 1)
 
-glide @0.9500            wrong_deletes=0/200 junk_caught=87/120 (72.5%) median_sec=0.176
-                         de 2/4 (wrong 0); en 58/72 (wrong 0); es 2/4 (wrong 0); fr 2/4 (wrong 0); tr 23/36 (wrong 0)
-                         dev: wrong_deletes=1/335 recall=74.3%
-glide @0.9474            wrong_deletes=0/200 junk_caught=90/120 (75.0%) median_sec=0.176
-                         de 2/4 (wrong 0); en 60/72 (wrong 0); es 2/4 (wrong 0); fr 2/4 (wrong 0); tr 24/36 (wrong 0)
-                         dev: wrong_deletes=1/335 recall=74.3%
+d1 @0.9100               wrong_deletes=0/200 junk_caught=76/120 (63.3%) median_sec=0.105
+                         de 2/4 (wrong 0); en 51/72 (wrong 0); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 18/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=73.8%
+d1 @0.8924               wrong_deletes=0/200 junk_caught=80/120 (66.7%) median_sec=0.105
+                         de 2/4 (wrong 0); en 54/72 (wrong 0); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 19/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=75.9%
 
-gs1 @0.9500              wrong_deletes=6/200 junk_caught=96/120 (80.0%) median_sec=0.520
-                         de 3/4 (wrong 0); en 61/72 (wrong 5); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 27/36 (wrong 1)
-                         dev: wrong_deletes=27/335 recall=88.2%
-gs1 @0.9954              wrong_deletes=0/200 junk_caught=74/120 (61.7%) median_sec=0.520
-                         de 2/4 (wrong 0); en 50/72 (wrong 0); es 1/4 (wrong 0); fr 3/4 (wrong 0); tr 18/36 (wrong 0)
-                         dev: wrong_deletes=1/335 recall=58.6%
-qwen3.5:0.8b             wrong_deletes=35/200 junk_caught=104/120 (86.7%) median_sec=0.208
-                         de 4/4 (wrong 2); en 64/72 (wrong 23); es 3/4 (wrong 0); fr 3/4 (wrong 2); tr 30/36 (wrong 8)
-qwen3.5:2b               wrong_deletes=24/200 junk_caught=95/120 (79.2%) median_sec=0.699
-                         de 4/4 (wrong 2); en 59/72 (wrong 14); es 3/4 (wrong 0); fr 3/4 (wrong 2); tr 26/36 (wrong 6)
-qwen3.5:4b               wrong_deletes=5/200 junk_caught=101/120 (84.2%) median_sec=0.824
-                         de 4/4 (wrong 0); en 63/72 (wrong 3); es 3/4 (wrong 0); fr 3/4 (wrong 1); tr 28/36 (wrong 1)
+glide @0.9100            wrong_deletes=1/200 junk_caught=89/120 (74.2%) median_sec=0.184
+                         de 2/4 (wrong 0); en 58/72 (wrong 1); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 24/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=81.0%
+glide @0.9046            wrong_deletes=1/200 junk_caught=89/120 (74.2%) median_sec=0.184
+                         de 2/4 (wrong 0); en 58/72 (wrong 1); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 24/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=81.9%
+
+gs1 @0.9100              wrong_deletes=6/200 junk_caught=95/120 (79.2%) median_sec=0.505
+                         de 4/4 (wrong 0); en 58/72 (wrong 3); es 2/4 (wrong 0); fr 3/4 (wrong 1); tr 28/36 (wrong 2)
+                         dev: wrong_deletes=39/335 recall=92.4%
+gs1 @0.9935              wrong_deletes=0/200 junk_caught=77/120 (64.2%) median_sec=0.505
+                         de 2/4 (wrong 0); en 49/72 (wrong 0); es 2/4 (wrong 0); fr 3/4 (wrong 0); tr 21/36 (wrong 0)
+                         dev: wrong_deletes=1/335 recall=64.6%
+
+qwen3.5:0.8b             wrong_deletes=34/200 junk_caught=103/120 (85.8%) median_sec=0.169
+                         de 4/4 (wrong 2); en 63/72 (wrong 22); es 3/4 (wrong 0); fr 3/4 (wrong 2); tr 30/36 (wrong 8)
+
+qwen3.5:2b               wrong_deletes=24/200 junk_caught=94/120 (78.3%) median_sec=0.490
+                         de 4/4 (wrong 2); en 58/72 (wrong 14); es 3/4 (wrong 0); fr 3/4 (wrong 2); tr 26/36 (wrong 6)
+
+qwen3.5:4b               wrong_deletes=5/200 junk_caught=100/120 (83.3%) median_sec=0.632
+                         de 4/4 (wrong 0); en 62/72 (wrong 3); es 3/4 (wrong 0); fr 3/4 (wrong 1); tr 28/36 (wrong 1)
 ```
 
 ## Summary and default recommendation
