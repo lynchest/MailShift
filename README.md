@@ -185,6 +185,7 @@ mailshift --provider custom \
 ```
 
 Add `--no-ssl` for a plaintext local server. To use a non-993 port, pass `--port`.
+Saved credentials are tied to the host, port, and TLS setting. After upgrading, enter a previously saved custom IMAP password once so MailShift can associate it with the server you select.
 
 Providers that require OAuth for third-party IMAP clients (for example Outlook.com / Microsoft 365) are not included as presets because MailShift does not implement OAuth login.
 

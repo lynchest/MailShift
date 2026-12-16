@@ -43,6 +43,7 @@ from ..config.config import (
     Mode,
     Provider,
     PROVIDER_LABELS,
+    PROVIDER_DEFAULTS,
     add_to_blacklist,
     add_to_whitelist,
     list_keywords,
@@ -126,23 +127,49 @@ def preload_model_in_background(model_name: str, backend: str) -> None:
 def _load_saved_credentials() -> dict[str, dict[str, str]]:
     return {}
 
-def _get_saved_credentials(provider: Provider) -> tuple[str, str] | None:
+def _default_credential_endpoint(provider: Provider) -> tuple[str, int, bool]:
+    defaults = PROVIDER_DEFAULTS[provider]
+    return defaults["host"], defaults["port"], defaults["use_ssl"]
+
+
+def _get_saved_credentials(
+    provider: Provider, endpoint: tuple[str, int, bool] | None = None,
+) -> tuple[str, str] | None:
+    default_endpoint = _default_credential_endpoint(provider)
+    endpoint = endpoint or default_endpoint
     try:
-        username = keyring.get_password(_KEYRING_SERVICE, f"{provider.value}:username")
-        password = keyring.get_password(_KEYRING_SERVICE, f"{provider.value}:password")
-        if username and password:
-            return username, password
-    except keyring.errors.KeyringError as e:
-        console.print(t("cli.keyring.read_error", error=e))
+        saved = keyring.get_password(_KEYRING_SERVICE, f"{provider.value}:credentials")
+        if saved:
+            record = json.loads(saved)
+            if isinstance(record, dict) and record.get("endpoint") == list(endpoint):
+                username, password = record.get("username"), record.get("password")
+                if isinstance(username, str) and isinstance(password, str) and username and password:
+                    return username, password
+            return None
+        if provider != Provider.CUSTOM and endpoint == default_endpoint:
+            username = keyring.get_password(_KEYRING_SERVICE, f"{provider.value}:username")
+            password = keyring.get_password(_KEYRING_SERVICE, f"{provider.value}:password")
+            if username and password:
+                return username, password
+    except json.JSONDecodeError:
+        pass
+    except keyring.errors.KeyringError:
+        console.print(t("cli.keyring.read_error", error=t("cli.keyring.unavailable")))
     return None
 
-def _save_credentials(provider: Provider, username: str, password: str) -> bool:
+
+def _save_credentials(
+    provider: Provider, username: str, password: str, endpoint: tuple[str, int, bool] | None = None,
+) -> bool:
+    endpoint = endpoint or _default_credential_endpoint(provider)
+    if not endpoint[0]:
+        return False
+    record = json.dumps({"endpoint": endpoint, "username": username, "password": password})
     try:
-        keyring.set_password(_KEYRING_SERVICE, f"{provider.value}:username", username)
-        keyring.set_password(_KEYRING_SERVICE, f"{provider.value}:password", password)
+        keyring.set_password(_KEYRING_SERVICE, f"{provider.value}:credentials", record)
         return True
-    except keyring.errors.KeyringError as e:
-        console.print(t("cli.keyring.write_error", error=e))
+    except keyring.errors.KeyringError:
+        console.print(t("cli.keyring.write_error", error=t("cli.keyring.unavailable")))
         return False
 
 
@@ -851,10 +878,15 @@ def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
 
     return mode, "qwen3.5:2B", "ollama", None
 
-def prompt_credentials(provider: Provider, preset_username: Optional[str] = None, preset_password: Optional[str] = None) -> tuple[str, str]:
-    if not preset_username or not preset_password:
-        saved_creds = _get_saved_credentials(provider)
-        if saved_creds:
+def prompt_credentials(
+    provider: Provider,
+    preset_username: Optional[str] = None,
+    preset_password: Optional[str] = None,
+    endpoint: tuple[str, int, bool] | None = None,
+) -> tuple[str, str]:
+    if not preset_password:
+        saved_creds = _get_saved_credentials(provider, endpoint=endpoint)
+        if saved_creds and (not preset_username or preset_username.strip() == saved_creds[0]):
             saved_username, saved_password = saved_creds
             if Confirm.ask(
                 t("cli.creds.saved_found", username=saved_username), default=True
@@ -912,7 +944,7 @@ def prompt_credentials(provider: Provider, preset_username: Optional[str] = None
     password = preset_password if preset_password else getpass.getpass(t("cli.creds.password_prompt"))
 
     if Confirm.ask(t("cli.creds.save_confirm"), default=True):
-        if _save_credentials(provider, username, password):
+        if _save_credentials(provider, username, password, endpoint=endpoint):
             console.print(t("cli.creds.saved"))
         else:
             console.print(t("cli.creds.save_failed"))
@@ -1003,6 +1035,7 @@ def _credential_keys() -> list[tuple[str, str]]:
     for provider in Provider:
         keys.append((_KEYRING_SERVICE, f"{provider.value}:username"))
         keys.append((_KEYRING_SERVICE, f"{provider.value}:password"))
+        keys.append((_KEYRING_SERVICE, f"{provider.value}:credentials"))
     return keys
 
 

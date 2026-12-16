@@ -177,7 +177,8 @@ def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
             conn.shutdown()
         except Exception:
             pass
-        raise
+        # An authentication response can contain the LOGIN arguments.
+        raise RuntimeError(t("engine.login_failed")) from None
     return conn
 
 

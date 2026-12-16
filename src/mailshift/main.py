@@ -490,16 +490,23 @@ def _configure_scan(
         resolved_mode, selected_model, llm_backend, manual_workers = prompt_mode()
         manual_workers = workers if workers is not None else manual_workers
 
-    if not username or not password:
-        username, password = prompt_credentials(resolved_provider, preset_username=username, preset_password=password)
-
     custom_host, custom_port, custom_use_ssl = host, port, use_ssl if resolved_provider == Provider.CUSTOM else None
     if resolved_provider == Provider.CUSTOM and not custom_host:
         custom_host, custom_port, custom_use_ssl = prompt_custom_imap_settings()
 
     imap_cfg = build_imap_config(
-        resolved_provider, username, password, host=custom_host, port=custom_port, use_ssl=custom_use_ssl,
+        resolved_provider, username or "", password or "", host=custom_host, port=custom_port, use_ssl=custom_use_ssl,
     )
+    if not username or not password:
+        username, password = prompt_credentials(
+            resolved_provider,
+            preset_username=username,
+            preset_password=password,
+            endpoint=(imap_cfg.host, imap_cfg.port, imap_cfg.use_ssl),
+        )
+        imap_cfg = build_imap_config(
+            resolved_provider, username, password, host=custom_host, port=custom_port, use_ssl=custom_use_ssl,
+        )
 
     since_date = parse_cli_date(since, "--since")
     before_date = parse_cli_date(before, "--before")

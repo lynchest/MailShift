@@ -168,6 +168,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "pro.health.lmstudio_model_ready": "LM Studio is running and model '{model}' is available.",
         "pro.health.lmstudio_model_missing": "LM Studio is running but model '{model}' is not loaded.",
         # engine safety cancellations
+        "engine.login_failed": "IMAP login failed. Check your username and password.",
         "engine.uidvalidity_changed": "Mailbox UIDVALIDITY changed; operation cancelled to avoid deleting the wrong messages.",
         "engine.uid_expunge_required": "The server does not support UID EXPUNGE (UIDPLUS or IMAP4rev2). Permanent deletion was cancelled.",
         "engine.uid_move_required": "The server does not support UID MOVE or UID EXPUNGE. Moving messages to Trash was cancelled.",
@@ -197,6 +198,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "updater.pypi.available_title": "[bold green]New Version Available (PyPI)[/bold green]",
         # ui.cli
         "cli.model.preload": "\n[dim]⚡ Loading {model} into memory in the background...[/dim]",
+        "cli.keyring.unavailable": "Unable to access the OS keyring.",
         "cli.keyring.read_error": "[dim]Keyring read error: {error}[/dim]",
         "cli.keyring.write_error": "[bold red]Keyring write error:[/bold red] {error}",
         "cli.email.invalid": "[bold red]✘ Invalid email address:[/bold red] [yellow]{value}[/yellow]\n  Please enter a valid email address (e.g. [dim]user@gmail.com[/dim]).",
@@ -489,6 +491,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "pro.health.lmstudio_model_ready": "LM Studio çalışıyor, model '{model}' mevcut.",
         "pro.health.lmstudio_model_missing": "LM Studio çalışıyor fakat '{model}' modeli yüklü değil.",
         # engine safety cancellations
+        "engine.login_failed": "IMAP oturumu açılamadı. Kullanıcı adınızı ve parolanızı kontrol edin.",
         "engine.uidvalidity_changed": "Posta kutusu UIDVALIDITY değeri değişti; yanlış iletileri silmemek için işlem iptal edildi.",
         "engine.uid_expunge_required": "Sunucu UID EXPUNGE (UIDPLUS veya IMAP4rev2) desteklemiyor. Kalıcı silme iptal edildi.",
         "engine.uid_move_required": "Sunucu UID MOVE veya UID EXPUNGE desteklemiyor. Çöp Kutusu’na taşıma iptal edildi.",
@@ -518,6 +521,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "updater.pypi.available_title": "[bold green]Yeni Sürüm Mevcut (PyPI)[/bold green]",
         # ui.cli
         "cli.model.preload": "\n[dim]⚡ {model} arkaplanda belleğe yükleniyor...[/dim]",
+        "cli.keyring.unavailable": "İşletim sisteminin parola kasasına erişilemedi.",
         "cli.keyring.read_error": "[dim]Keyring okuma hatası: {error}[/dim]",
         "cli.keyring.write_error": "[bold red]Keyring yazma hatası:[/bold red] {error}",
         "cli.email.invalid": "[bold red]✘ Geçersiz e-posta adresi:[/bold red] [yellow]{value}[/yellow]\n  Lütfen geçerli bir e-posta adresi girin (örn. [dim]kullanici@gmail.com[/dim]).",

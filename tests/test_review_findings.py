@@ -16,6 +16,7 @@ from mailshift.config.config import (
 )
 from mailshift.core import engine as engine_module
 from mailshift.core.engine import MailEngine
+from mailshift.ui import cli
 
 
 def _cfg(rate_limit: RateLimitConfig | None = None) -> AppConfig:
@@ -233,6 +234,44 @@ def test_regression_remote_plaintext_imap_login_is_refused(monkeypatch):
     assert calls["ssl"] is None
     assert calls["plain"] is None
     assert calls["login"] is None
+
+
+def test_regression_login_error_does_not_expose_password(monkeypatch):
+    class RefusingIMAP:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def login(self, username, password):
+            raise engine_module.imaplib.IMAP4.error(f"Rejected {password}")
+
+    monkeypatch.setattr(engine_module.imaplib, "IMAP4_SSL", RefusingIMAP)
+    cfg = build_imap_config(Provider.GMAIL, "alice", "fake-password")
+
+    with pytest.raises(RuntimeError, match="IMAP login failed") as err:
+        engine_module._connect(cfg)
+
+    assert "fake-password" not in str(err.value)
+    assert err.value.__suppress_context__
+
+
+def test_regression_custom_keyring_credentials_require_same_endpoint(monkeypatch):
+    keyring_entries = {
+        "custom:username": "alice",
+        "custom:password": "old-password",
+    }
+    monkeypatch.setattr(cli.keyring, "get_password", lambda service, key: keyring_entries.get(key))
+    monkeypatch.setattr(
+        cli.keyring, "set_password", lambda service, key, value: keyring_entries.update({key: value})
+    )
+    original = ("imap.example.org", 993, True)
+
+    # A legacy custom entry contains no information about which server owns it.
+    assert cli._get_saved_credentials(Provider.CUSTOM) is None
+    assert cli._save_credentials(Provider.CUSTOM, "alice", "new-password", original)
+    assert cli._get_saved_credentials(Provider.CUSTOM, original) == ("alice", "new-password")
+    assert cli._get_saved_credentials(Provider.CUSTOM, ("imap.other.test", 993, True)) is None
+    assert cli._get_saved_credentials(Provider.CUSTOM, ("imap.example.org", 1993, True)) is None
+    assert cli._get_saved_credentials(Provider.CUSTOM, ("imap.example.org", 993, False)) is None
 
 
 @pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "127.0.0.2", "::1"])
