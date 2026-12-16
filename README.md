@@ -3,7 +3,7 @@
 <div align="center">
 
 **Privacy-first newsletter & junk mail cleaner for Gmail, Proton Mail, and IMAP providers.**  
-Scan and clean your inbox with local heuristic matching or local AI verification (Ollama / LM Studio). Local by default, interactive confirmation before actions.
+Scan and clean your inbox with local heuristic matching or local AI verification (optional LiquidAI d1 decision model, Ollama, or LM Studio). Local by default, interactive confirmation before actions.
 
 [![PyPI Version](https://img.shields.io/pypi/v/mailshift.svg?color=blue)](https://pypi.org/project/mailshift/)
 [![Python Version](https://img.shields.io/pypi/pyversions/mailshift.svg)](https://pypi.org/project/mailshift/)
@@ -35,7 +35,7 @@ Scan and clean your inbox with local heuristic matching or local AI verification
   - Any standard IMAP server with the custom provider, with SSL or without SSL.
 - **Two scan modes**
   - **Fast**: local keyword matching against `whitelist.json` and `blacklist.json`, no AI needed.
-  - **Pro**: two-phase scan. The fast heuristic runs first; only `SIL` (delete) candidates are sent to a local LLM through Ollama or LM Studio.
+  - **Pro**: local AI verification. With Ollama or LM Studio the fast heuristic runs first and only `SIL` (delete) candidates are sent to the model; with the optional `decision` backend, `LiquidAI/d1-2B` scores every non-protected mail.
   - Decisions are `SIL` (delete) or `TUT` (keep). LLM/analysis errors always fall back to `TUT`.
 - **Safety guards**
   - Emails with attachments are always kept (`TUT`).
@@ -67,6 +67,8 @@ pipx upgrade mailshift
 
 Optional NVIDIA GPU helpers: `pipx install "mailshift[nvidia]"`
 
+Optional LiquidAI d1 decision-model backend: `pipx install "mailshift[decision]"` (or `pip install "mailshift[decision]"`). The `~3.6 GB` weights download from Hugging Face on first use after confirmation; they are under the LFM Open License v1.0 (not OSI-approved, commercial use limited to entities under USD 10M annual revenue).
+
 ### pip
 
 ```bash
@@ -89,7 +91,7 @@ mailshift --help
 python -m pytest tests/ -q
 ```
 
-`requirements.txt` is a shortcut for `pip install -r requirements.txt` (it installs `-e .[dev]`). `uv` works too: `uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -e ".[dev]"`.
+`requirements.txt` is a shortcut for `pip install -r requirements.txt` (it installs `-e .[dev]`). For the optional decision backend use `python -m pip install -e ".[dev,decision]"`. `uv` works too: `uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -e ".[dev]"`.
 
 ---
 
@@ -196,16 +198,13 @@ Pure local matching against the keyword JSON files. Whitelist matches return `TU
 
 ### Pro mode
 
-1. Phase 1 runs the fast heuristic.
-2. Phase 2 sends only `SIL` candidates (and fetches their body previews if needed) to a local LLM.
-3. The model returns JSON with `decision` (`SIL` or `TUT`) and a short reason. Invalid output or request errors fall back to `TUT`.
+Choose a local backend in interactive mode or pass `--llm-backend`:
 
-In interactive mode you choose the backend:
+- **Decision model (optional `decision` extra)**: `LiquidAI/d1-2B` scores **every** mail that is not hard-protected (attachments, whitelist matches, safety guards) and returns `SIL` only when `P(junk) > threshold`. The default threshold is `0.71` (`--decision-threshold` overrides it in `[0, 1]`). On the independent 320-mail multilingual holdout (synthetic repository fixtures, not real mailboxes), model-only `d1-2B` at `0.71` gave **0 false deletes and 0.333 recall**; recall is low by design because the threshold is safety-first, so calibrate on your own mail before lowering it. On first run MailShift announces the `~3.6 GB` Hugging Face download and the **LFM Open License v1.0 (not OSI-approved)** and asks for confirmation. The model's custom code runs with `trust_remote_code=True` pinned to a commit-hash revision; the model is freed after the scan. Any scoring failure keeps the mail (`TUT`) and shows an error panel/count instead of silently reporting a clean inbox. The interactive menu offers the decision model first and marks it recommended only when the optional dependencies are importable; otherwise it shows the install hint and keeps Ollama as the default.
+- **Ollama**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates (and fetches their body previews if needed) to local Ollama. The model returns JSON with `decision` (`SIL` or `TUT`) and a short reason; invalid output or request errors fall back to `TUT`. Non-interactive `--mode pro` defaults to Ollama with `--ollama-model` (default `qwen3.5:2B`). Recommended interactive choices are `qwen3.5:0.8B`, `qwen3.5:2B`, and `qwen3.5:4B`; missing recommended models are downloaded and verified from the selection screen. If Ollama is missing, MailShift offers installation/startup guidance and falls back to Fast mode if it cannot continue.
+- **LM Studio**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates to the local LM Studio server. MailShift lists models from `http://localhost:1234/v1/models`, can start the local server with `lms server start` when available, can trigger a Hugging Face model download through the LM Studio API, and unloads the model after Pro analysis. LM Studio can be installed via `winget` on Windows or `brew install --cask lm-studio` on macOS; on Linux install it manually.
 
-- **Ollama** (selected by default when `--mode pro` is used non-interactively with `--ollama-model`, default `qwen3.5:2B`). Recommended interactive choices are `qwen3.5:0.8B`, `qwen3.5:2B`, and `qwen3.5:4B`; missing recommended models are downloaded and verified from the selection screen. If Ollama is missing, MailShift offers installation/startup guidance and falls back to Fast mode if it cannot continue.
-- **LM Studio**: MailShift lists models from `http://localhost:1234/v1/models`, can start the local server with `lms server start` when available, can trigger Hugging Face model download through the LM Studio API, and unloads the model after Pro analysis. LM Studio can be installed via `winget` on Windows or `brew install --cask lm-studio` on macOS; on Linux install it manually.
-
-Ollama model selection and LM Studio backend selection happen in the interactive Pro-mode flow.
+Ollama model selection and LM Studio / decision backend selection happen in the interactive Pro-mode flow.
 
 ---
 
@@ -239,6 +238,12 @@ mailshift --provider gmail --mode pro \
   --username "you@gmail.com" --password "your-app-password" \
   --ollama-model "qwen3.5:2B"
 
+# Pro mode with the optional LiquidAI/d1-2B decision model
+# (first run asks for confirmation before the ~3.6 GB download)
+mailshift --provider gmail --mode pro \
+  --username "you@gmail.com" --password "your-app-password" \
+  --llm-backend decision --decision-threshold 0.71
+
 # Limit to newest 500 messages and a date range
 mailshift --provider gmail --mode fast \
   --username "you@gmail.com" --password "your-app-password" \
@@ -254,7 +259,7 @@ mailshift --history
 mailshift --list-keywords
 ```
 
-Passing `--mode pro` without `--username`/`--password` still prompts for credentials, but uses Ollama with `--ollama-model` rather than opening the interactive backend/model menu.
+Passing `--mode pro` without `--username`/`--password` still prompts for credentials, but uses the non-interactive backend selection: Ollama with `--ollama-model` by default, or the backend selected with `--llm-backend` (`lmstudio` needs `--lm-studio-model`; `decision` requires the optional `decision` extra).
 
 ### Offline demo
 
@@ -282,6 +287,9 @@ Scans a small built-in set of synthetic sample emails (fictional senders, Englis
 | `--ollama-url TEXT` | Ollama API base URL (default `http://localhost:11434`). |
 | `--ollama-model TEXT` | Ollama model name (default `qwen3.5:2B`). |
 | `--ollama-prompt TEXT` | Custom system prompt for the LLM classifier. |
+| `--llm-backend [ollama\|lmstudio\|decision]` | Pro-mode backend for non-interactive runs (default: `ollama`). `decision` requires the optional `decision` extra. |
+| `--lm-studio-model TEXT` | LM Studio model name for non-interactive `--llm-backend lmstudio` runs. |
+| `--decision-threshold FLOAT` | Decision-model delete threshold in `[0, 1]` (default: `0.71`; `SIL` only when `P(junk) > threshold`). |
 | `-w, --workers INTEGER` | Pro-mode worker count hint; clamped to hardware limits. Not used by Fast mode. |
 | `--power-worker-probe / --no-power-worker-probe` | Enable/disable and save the power-user hardware probe preference for worker tuning. |
 | `--export TEXT` | Export flagged (`SIL`) candidates to a `.csv` or `.json` file. |
@@ -335,7 +343,8 @@ MailShift/
 │   │   └── analyzers/
 │   │       ├── base.py
 │   │       ├── fast.py          # Heuristic keyword analyzer
-│   │       └── pro.py           # Ollama / LM Studio analyzer
+│   │       ├── decision.py      # Optional LiquidAI d1 decision-model backend
+│   │       └── pro.py           # Ollama / LM Studio / decision analyzer
 │   ├── db/database.py           # SQLite cache and fetch checkpoint
 │   ├── models/models.py         # Data models
 │   ├── ui/
@@ -362,8 +371,9 @@ Runtime files (inside the per-user data directory described above): `mailshift.d
 
 ## Privacy & Safety
 
-- **Local analysis**: email subjects, senders, and body previews are processed locally by the heuristic analyzer and, in Pro mode, by your local Ollama/LM Studio endpoint. No email content or credentials are sent to a MailShift cloud service.
-- **Network activity**: the CLI contacts GitHub API or PyPI for the startup version check (metadata only), your chosen IMAP server, and unsubscribe URLs only if you choose to send requests.
+- **Local analysis**: email subjects, senders, and body previews are processed locally by the heuristic analyzer and, in Pro mode, by your local Ollama/LM Studio endpoint or local cached decision model. No email content or credentials are sent to a MailShift cloud service.
+- **Decision model downloads and remote code**: on first use the optional `decision` backend downloads `~3.6 GB` weights from Hugging Face after confirmation. Its `trust_remote_code=True` custom code is executed locally from a commit-hash-pinned revision, and no email content is sent to Hugging Face. The model is under the LFM Open License v1.0 (not OSI-approved).
+- **Network activity**: the CLI contacts GitHub API or PyPI for the startup version check (metadata only), Hugging Face on an approved first decision-model download, your chosen IMAP server, and unsubscribe URLs only if you choose to send requests.
 - **Credentials**: if you save credentials, they go to the OS keyring. Passing `--password` on the command line can expose it in shell history; prefer interactive prompts.
 - **Explicit actions**: scans show results first; deletion or moving to Trash requires choosing an action in the post-scan prompt. Emails with attachments are always kept. LLM/analysis failures default to `TUT`.
 - **Cache and logs**: `mailshift.db` and `logs/` contain email metadata (sender, subject, dates, snippets, decisions) locally. Protect or remove these files if you share a machine.

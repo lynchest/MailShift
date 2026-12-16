@@ -270,7 +270,12 @@ class LLMWorker:
         if self._cancel_event.is_set():
             return idx, ScanResult(mail=candidate.mail, decision="TUT", reason="cancelled")
 
-        llm_cfg = self._cfg.lm_studio if self._cfg.llm_backend == "lm_studio" else self._cfg.ollama
+        if self._cfg.llm_backend == "decision":
+            llm_cfg = self._cfg.decision
+        elif self._cfg.llm_backend == "lm_studio":
+            llm_cfg = self._cfg.lm_studio
+        else:
+            llm_cfg = self._cfg.ollama
         result = pro_analyze(
             candidate.mail,
             llm_cfg,

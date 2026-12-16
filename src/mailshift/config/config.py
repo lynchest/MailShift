@@ -268,6 +268,25 @@ class LMStudioConfig(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+class DecisionConfig(BaseModel):
+    """Settings for the local LiquidAI d1 decision-model backend.
+
+    The threshold is calibrated on the dev split; 0.71 is the safety-first
+    default documented in ``benchmarks/RESULTS.md``. ``revision`` stays
+    ``None`` so the pinned commit hash in ``analyzers.decision`` is used.
+    """
+
+    model: str = "LiquidAI/d1-2B"
+    revision: Optional[str] = None
+    threshold: float = 0.71
+    device: Optional[str] = None
+    torch_dtype: Optional[str] = None
+    local_files_only: bool = False
+    max_body_chars: int = 4000
+
+    model_config = ConfigDict(frozen=True)
+
+
 class RateLimitConfig(BaseModel):
     """Rate limiting and retry settings for IMAP operations."""
     fetch_chunk_size: int = 100   # UIDs per IMAP fetch request
@@ -288,7 +307,8 @@ class AppConfig(BaseModel):
     imap: IMAPConfig
     ollama: OllamaConfig = Field(default_factory=OllamaConfig)
     lm_studio: LMStudioConfig = Field(default_factory=LMStudioConfig)
-    llm_backend: str = "ollama"  # "ollama" or "lm_studio"
+    decision: DecisionConfig = Field(default_factory=DecisionConfig)
+    llm_backend: str = "ollama"  # "ollama", "lm_studio" or "decision"
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
     dry_run: bool = True
     scan_limit: Optional[int] = None

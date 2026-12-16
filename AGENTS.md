@@ -34,11 +34,11 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 **Scan data flow**:
 1. `main.py` + `ui/cli.py` — collect provider, credentials (saved to OS keyring when confirmed), scan mode, LLM backend/model.
-2. `config/config.py` — frozen Pydantic config (`AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`); `PROVIDER_DEFAULTS` maps providers to IMAP hosts; `KeywordManager` loads/compiles keyword JSON.
-3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single IMAP connection despite the name), body prefetch for Pro candidates, delete/trash with retries/expunge.
+2. `config/config.py` — frozen Pydantic config (`AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`, `DecisionConfig`); `PROVIDER_DEFAULTS` maps providers to IMAP hosts; `KeywordManager` loads/compiles keyword JSON.
+3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single IMAP connection despite the name), body prefetch for Pro candidates (in `decision` mode for every mail lacking a body preview), delete/trash with retries/expunge.
 4. `db/database.py` — SQLite header/body cache + fetch checkpoint in the per-user data directory (`mailshift.db` via `utils/paths.py`).
 5. **Fast mode** (`core/analyzers/fast.py`): heuristic only. Decision order: `has_attachment -> whitelist(TUT) -> safety-guard(TUT) -> blacklist(SIL) -> no-match(TUT)`.
-6. **Pro mode** (`core/analyzers/pro.py`): two-phase — Fast runs first, then local LLM (Ollama or LM Studio) is called only for `SIL` candidates; LLM failures fall back to `TUT`.
+6. **Pro mode** (`core/analyzers/pro.py`): two-phase with Ollama or LM Studio — Fast runs first, then local LLM is called only for `SIL` candidates; LLM failures fall back to `TUT`. With `llm_backend="decision"` (`core/analyzers/decision.py`, optional `decision` extra), `LiquidAI/d1-2B` judges every non-hard-protected mail via `decision_analyze` (threshold `SIL` only when `P(junk) > threshold`, default `0.71`); failures fall back to `TUT` with `decision:error:`/`llm-error:` reasons shown as a visible error count/panel.
 7. `core/session.py` — `LLMWorker`, adaptive worker controller, Rich progress handlers.
 8. `ui/styles.py` + `utils/history.py` — result tables; cleanup JSON logs under `logs/`, CSV/JSON export, history viewer.
 9. **Unsubscribe flow** (`utils/unsubscribe.py` + `_prompt_unsubscribe()` in `main.py`): collects HTTP `List-Unsubscribe` URLs from `SIL` candidates, deduplicates by URL, offers auto-all / select / export (`.json` or `.txt`) / skip. Triggered after the post-scan action flow.
@@ -53,7 +53,7 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 - **Decision strings are Turkish**: `"SIL"` (delete), `"TUT"` (keep). Never use English equivalents in `ScanResult.decision`.
 - **`dry_run=True` is the immutable default** (`AppConfig` and `--dry-run/--no-dry-run`). Never change the default; destructive actions must follow explicit user confirmation. In dry run the post-scan menu offers no delete/trash action, `_delete_or_move()` refuses mutations, and `_prompt_unsubscribe()` sends no unsubscribe requests; tell users to re-run with `--no-dry-run`. Interactive users reach live actions by launching the wizard with `--no-dry-run`.
-- **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`. Safety-first.
+- **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`. Safety-first. In decision mode errors must also be counted/printed (`decision:error:`/`llm-error:`); never leave a failed scoring invisible as a clean inbox.
 - **Emails with `has_attachment=True` always return `"TUT"`** (guard in `core/analyzers/fast.py`). Do not remove it.
 - **Fast analyzer text split**: whitelist + safety-guard check `full_text` (subject + sender + body preview); blacklist checks `content_text` (subject + body preview only, sender excluded) to avoid false positives from legitimate automated senders such as `no-reply@github.com`.
 - **Turkish normalization**: `fast._normalize()` replaces `İ` (U+0130) with `i` then lowercases. Regex matches produce lowercase tokens in `ScanResult.reason`.
@@ -61,7 +61,8 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - **`IMAPConfig.password` is `SecretStr`**: always use `.get_secret_value()`, never direct attribute access.
 - **Console output**: use Rich `console` from `mailshift.ui.styles`; avoid bare `print()`. Keep progress labels short/sanitized and prefer ASCII `SIL`/`TUT` tags.
 - **Logger stream**: keep console logs on `sys.stderr` so Rich progress on stdout stays clean.
-- **Frozen models**: `AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`, `RateLimitConfig` are frozen Pydantic models — do not mutate in place.
+- **Frozen models**: `AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`, `DecisionConfig`, `RateLimitConfig` are frozen Pydantic models — do not mutate in place.
+- **Decision backend safety**: default threshold is `0.71` (`SIL` only when `P(junk) > threshold`, equality keeps `TUT`); do not lower it casually — evaluation is on synthetic data with low recall by design. `LiquidD1Provider` uses `trust_remote_code=True`, so it must stay pinned to a commit-hash revision (`PINNED_MODEL_REVISIONS`); never allow unpinned remote code. One cached model instance is shared by the worker pool and inference is serialised with a lock; release it after scanning (`release_decision_backend()`). First-run download (size `~3.6 GB`, LFM Open License v1.0 / not OSI-approved) requires explicit confirmation. Do not edit `core/analyzers/fast.py`, keyword JSONs, or `benchmarks/` for backend wiring.
 - **App data is JSON**; GitHub Actions workflows are YAML; `requirements.txt` delegates to `pyproject.toml` (`-e .[dev]`).
 - **Python 3.10+** compatibility is required (CI matrix includes 3.10).
 
@@ -88,7 +89,9 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 - `pro.py` decision parsing accepts plain-text/JSON-like outputs and normalizes Turkish dotted/dotless `i` (`SİL/SIL/sıl`). Keep the `TUT` fallback when no valid decision is found.
 - `pro.py` uses Ollama `/api/chat` with a JSON decision schema, reads `message.content` first (then `response`), and sends `think: false` plus a higher `num_predict` budget for `qwen3.5` models to avoid empty content from hidden reasoning.
 - LM Studio models are unloaded after Pro analysis via `POST /api/v1/models/unload`. Ollama on Windows often runs without a visible window/tray; `stop_ollama()` uses `taskkill /F /IM ollama.exe` on Windows and `pkill -f ollama` elsewhere.
-- LLM backend selection (`prompt_llm_backend()` in `ui/cli.py`) offers LM Studio (interactive default/recommended) or Ollama; `prompt_mode()` returns `(Mode, model_name, llm_backend, manual_workers)`. Non-interactive `--mode pro` uses Ollama with `--ollama-model`.
+- LLM backend selection (`prompt_llm_backend()` in `ui/cli.py`) offers the optional LiquidAI d1 decision model first (recommended only when `decision_dependencies_available()` is true), LM Studio, and Ollama (default when the extra is absent, with install hint); `prompt_mode()` returns `(Mode, model_name, llm_backend, manual_workers)`. Non-interactive `--mode pro` uses Ollama with `--ollama-model` unless `--llm-backend {ollama,lmstudio,decision}` is passed (`--decision-threshold` for decision, `--lm-studio-model` for LM Studio).
+- In decision mode `_scan_and_analyze` skips the fast phase, fetches body previews for every mail lacking one, and `decision_analyze` handles hard-protected attachment/whitelist/safety-guard mails itself; the cached provider is keyed by `decision|model|threshold|revision` and released in both the scan and `main()` cleanup paths.
+- `is_model_cached()` uses `huggingface_hub.snapshot_download(..., local_files_only=True)`; `decision_dependencies_available()` uses `importlib.util.find_spec` so it never imports torch. Keep CLI output for missing extras (install `.[decision]` / `mailshift[decision]`) and the first-run size/license confirmation panel intact.
 - Recommended Ollama models include `qwen3.5:0.8B` (`%95 Accurate` label); missing recommended models are auto-downloaded/verified from the selection screen. Keep post-install "next steps" guidance visible on fallback-to-fast paths.
 
 ## Current known gaps

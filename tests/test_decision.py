@@ -49,14 +49,14 @@ def _mail(**overrides):
 
 
 def test_default_threshold_is_safety_first():
-    assert DEFAULT_THRESHOLD == 0.95
+    assert DEFAULT_THRESHOLD == 0.71
     assert JUNK_QUESTION["type"] == "noul"
     assert set(JUNK_QUESTION["criteria"]) == {"true", "false"}
 
 
 @pytest.mark.parametrize(
     "probability,expected",
-    [(0.0, "TUT"), (0.5, "TUT"), (0.9499, "TUT"), (0.95, "TUT"), (0.9501, "SIL"), (1.0, "SIL")],
+    [(0.0, "TUT"), (0.5, "TUT"), (0.7099, "TUT"), (0.71, "TUT"), (0.7101, "SIL"), (1.0, "SIL")],
 )
 def test_threshold_only_deletes_above_threshold(probability, expected):
     result = decision_from_probability(_mail(), probability)

@@ -59,6 +59,7 @@ from .i18n import decision_label, set_language, t
 from .config.config import (
     AppConfig,
     DEFAULT_SYSTEM_PROMPT,
+    DecisionConfig,
     LMStudioConfig,
     Mode,
     OllamaConfig,
@@ -90,10 +91,19 @@ from .core.session import (
 )
 from .db.database import save_mails_cache, load_mails_cache_by_uids, clear_checkpoint
 from .core.analyzers.pro import (
+    check_decision_health,
     check_ollama_health,
     check_lm_studio_health,
     close_ollama_session,
+    release_decision_backend,
     unload_lm_studio_models,
+)
+from .core.analyzers.decision import (
+    DEFAULT_MODEL_ID as DECISION_MODEL_ID,
+    DEFAULT_MODEL_LICENSE,
+    DEFAULT_MODEL_SIZE_LABEL,
+    decision_dependencies_available,
+    is_model_cached,
 )
 from .core.analyzers.fast import fast_analyze
 from .ui.styles import (
@@ -283,6 +293,16 @@ def _run_llm_candidate(worker: LLMWorker, payload: tuple[int, ScanResult]) -> tu
     return idx, result, elapsed
 
 
+def _is_decision_error_reason(reason: Optional[str]) -> bool:
+    """Return True when a decision-backend result failed to produce a score."""
+    text = reason or ""
+    return (
+        text.startswith("decision:error")
+        or text.startswith("llm-error")
+        or text == "llm-timeout"
+    )
+
+
 _IMAP_MONTH_TO_NUM = {
     "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
     "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12,
@@ -380,13 +400,17 @@ def ensure_proton_bridge_ready(cfg: AppConfig, max_checks: int = 5) -> bool:
 
 def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
     """Checks LLM backend health and prompts fallback if offline. Returns True if backend is healthy/kept."""
-    is_lm_studio = cfg.llm_backend == "lm_studio"
-    backend_name = "LM Studio" if is_lm_studio else "Ollama"
-    
-    with console.status(t("main.llm.checking", backend_name=backend_name), spinner="dots"):
-        if is_lm_studio:
+    if cfg.llm_backend == "decision":
+        backend_name = t("main.llm.backend.decision")
+        with console.status(t("main.llm.checking", backend_name=backend_name), spinner="dots"):
+            ok, msg = check_decision_health(cfg.decision)
+    elif cfg.llm_backend == "lm_studio":
+        backend_name = "LM Studio"
+        with console.status(t("main.llm.checking", backend_name=backend_name), spinner="dots"):
             ok, msg = check_lm_studio_health(cfg.lm_studio.base_url, selected_model)
-        else:
+    else:
+        backend_name = "Ollama"
+        with console.status(t("main.llm.checking", backend_name=backend_name), spinner="dots"):
             ok, msg = check_ollama_health(cfg.ollama.base_url, selected_model)
 
     if ok:
@@ -396,20 +420,72 @@ def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
     console.print(f"[bold red]✘ {msg}[/bold red]")
     if not Confirm.ask(t("main.llm.continue_without", backend_name=backend_name), default=False):
         sys.exit(1)
-        
+
     console.print(t("main.llm.switched_to_fast"))
     cfg.mode = Mode.FAST
-    cfg.llm_backend = "ollama" if is_lm_studio else cfg.llm_backend # fallback
+    if cfg.llm_backend == "lm_studio":
+        cfg.llm_backend = "ollama"  # fallback
     return False
 
 
-def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry_run, scan_limit, since, before, ollama_url, ollama_model, ollama_prompt, workers, power_worker_probe):
+def _ensure_decision_model_ready(cfg: DecisionConfig) -> bool:
+    """Announce a first-run download (size + license) and require confirmation.
+
+    Returns True when the model is already cached (so the caller can keep the
+    subsequent load offline with ``local_files_only=True``) and False when a
+    confirmed first-run download is needed.
+    """
+    if not decision_dependencies_available():
+        console.print(Panel(
+            t("main.decision.dependency_missing"),
+            title=t("main.decision.dependency_missing_title"),
+            border_style="red",
+            box=box.ROUNDED,
+        ))
+        sys.exit(1)
+    if is_model_cached(cfg.model, cfg.revision):
+        return True
+    console.print(Panel(
+        t(
+            "main.decision.download_body",
+            model=cfg.model,
+            size=DEFAULT_MODEL_SIZE_LABEL,
+            license=DEFAULT_MODEL_LICENSE,
+        ),
+        title=t("main.decision.download_title"),
+        border_style="yellow",
+        box=box.ROUNDED,
+    ))
+    if not Confirm.ask(t("main.decision.download_confirm"), default=True):
+        console.print(t("main.decision.download_declined"))
+        sys.exit(1)
+    return False
+
+
+def _configure_scan(
+    provider, mode, username, password, host, port, use_ssl, dry_run, scan_limit,
+    since, before, ollama_url, ollama_model, ollama_prompt, workers, power_worker_probe,
+    llm_backend=None, decision_threshold=None, lm_studio_model=None,
+):
     """Run the  configure scan stage."""
     # Resolution & Setup
     resolved_provider = Provider(provider) if provider else prompt_provider()
     
     if mode:
-        resolved_mode, selected_model, llm_backend, manual_workers = Mode(mode), ollama_model, "ollama", workers
+        resolved_mode = Mode(mode)
+        manual_workers = workers
+        resolved_backend = (llm_backend or "ollama").lower()
+        if resolved_mode != Mode.PRO:
+            resolved_backend = "ollama"
+            selected_model = ollama_model
+        elif resolved_backend == "decision":
+            selected_model = DECISION_MODEL_ID
+        elif resolved_backend == "lm_studio":
+            selected_model = lm_studio_model or LMStudioConfig().model
+        else:
+            resolved_backend = "ollama"
+            selected_model = ollama_model
+        llm_backend = resolved_backend
     else:
         resolved_mode, selected_model, llm_backend, manual_workers = prompt_mode()
         manual_workers = workers if workers is not None else manual_workers
@@ -434,8 +510,19 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
     before_imap = format_imap_date(before_date)
     
     sys_prompt = ollama_prompt or DEFAULT_SYSTEM_PROMPT
-    ollama_cfg = OllamaConfig(base_url=ollama_url, model=selected_model, system_prompt=sys_prompt)
+    ollama_cfg = OllamaConfig(
+        base_url=ollama_url,
+        model=selected_model if llm_backend == "ollama" else "qwen3.5:2B",
+        system_prompt=sys_prompt,
+    )
     lm_studio_cfg = LMStudioConfig(model=selected_model if llm_backend == "lm_studio" else "", system_prompt=sys_prompt)
+    threshold = DecisionConfig().threshold if decision_threshold is None else float(decision_threshold)
+    decision_cfg = DecisionConfig(threshold=threshold)
+    if resolved_mode == Mode.PRO and llm_backend == "decision":
+        model_cached = _ensure_decision_model_ready(decision_cfg)
+        if model_cached:
+            # Cached weights load offline; only a confirmed first run downloads.
+            decision_cfg = DecisionConfig(threshold=threshold, local_files_only=True)
 
     if power_worker_probe is None:
         stored_probe_pref = get_worker_probe_preference()
@@ -454,7 +541,8 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
 
     cfg = AppConfig(
         provider=resolved_provider, mode=resolved_mode, imap=imap_cfg,
-        ollama=ollama_cfg, lm_studio=lm_studio_cfg, llm_backend=llm_backend,
+        ollama=ollama_cfg, lm_studio=lm_studio_cfg, decision=decision_cfg,
+        llm_backend=llm_backend,
         dry_run=dry_run, scan_limit=scan_limit, since=since_imap,
         before=before_imap, max_workers=resolved_workers,
     )
@@ -463,8 +551,12 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
 
     # Pre-flight Configuration Summary
     sys_info = get_system_info()
+    backend_display = {
+        "lm_studio": "LM Studio",
+        "decision": t("main.llm.backend.decision"),
+    }.get(llm_backend, "Ollama")
     model_display = (
-        t("main.config.mode_pro", backend=("LM Studio" if llm_backend == "lm_studio" else "Ollama"), model=selected_model)
+        t("main.config.mode_pro", backend=backend_display, model=selected_model)
         if resolved_mode == Mode.PRO
         else t("main.config.mode_fast")
     )
@@ -626,16 +718,30 @@ def _verify_pro_candidates(
     cancel_event: threading.Event, worker_plan: WorkerPlan, selected_model: str,
     sys_info: SystemInfo,
 ) -> list[ScanResult]:
-    """Verify heuristic delete candidates with the configured LLM."""
-    if sil_candidates:
-        need_body_mails = [r.mail for r in sil_candidates if not r.mail.body_preview]
+    """Verify heuristic delete candidates with the configured LLM.
+
+    In decision-model mode ``fast_results`` contains every scanned mail (the
+    decision model judges all non-protected mails, not only fast ``SIL``
+    candidates) and ``tut_results`` is empty.
+    """
+    decision_mode = cfg.llm_backend == "decision"
+    candidates = fast_results if decision_mode else sil_candidates
+    if candidates:
+        need_body_mails = [r.mail for r in candidates if not r.mail.body_preview]
         if need_body_mails:
+            if decision_mode:
+                console.print(t("main.decision.fetching_bodies", count=len(need_body_mails)))
             with console.status(t("main.pro.fetching_bodies", count=len(need_body_mails), decision=decision_label("SIL")), spinner="dots"):
                 engine.fetch_body_for_cached_mails(need_body_mails, progress_cb=lambda m: None)
 
         llm_verified: List[ScanResult] = []
         max_workers = max(1, cfg.max_workers or 1)
-        llm_timeout_s = cfg.lm_studio.timeout if cfg.llm_backend == "lm_studio" else cfg.ollama.timeout
+        if cfg.llm_backend == "decision":
+            llm_timeout_s = 120
+        elif cfg.llm_backend == "lm_studio":
+            llm_timeout_s = cfg.lm_studio.timeout
+        else:
+            llm_timeout_s = cfg.ollama.timeout
         adaptive_workers = AdaptiveWorkerController(
             initial_workers=max_workers,
             max_workers=max_workers,
@@ -643,18 +749,27 @@ def _verify_pro_candidates(
             backend=cfg.llm_backend,
             timeout_seconds=llm_timeout_s,
         )
-        indexed_candidates = list(enumerate(sil_candidates))
+        indexed_candidates = list(enumerate(candidates))
 
+        phase2_title = (
+            t("main.decision.phase2_title")
+            if decision_mode
+            else "[bold magenta]Phase 2 | LLM Verification[/bold magenta]"
+        )
         with Progress(
-            SpinnerColumn(), TextColumn("[bold magenta]Phase 2 | LLM Verification[/bold magenta]"),
+            SpinnerColumn(), TextColumn(phase2_title),
             BarColumn(), TaskProgressColumn(), TextColumn("[dim]{task.fields[current]}[/dim]"),
             console=console, transient=True
         ) as progress:
-            task = progress.add_task("llm", total=len(sil_candidates), current="Starting…")
+            task = progress.add_task(
+                "llm",
+                total=len(candidates),
+                current=t("main.decision.starting") if decision_mode else "Starting…",
+            )
             phase2_start = time.perf_counter()
             llm_worker = LLMWorker(cfg=cfg, cancel_event=cancel_event)
 
-            temp_results = [None] * len(sil_candidates)
+            temp_results = [None] * len(candidates)
             done_count = 0
             cursor = 0
 
@@ -682,7 +797,7 @@ def _verify_pro_candidates(
                             icon = decision_label(res.decision)
                             done_count += 1
                             elapsed = max(0.001, time.perf_counter() - phase2_start)
-                            remaining = max(0.0, (len(sil_candidates) - done_count) * (elapsed / done_count))
+                            remaining = max(0.0, (len(candidates) - done_count) * (elapsed / done_count))
                             progress.update(
                                 task,
                                 advance=1,
@@ -697,13 +812,13 @@ def _verify_pro_candidates(
                         except Exception as exc:
                             idx = futures[future]
                             elapsed_s = max(0.0, time.perf_counter() - submitted_at[future])
-                            fallback = ScanResult(mail=sil_candidates[idx].mail, decision="TUT", reason=f"llm-error:{exc}")
+                            fallback = ScanResult(mail=candidates[idx].mail, decision="TUT", reason=f"llm-error:{exc}")
                             temp_results[idx] = fallback
                             adaptive_workers.observe(elapsed_s, fallback.reason)
 
                             done_count += 1
                             elapsed = max(0.001, time.perf_counter() - phase2_start)
-                            remaining = max(0.0, (len(sil_candidates) - done_count) * (elapsed / done_count))
+                            remaining = max(0.0, (len(candidates) - done_count) * (elapsed / done_count))
                             progress.update(
                                 task,
                                 advance=1,
@@ -740,7 +855,20 @@ def _verify_pro_candidates(
             phase2_elapsed_s = max(0.001, time.perf_counter() - phase2_start)
 
         llm_confirmed = sum(1 for r in llm_verified if r.decision == "SIL")
-        console.print(t("main.phase2.done", confirmed=llm_confirmed, rescued=len(llm_verified) - llm_confirmed))
+        if decision_mode:
+            decision_errors = sum(
+                1 for r in llm_verified if _is_decision_error_reason(r.reason)
+            )
+            console.print(
+                t(
+                    "main.decision.done",
+                    scored=len(llm_verified),
+                    junk=llm_confirmed,
+                    errors=decision_errors,
+                )
+            )
+        else:
+            console.print(t("main.phase2.done", confirmed=llm_confirmed, rescued=len(llm_verified) - llm_confirmed))
         phase2_snapshot = adaptive_workers.overall_snapshot()
         console.print(
             t(
@@ -772,13 +900,16 @@ def _verify_pro_candidates(
                     t("main.profile.learning", workers=learned_worker)
                 )
 
-        scan_results = tut_results + llm_verified
+        scan_results = llm_verified if decision_mode else (tut_results + llm_verified)
 
         if cfg.llm_backend == "lm_studio":
             with console.status(t("main.lmstudio.unloading"), spinner="dots"):
                 unload_lm_studio_models(cfg.lm_studio.base_url, selected_model)
+        elif decision_mode:
+            console.print(t("main.decision.releasing"))
+            release_decision_backend()
     else:
-        scan_results = fast_results
+        scan_results = [] if decision_mode else fast_results
 
     return scan_results
 
@@ -792,7 +923,18 @@ def _scan_and_analyze(
     mails = _load_and_fetch_mails(engine, current_uids)
 
     # ---- Analysis Phase ----
-    if cfg.mode == Mode.PRO:
+    if cfg.mode == Mode.PRO and cfg.llm_backend == "decision":
+        # The decision model judges every mail that is not hard-protected.
+        pending = [
+            ScanResult(mail=mail, decision="TUT", reason="decision:pending")
+            for mail in mails
+        ]
+        scan_results = _verify_pro_candidates(
+            engine, cfg, pending, [], [], cancel_event,
+            worker_plan, selected_model, sys_info,
+        )
+
+    elif cfg.mode == Mode.PRO:
         fast_results, sil_candidates, tut_results = _run_fast_analysis(mails)
 
         # Phase 2: LLM Verification
@@ -950,6 +1092,23 @@ def _apply_language(ctx, param, value):
 @click.option("--ollama-url", default="http://localhost:11434", show_default=True, help="Ollama API base URL.")
 @click.option("--ollama-model", default="qwen3.5:2B", show_default=True, help="Ollama model name.")
 @click.option("--ollama-prompt", default=None, help="Custom system prompt for Ollama.")
+@click.option(
+    "--llm-backend",
+    type=click.Choice(["ollama", "lmstudio", "decision"]),
+    default=None,
+    help="Pro mode backend for non-interactive runs (default: ollama).",
+)
+@click.option(
+    "--lm-studio-model",
+    default=None,
+    help="LM Studio model name for non-interactive runs.",
+)
+@click.option(
+    "--decision-threshold",
+    type=click.FloatRange(0.0, 1.0),
+    default=None,
+    help="Delete only when P(junk) is above this threshold (default: 0.71).",
+)
 @click.option("--uninstall", is_flag=True, help="Remove MailShift user data (database, logs, settings, saved credentials).")
 @click.option("--demo", is_flag=True, help="Run offline demo with built-in synthetic sample messages.")
 @click.option("--history", is_flag=True, help="Show cleanup history from log files.")
@@ -977,6 +1136,9 @@ def main(
     export_file: Optional[str], workers: Optional[int],
     power_worker_probe: Optional[bool],
     demo: bool = False,
+    llm_backend: Optional[str] = None,
+    lm_studio_model: Optional[str] = None,
+    decision_threshold: Optional[float] = None,
 ) -> None:
     """MailShift | privacy-first newsletter purger for Gmail, Proton Mail, and IMAP providers."""
     if demo:
@@ -997,6 +1159,8 @@ def main(
     cfg, worker_plan, selected_model, sys_info, power_worker_probe_enabled = _configure_scan(
         provider, mode, username, password, host, port, use_ssl, dry_run, scan_limit,
         since, before, ollama_url, ollama_model, ollama_prompt, workers, power_worker_probe,
+        llm_backend=llm_backend, decision_threshold=decision_threshold,
+        lm_studio_model=lm_studio_model,
     )
 
     # Core Execution Initialization
@@ -1027,10 +1191,33 @@ def main(
                 stats.marked_for_deletion += 1
                 stats.marked_size_bytes += r.mail.size_bytes
 
+        decision_errors = [
+            r for r in scan_results
+            if cfg.llm_backend == "decision"
+            and _is_decision_error_reason(r.reason)
+        ]
+        if decision_errors:
+            stats.errors.extend(r.reason for r in decision_errors)
+            first_error = decision_errors[0]
+            console.print(Panel(
+                t(
+                    "main.decision.errors",
+                    count=len(decision_errors),
+                    subject=clean_text(first_error.mail.subject, max_len=40),
+                    reason=first_error.reason,
+                ),
+                title=t("main.decision.errors_title"),
+                border_style="red",
+                box=box.ROUNDED,
+            ))
+
         # ---- Display and Action ----
         to_delete = [r for r in scan_results if r.decision == "SIL"]
 
         if not to_delete:
+            if decision_errors:
+                console.print(t("main.decision.no_junk_with_errors", count=len(decision_errors)))
+                return
             return console.print(Panel(t("main.no_junk"), border_style="green", box=box.ROUNDED))
             
         _display_results(to_delete, stats, cfg, export_file)
@@ -1055,6 +1242,8 @@ def main(
                 cleanup_ollama_if_it_was_started_by_us(model_name=cfg.ollama.model)
             elif cfg.llm_backend == "lm_studio":
                 unload_lm_studio_models(cfg.lm_studio.base_url, cfg.lm_studio.model)
+            elif cfg.llm_backend == "decision":
+                release_decision_backend()
 
         close_ollama_session()
         cleanup_lm_studio_if_it_was_started_by_us()

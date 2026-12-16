@@ -38,6 +38,8 @@ License note:
 
 from __future__ import annotations
 
+import importlib.util
+import gc
 import math
 import threading
 from typing import Any, Iterable, Protocol, Sequence, runtime_checkable
@@ -45,10 +47,15 @@ from typing import Any, Iterable, Protocol, Sequence, runtime_checkable
 from ...models.models import MailMeta, ScanResult
 from .fast import fast_analyze
 
-# Safety-first default: only delete when the model is very confident the mail
-# is junk. Calibration thresholds should be tuned on application data; 0.95 is
-# intentionally conservative to minimise false deletions.
-DEFAULT_THRESHOLD = 0.95
+# Dev-split calibrated default. The model is a safety-first filter: only delete
+# when P(junk) is above this threshold. On the independent multilingual holdout
+# (synthetic data) 0.71 produced 0 false deletes with 0.333 recall. Recall is
+# low by design; calibrate on your own mail before lowering it.
+DEFAULT_THRESHOLD = 0.71
+
+# Approximate download size for the default 2B model (bf16 weights + code).
+DEFAULT_MODEL_SIZE_LABEL = "~3.6 GB"
+DEFAULT_MODEL_LICENSE = "LFM Open License v1.0 (not OSI-approved)"
 
 # Verified commit hashes from the Hugging Face API (model cards checked
 # 2026-12-16). Pin revisions because trust_remote_code executes remote code.
@@ -91,6 +98,41 @@ class JunkProbabilityProvider(Protocol):
 
     def score(self, meta: MailMeta) -> float:
         ...
+
+
+def decision_dependencies_available() -> bool:
+    """Return True when the optional decision-extra packages are importable.
+
+    Checks every package declared by the ``decision`` extra (torch,
+    transformers, torchvision, pillow) via ``find_spec`` so the check stays
+    cheap and never imports torch.
+    """
+    return all(
+        importlib.util.find_spec(name) is not None
+        for name in ("torch", "transformers", "torchvision", "PIL")
+    )
+
+
+def is_model_cached(
+    model_id: str = DEFAULT_MODEL_ID,
+    revision: str | None = None,
+) -> bool:
+    """Return True when the model snapshot is already in the Hugging Face cache."""
+    if revision is None:
+        revision = PINNED_MODEL_REVISIONS.get(model_id)
+    if not revision:
+        return False
+    try:
+        from huggingface_hub import snapshot_download
+
+        snapshot_download(
+            model_id,
+            revision=revision,
+            local_files_only=True,
+        )
+        return True
+    except Exception:
+        return False
 
 
 def is_valid_threshold(threshold: Any) -> bool:
@@ -244,9 +286,10 @@ class LiquidD1Provider:
     """LiquidAI d1 ``system_one`` provider (optional torch/transformers extra).
 
     ``AutoModel.from_pretrained(..., trust_remote_code=True)`` runs the model
-    card's custom Python code. A commit-hash revision is mandatory: known
-    LiquidAI d1 models default to :data:`PINNED_MODEL_REVISIONS`; other model
-    IDs must pass an explicit non-empty committed revision string.
+    card's custom Python code. A full 40-character commit-hash revision is
+    mandatory: known LiquidAI d1 models default to
+    :data:`PINNED_MODEL_REVISIONS`; other model IDs must pass an explicit
+    commit-hash revision string.
     """
 
     def __init__(
@@ -262,13 +305,17 @@ class LiquidD1Provider:
         if revision is None:
             revision = PINNED_MODEL_REVISIONS.get(model_id)
         revision = (revision or "").strip()
-        if not revision:
+        if not (
+            len(revision) == 40
+            and all(ch in "0123456789abcdefABCDEF" for ch in revision)
+        ):
             raise ValueError(
-                "A pinned commit-hash revision is required when loading a "
-                "remote-code decision model with trust_remote_code=True."
+                "A full 40-character commit-hash revision is required when "
+                "loading a remote-code decision model with "
+                "trust_remote_code=True."
             )
         self.model_id = model_id
-        self.revision = revision
+        self.revision = revision.lower()
         self.device = device
         self.torch_dtype = torch_dtype
         self.local_files_only = local_files_only
@@ -276,6 +323,9 @@ class LiquidD1Provider:
         self._model: Any = None
         self._torch: Any = None
         self._load_lock = threading.Lock()
+        # A single model instance is shared by the worker pool; inference is
+        # serialised because the model is not documented as thread-safe.
+        self._inference_lock = threading.Lock()
 
     def _load(self) -> tuple[Any, Any]:
         if self._model is not None:
@@ -325,11 +375,12 @@ class LiquidD1Provider:
             return self._model, self._torch
 
     def score(self, meta: MailMeta) -> float:
-        model, torch = self._load()
-        state = build_mail_state(meta, self.max_body_chars)
-        questions = {JUNK_QUESTION_NAME: JUNK_QUESTION}
-        with torch.inference_mode():
-            output = model.system_one(state, questions)
+        with self._inference_lock:
+            model, torch = self._load()
+            state = build_mail_state(meta, self.max_body_chars)
+            questions = {JUNK_QUESTION_NAME: JUNK_QUESTION}
+            with torch.inference_mode():
+                output = model.system_one(state, questions)
         return extract_junk_probability(output)
 
     def score_many(
@@ -345,18 +396,19 @@ class LiquidD1Provider:
         if batch_size <= 1:
             return [self.score(meta) for meta in metas]
 
-        model, torch = self._load()
         questions = {JUNK_QUESTION_NAME: JUNK_QUESTION}
         results: list[float] = []
-        for start in range(0, len(metas), batch_size):
-            chunk = metas[start : start + batch_size]
-            requests = [
-                (build_mail_state(meta, self.max_body_chars), {JUNK_QUESTION_NAME: JUNK_QUESTION})
-                for meta in chunk
-            ]
-            with torch.inference_mode():
-                outputs = model.system_one_batch(requests)
-            results.extend(extract_junk_probability(output) for output in outputs)
+        with self._inference_lock:
+            model, torch = self._load()
+            for start in range(0, len(metas), batch_size):
+                chunk = metas[start : start + batch_size]
+                requests = [
+                    (build_mail_state(meta, self.max_body_chars), questions)
+                    for meta in chunk
+                ]
+                with torch.inference_mode():
+                    outputs = model.system_one_batch(requests)
+                results.extend(extract_junk_probability(output) for output in outputs)
         return results
 
     def score_all(
@@ -365,3 +417,20 @@ class LiquidD1Provider:
         batch_size: int = 1,
     ) -> list[float]:
         return self.score_many(list(metas), batch_size=batch_size)
+
+    def close(self) -> None:
+        """Wait for any inference, then drop the loaded model and cache."""
+        with self._inference_lock:
+            with self._load_lock:
+                torch = self._torch
+                self._model = None
+                self._torch = None
+        if torch is not None:
+            try:
+                if hasattr(torch, "mps") and torch.backends.mps.is_available():
+                    torch.mps.empty_cache()
+                elif torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
+        gc.collect()

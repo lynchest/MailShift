@@ -1,10 +1,42 @@
 # Decision-model backend (LiquidAI d1)
 
 `mailshift.core.analyzers.decision` adds a zero-output-token classifier backend
-as an alternative to the generative Pro-mode LLM pass. It is **not wired into
-the CLI yet**.
+as an alternative to the generative Pro-mode LLM pass. It is wired into the CLI
+as the optional `decision` Pro-mode backend (`--llm-backend decision`, or the
+first interactive backend entry when the extra is importable).
 
-## Usage
+## Product wiring
+
+- `--mode pro --llm-backend decision` (non-interactive) or choosing the decision
+  model in the Pro-menu selects `LiquidAI/d1-2B` with a safety-first threshold of
+  `0.71` by default; `--decision-threshold` overrides it in `[0, 1]`.
+- Unlike the Ollama/LM Studio Pro path (which only verifies fast `SIL`
+  candidates), this backend runs `decision_analyze` for **every** mail that is
+  not hard-protected (attachment, whitelist, safety guard). Body previews are
+  fetched for every mail lacking one before scoring.
+- One model instance is cached and shared by the worker pool; inference is
+  serialised with a lock, so parallel workers cannot call the model
+  concurrently. The cached model and its memory are released after the scan and
+  in the CLI cleanup path.
+- A first run announces the download size (`~3.6 GB`) and the non-OSI
+  **LFM Open License v1.0**, and requires confirmation before loading. Missing
+  dependencies print the install command (`pip install -e ".[decision]"` or
+  `pip install "mailshift[decision]"`). If the extra is absent in the
+  interactive menu, the decision entry is shown as not installed and Ollama
+  remains the default.
+- Every scoring failure returns `TUT` with a `decision:error:`/`llm-error:`
+  reason; the CLI shows an error panel and count instead of silently reporting
+  a clean inbox.
+
+**Honest evaluation caveat:** all measurements are on synthetic repository
+fixtures, not real mailboxes. On the independent 320-mail multilingual holdout,
+`d1-2B` model-only at threshold `0.71` (chosen on the English dev split) gave
+**0 false deletes and 0.333 recall**; the verify-only setup scored 0 false
+deletes and 0.200 recall, while fast rules alone gave 12 false deletes. Recall is
+low by design because the threshold is safety-first. Calibrate on your own mail
+before lowering it.
+
+## Library usage
 
 Install the optional dependencies:
 
