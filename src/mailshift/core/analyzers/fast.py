@@ -234,6 +234,55 @@ _TRANSACTIONAL_PATTERN = re.compile(
         (?:request|talebi\w*)\b.{0,40}
         (?:processed|received|complete|confirmed|al[ıi]nd[ıi]|tamamlan|onaylan)
         |
+        # Account and service notices seen on a real mailbox (verb-first password
+        # phrasing, sign-up confirmation, quota, deletion and expiry warnings)
+        \b(?:reset|recover|change|set)\s+(?:your\s+|a\s+new\s+)?(?:\w+\s+)?password\b
+        |
+        \b(?:[şs]ifre|parola)\s*(?:talebi|iste[ğg]i|s[ıi]f[ıi]rlama)\w*
+        |
+        \byeni\s+(?:[şs]ifre|parola)\w*|\b(?:[şs]ifreniz|parolan[ıi]z)\b
+        |
+        \bgiri[şs]in(?:i|izi)?\s+do[ğg]rula\w*|\byeni\s+konumdan\b
+        |
+        \b(?:confirm|activate|verify)\s+(?:your\s+)?(?:\w+\s+)?(?:account|e-?mail)\b
+        |
+        \bone\s+more\s+step\b
+        |
+        \b(?:[üu]yelik|hesap|hesab[ıi]n[ıi]z[ıi]?)\s+(?:onay|aktivasyon|aktifle[şs]tir|etkinle[şs]tir)\w*
+        |
+        \baccount\s+activation\b
+        |
+        \b(?:iade\s+talebi\w*|return\s+request)\b
+        |
+        \bdepolama\s+(?:alan[ıi]|s[ıi]n[ıi]r[ıi]|kotas[ıi])\w*.{0,40}(?:dol|a[şs]t|a[şs][ıi]ld|bit|t[üu]ken)
+        |
+        \b(?:storage\s+(?:is\s+)?(?:almost\s+)?(?:full|limit|quota)|out\s+of\s+storage)\b
+        |
+        \b(?:reached|exceeded)\s+your\b.{0,30}\b(?:limit|quota)\b
+        |
+        \bkota\w*\s+(?:doldu|a[şs][ıi]ld[ıi])
+        |
+        \baction\s+(?:required|needed)\b
+        |
+        \b(?:was|has\s+been|will\s+be)\s+(?:deleted|removed|suspended|deactivated)\b
+        |
+        \b(?:sunucu|hesap|hesab[ıi]n[ıi]z|dosya)\w*\s+(?:silme|silinecek|silindi|silinmek)\w*
+        |
+        \b(?:ba[ğg]lant\w*|dosya\w*)\b.{0,40}\bs[üu]resi\b.{0,30}\bdol\w*
+        |
+        \b(?:link|file|transfer)\b.{0,30}\b(?:expires|expiring|will\s+expire)\b
+        |
+        \btransfer\s+ba[ğg]lant[ıi]\w*.{0,30}olu[şs]turul\w*
+        |
+        \bplan[ıi]n?[ıi]?\s+etkinle[şs]tir(?:di|ild)\w*|\bpremium\s+[üu]yesisiniz\b
+        |
+        \b[üu]yeli[ğg]in(?:iz)?(?:le)?\s+(?:ilgili|hakk[ıi]nda)\b
+        |
+        \b[çc]ocu[ğg]\w*\s+cihaz\w*|\byour\s+child(?:'s|’s)?\s+(?:device|account)\b
+        |
+        # Someone sent this recipient a message
+        \b(?:bir\s+)?mesaj\s+g[öo]nderdi\b|\bsent\s+you\s+a\s+(?:new\s+)?(?:direct\s+)?message\b
+        |
         # Legal, policy and contract notices
         \b(?:new|updated|revised)\s+community\s+guidelines\b
         |
