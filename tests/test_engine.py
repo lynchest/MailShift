@@ -448,6 +448,14 @@ def test_extract_body_preview_empty_on_no_content():
     assert result == ""
 
 
+def test_extract_body_preview_unknown_charset_falls_back():
+    msg = Message()
+    msg["Content-Type"] = "text/plain; charset=x-unknown-bogus"
+    msg.set_payload("Hello body")
+    result = _extract_body_preview(msg)
+    assert result == "Hello body"
+
+
 # ---------------------------------------------------------------------------
 # _has_attachment helpers
 # ---------------------------------------------------------------------------

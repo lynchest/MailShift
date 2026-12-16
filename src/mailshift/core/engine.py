@@ -85,13 +85,28 @@ def _has_preexisting_deleted(conn: IMAPConnection) -> bool:
     return bool(data and data[0].strip())
 
 
+def _decode_bytes(data: bytes, charset: str | None = None) -> str:
+    encoding = charset or "utf-8"
+    try:
+        return data.decode(encoding, errors="replace")
+    except (LookupError, TypeError):
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            return data.decode("latin-1", errors="replace")
+
+
 def _decode_header_value(raw: str | bytes | None) -> str:
     if not raw:
         return ""
     raw = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    try:
+        parts = email.header.decode_header(raw)
+    except Exception:
+        return raw
     return " ".join(
-        p.decode(c or "utf-8", errors="replace") if isinstance(p, bytes) else str(p)
-        for p, c in email.header.decode_header(raw)
+        _decode_bytes(p, c) if isinstance(p, bytes) else str(p)
+        for p, c in parts
     )
 
 
@@ -120,9 +135,7 @@ def _extract_body_preview(msg: Message, max_chars: int = 500) -> str:
         if ct in ("text/plain", "text/html") and (
             payload := part.get_payload(decode=True)
         ):
-            decoded = payload.decode(
-                part.get_content_charset() or "utf-8", errors="replace"
-            )
+            decoded = _decode_bytes(payload, part.get_content_charset())
             if ct == "text/plain" and not text_body:
                 text_body = decoded
             elif ct == "text/html" and not html_body:
