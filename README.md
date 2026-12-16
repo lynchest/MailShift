@@ -317,6 +317,8 @@ Keywords are matched as escaped literals, case-insensitively (not as regular exp
 
 Mutable user data lives in a per-user data directory: `%LOCALAPPDATA%\MailShift` on Windows, `~/Library/Application Support/MailShift` on macOS, and `$XDG_DATA_HOME/mailshift` (fallback `~/.local/share/mailshift`) on Linux. Set `MAILSHIFT_DATA_DIR` to override it. On first use MailShift seeds `whitelist.json` and `blacklist.json` from the packaged defaults and copies any legacy files from an older repo-root or package-directory location without deleting the originals; your edits are stored in the user data directory.
 
+If Git blocks an upgrade because you edited the tracked keyword lists in the old checkout, keep that checkout and create a fresh one. Copy your edited keyword lists to the new checkout before running MailShift there for the first time. MailShift will copy them to the user data directory.
+
 ---
 
 ## Unsubscribe Assistant
