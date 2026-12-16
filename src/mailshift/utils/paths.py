@@ -1,9 +1,18 @@
 from pathlib import Path
 
-# The project root is two levels up from this file (src/mailshift/utils/paths.py)
-# We use .resolve() to ensure ROOT_DIR is the canonical path, which is
-# necessary for correct comparison via .is_relative_to() in systems with symlinks.
-ROOT_DIR = Path(__file__).parent.parent.parent.parent.resolve()
+# Resolve the package directory first. In a source checkout this file lives at
+# <repo>/src/mailshift/utils/paths.py, so the project root is two levels above
+# the package directory. In an installed wheel it lives in site-packages and
+# the project markers are absent; fall back to the package directory, which
+# also contains the bundled default keyword files.
+_PACKAGE_DIR = Path(__file__).resolve().parent.parent
+_SOURCE_ROOT = _PACKAGE_DIR.parent.parent.resolve()
+
+if (_SOURCE_ROOT / "pyproject.toml").is_file() and (_SOURCE_ROOT / "src" / "mailshift").is_dir():
+    ROOT_DIR = _SOURCE_ROOT
+else:
+    ROOT_DIR = _PACKAGE_DIR
+
 
 def get_path(relative_path: str) -> Path:
     """Get absolute path relative to the project root and prevent path traversal."""

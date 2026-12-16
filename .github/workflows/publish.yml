@@ -48,6 +48,8 @@ jobs:
           python -m venv /tmp/mailshift-wheel-test
           /tmp/mailshift-wheel-test/bin/python -m pip install dist/*.whl
           /tmp/mailshift-wheel-test/bin/mailshift --help
+          /tmp/mailshift-wheel-test/bin/python -c 'from mailshift.config.config import list_keywords; w, b = list_keywords(); assert w and b, "bundled keyword lists missing"'
+          /tmp/mailshift-wheel-test/bin/mailshift --list-keywords
       - name: Publish package to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:

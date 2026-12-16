@@ -1,0 +1,84 @@
+name: Bug report
+description: Report a reproducible problem with MailShift.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Do not include passwords, tokens, real email content, or unredacted logs/database files. For security vulnerabilities, use the private advisory link in SECURITY.md instead.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `mailshift ...`
+        2. Choose ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MailShift version or commit
+      description: Output of `pip show mailshift` or the Git commit hash.
+      placeholder: "1.0.2 / commit abc1234"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.13.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11, macOS 15, Ubuntu 24.04, ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Mail provider
+      options:
+        - Gmail
+        - Proton Mail (Bridge)
+        - Custom IMAP
+        - Not applicable
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Scan mode
+      options:
+        - Fast
+        - Pro (Ollama)
+        - Pro (LM Studio)
+        - CLI utility flag (--history, keywords, etc.)
+        - Not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized output
+      description: Relevant terminal output or `logs/mailshift.log` lines with credentials and personal data removed.
+      render: text
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed passwords, tokens, personal email data, and local databases/logs from this report.
+          required: true
