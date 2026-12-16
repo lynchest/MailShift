@@ -6,15 +6,34 @@ Only `v1.0.2` is tagged in git; earlier versions reflect release markers that ap
 
 ## Unreleased
 
+### Added
+- Optional decision-model Pro backend (`--llm-backend decision`, `LiquidAI/d1-2B`, `decision` extra) with a pinned model revision and a first-download confirmation.
+- Offline demo (`mailshift --demo`) that needs no account or network.
+- IMAP presets for iCloud, Yahoo, Fastmail, Zoho, GMX and Mail.com (checked against provider documentation, not against live accounts).
+- English interface by default, Turkish with `--lang tr` or `MAILSHIFT_LANG=tr`.
+- Evaluation data (synthetic), benchmark scripts and results under `benchmarks/`.
+
+### Fixed
+- Dry run now blocks deletion, trashing and unsubscribe requests.
+- Delete/trash re-check `UIDVALIDITY` and abort when it changed or cannot be verified.
+- A refused or failed expunge no longer leaves our `\Deleted` flags behind.
+- Cache and checkpoints are scoped by account, mailbox and `UIDVALIDITY`.
+- `--uninstall` removes only MailShift user data, after confirmation.
+- Fast mode keeps far more transactional and personal mail.
+- Attachment detection, unknown charset handling, export overwrite and CSV formula injection.
+
 ### Security
-- Phase 1 security fixes.
-- Phase 2: SSRF IP pinning and account-scoped checkpoints.
+- Cleartext IMAP login is refused for non-loopback hosts (`MAILSHIFT_ALLOW_PLAINTEXT=1` overrides).
+- Unsubscribe URL tokens are redacted from logs and more non-public address ranges are blocked; self-update is limited to official clones.
+- SSRF IP pinning for unsubscribe requests.
 
 ### Changed
-- Refactored scan orchestration and `main()` into smaller helpers.
-- Moved packaging configuration into `pyproject.toml` and added GitHub Actions CI/publish workflows; test fakes are compatible with Python 3.10.
-- Wheel builds now bundle `blacklist.json` and `whitelist.json`, and an installed wheel resolves its data root to the package directory so default keywords are available.
-- Documentation overhaul: concise verified README, contributing guidance, security policy, changelog, and issue/PR templates. Removed obsolete one-off verification/evaluation scripts, stale benchmark report, and the manual `publish.py` script.
+- User data lives in a per-user data directory; older files are copied there, never deleted.
+- License file is now MIT, matching the README and package metadata.
+- Refactored scan orchestration, moved packaging into `pyproject.toml`, added CI and publish workflows, rewrote documentation and added contribution/security files.
+
+### Upgrade note
+- Keyword lists are copied into your data directory once. If you have lists from an older version, compare them with the new defaults: the old, broader blacklist deletes more legitimate mail.
 
 ## 1.0.2 – 2026-09-09
 
