@@ -171,6 +171,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "engine.uidvalidity_changed": "Mailbox UIDVALIDITY changed; operation cancelled to avoid deleting the wrong messages.",
         "engine.foreign_deleted": "Other messages are marked for deletion on the server; expunge cancelled for safety.",
         "engine.preexisting_deleted": "Pre-existing deleted messages found; operation cancelled to protect existing messages.",
+        "engine.flags_cleanup_failed": "Removing temporary deletion flags after cancellation failed; affected messages may remain marked for deletion on the server.",
         # history
         "history.title": "[bold cyan]Cleanup History[/bold cyan]",
         "history.empty": "[yellow]No cleanup history found yet.[/yellow]",
@@ -456,6 +457,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "engine.uidvalidity_changed": "Posta kutusu UIDVALIDITY değeri değişti; yanlış iletileri silmemek için işlem iptal edildi.",
         "engine.foreign_deleted": "Sunucuda silinmek üzere işaretlenmiş başka iletiler var; güvenlik için expunge iptal edildi.",
         "engine.preexisting_deleted": "Önceden silinmiş iletiler bulundu; mevcut iletileri korumak için işlem iptal edildi.",
+        "engine.flags_cleanup_failed": "İptalden sonra geçici silme işaretleri kaldırılamadı; etkilenen iletiler sunucuda silinmek üzere işaretli kalmış olabilir.",
         # history
         "history.title": "[bold cyan]Temizlik Geçmişi[/bold cyan]",
         "history.empty": "[yellow]Henüz temizlik geçmişi bulunamadı.[/yellow]",

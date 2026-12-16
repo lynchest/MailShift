@@ -3,14 +3,25 @@ from __future__ import annotations
 
 import ssl
 
-from mailshift.config.config import AppConfig, Mode, Provider, build_imap_config
+from mailshift.config.config import (
+    AppConfig,
+    Mode,
+    Provider,
+    RateLimitConfig,
+    build_imap_config,
+)
 from mailshift.core import engine as engine_module
 from mailshift.core.engine import MailEngine
 
 
-def _cfg() -> AppConfig:
+def _cfg(rate_limit: RateLimitConfig | None = None) -> AppConfig:
     imap = build_imap_config(Provider.GMAIL, "u@g.com", "p")
-    return AppConfig(provider=Provider.GMAIL, mode=Mode.FAST, imap=imap)
+    return AppConfig(
+        provider=Provider.GMAIL,
+        mode=Mode.FAST,
+        imap=imap,
+        **({"rate_limit": rate_limit} if rate_limit is not None else {}),
+    )
 
 
 class _FakeIMAP:
@@ -115,3 +126,84 @@ def test_regression_reconnect_without_uidvalidity_aborts(monkeypatch):
     assert "\\Deleted" not in new.messages.get("1", {}).get("flags", set())
     assert engine.action_cancel_reason is not None
     assert "UIDVALIDITY" in engine.action_cancel_reason
+
+
+def test_regression_expunge_refusal_clears_only_our_deleted_flags():
+    """When guarded global EXPUNGE refuses, our \\Deleted flags are undone; foreign ones stay."""
+    conn = _FakeIMAP(uidvalidity="10", capabilities=(b"IMAP4REV1",))
+    conn.messages = {
+        "1": {"subject": "ours", "flags": set()},
+        "999": {"subject": "foreign", "flags": {"\\Deleted"}},
+    }
+    searches = []
+
+    def uid(command, uids, *args):
+        command = command.upper()
+        if command == "SEARCH":
+            searches.append(uids)
+            # Pre-check sees no deleted flags; before expunge another client flagged 999.
+            return ("OK", [b"" if len(searches) == 1 else b"1 999"])
+        if command == "STORE":
+            mode = args[0].upper()
+            for uid_value in uids.split(","):
+                flags = conn.messages.setdefault(uid_value, {}).setdefault("flags", set())
+                if mode == "+FLAGS":
+                    flags.add("\\Deleted")
+                elif mode == "-FLAGS":
+                    flags.discard("\\Deleted")
+                else:
+                    raise AssertionError(mode)
+            return ("OK", [b""])
+        raise AssertionError(command)
+
+    conn.uid = uid
+    conn.expunge = lambda: (_ for _ in ()).throw(AssertionError("expunge must not run"))
+    engine = MailEngine(_cfg())
+    engine._conn = conn
+    engine._uidvalidity = "10"
+
+    result = engine.delete_mails(["1"])
+
+    assert result == []
+    assert conn.expunged is False
+    assert "\\Deleted" not in conn.messages["1"]["flags"]
+    assert "\\Deleted" in conn.messages["999"]["flags"]
+    assert engine.action_cancel_reason is not None
+
+
+def test_regression_expunge_refusal_reports_failed_flag_cleanup():
+    """If undoing our \\Deleted flags fails, the cancellation reason says so clearly."""
+    conn = _FakeIMAP(uidvalidity="10", capabilities=(b"IMAP4REV1",))
+    conn.messages = {"1": {"subject": "ours", "flags": set()}}
+    searches = []
+
+    def uid(command, uids, *args):
+        command = command.upper()
+        if command == "SEARCH":
+            searches.append(uids)
+            return ("OK", [b"" if len(searches) == 1 else b"1 999"])
+        if command == "STORE":
+            mode = args[0].upper()
+            if mode == "-FLAGS":
+                return ("NO", [b"cannot clear flags"])
+            for uid_value in uids.split(","):
+                conn.messages.setdefault(uid_value, {}).setdefault("flags", set()).add(
+                    "\\Deleted"
+                )
+            return ("OK", [b""])
+        raise AssertionError(command)
+
+    conn.uid = uid
+    conn.expunge = lambda: (_ for _ in ()).throw(AssertionError("expunge must not run"))
+    rl = RateLimitConfig(max_retries=1, retry_backoff=0.0)
+    engine = MailEngine(_cfg(rate_limit=rl))
+    engine._conn = conn
+    engine._uidvalidity = "10"
+
+    result = engine.delete_mails(["1"])
+
+    assert result == []
+    assert "\\Deleted" in conn.messages["1"]["flags"]
+    reason = (engine.action_cancel_reason or "").lower()
+    assert "flags" in reason or "cleanup" in reason or "deleted" in reason
+    assert "cleanup" in reason or "temporary deletion flags" in reason or "removing" in reason

@@ -926,6 +926,40 @@ class MailEngine:
                 raise _ActionAbortError(message)
         return _expunge_uids(self._conn, uids)
 
+    def _clear_deleted_flags(self, uids: list[str], label: str) -> bool:
+        """Remove only the \\Deleted flag we added to *uids* after a failed action."""
+        if not uids:
+            return True
+        uid_str = ",".join(uids)
+
+        def _unflag():
+            status, _ = self._conn.uid("store", uid_str, "-FLAGS", r"(\Deleted)")
+            if status != "OK":
+                raise RuntimeError(f"STORE -FLAGS returned {status}")
+
+        try:
+            _with_retry(
+                _unflag,
+                self._rl,
+                label=label,
+                on_error=lambda exc, attempt, lbl=label: self._recover_connection(
+                    exc, lbl, attempt
+                ),
+            )
+            log.info(f"Cleared temporary \\Deleted flags for {len(uids)} messages")
+            return True
+        except Exception as exc:
+            message = t("engine.flags_cleanup_failed")
+            if self.action_cancel_reason:
+                self.action_cancel_reason = f"{self.action_cancel_reason} {message}"
+            else:
+                self.action_cancel_reason = message
+            log.error(
+                f"Could not clear \\Deleted flags for UIDs {uid_str} after "
+                f"cancellation: {exc}. {message}"
+            )
+            return False
+
     def delete_mails(
         self,
         uids: list[str],
@@ -989,6 +1023,7 @@ class MailEngine:
                 time.sleep(rl.chunk_delay)
 
         if self.action_cancel_reason:
+            self._clear_deleted_flags(deleted, "delete flag cleanup")
             return []
         if not deleted:
             return []
@@ -1005,9 +1040,11 @@ class MailEngine:
             )
         except _ActionAbortError as exc:
             log.error(f"Delete expunge aborted: {exc}")
+            self._clear_deleted_flags(deleted, "delete flag cleanup")
             return []
         except Exception as exc:
             log.error(f"Delete expunge failed after retries: {exc}")
+            self._clear_deleted_flags(deleted, "delete flag cleanup")
             return []
 
         log.info(f"Deleted {len(deleted)} messages successfully")
@@ -1202,6 +1239,7 @@ class MailEngine:
                 time.sleep(rl.chunk_delay)
 
         if self.action_cancel_reason:
+            self._clear_deleted_flags(moved, "trash flag cleanup")
             return []
         if not moved:
             return []
@@ -1212,9 +1250,11 @@ class MailEngine:
             )
         except _ActionAbortError as exc:
             log.error(f"Trash expunge aborted: {exc}")
+            self._clear_deleted_flags(moved, "trash flag cleanup")
             return []
         except Exception as exc:
             log.error(f"Trash expunge failed after retries: {exc}")
+            self._clear_deleted_flags(moved, "trash flag cleanup")
             return []
 
         log.info(f"Moved {len(moved)} messages to trash successfully")
