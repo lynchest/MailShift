@@ -49,8 +49,11 @@ def build_unsubscribe_entries(results) -> list[UnsubscribeEntry]:
 
 def unsubscribe_log_host(url: str) -> str:
     """Return only the host for logs, omitting paths and token-bearing query data."""
-    parsed = urlparse(url)
-    return parsed.hostname or "unknown host"
+    try:
+        parsed = urlparse(url or "")
+        return parsed.hostname or "unknown host"
+    except Exception:
+        return "unknown host"
 
 
 class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -64,7 +67,7 @@ class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not self.resolver.resolve(newurl):
-            log.warning(f"Blocking redirect to unsafe URL: {newurl}")
+            log.warning(f"Blocking redirect to unsafe URL host={unsubscribe_log_host(newurl)}")
             raise urllib.error.HTTPError(
                 newurl, 403, "Redirect to unsafe URL blocked", headers, None
             )
@@ -72,7 +75,17 @@ class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 
 def _is_public_ip(ip_str: str) -> bool:
-    return ipaddress.ip_address(ip_str).is_global
+    try:
+        address = ipaddress.ip_address(ip_str.strip())
+    except ValueError:
+        return False
+    if getattr(address, "ipv4_mapped", None) is not None:
+        address = address.ipv4_mapped
+    return (
+        address.is_global
+        and not address.is_multicast
+        and not address.is_reserved
+    )
 
 
 class _SafeURLResolver:
@@ -91,12 +104,15 @@ class _SafeURLResolver:
             )
             addresses = [info[4][0] for info in addr_info]
             if not addresses or any(not _is_public_ip(address) for address in addresses):
-                log.warning(f"Blocking potentially unsafe URL: {url}")
+                log.warning(f"Blocking potentially unsafe URL host={unsubscribe_log_host(url)}")
                 return None
             self.pins[url] = addresses[0]
             return addresses[0]
         except Exception as exc:
-            log.debug(f"Error validating URL {url}: {exc}")
+            log.debug(
+                f"Error validating URL host={unsubscribe_log_host(url)} "
+                f"({type(exc).__name__})"
+            )
             return None
 
 
@@ -186,9 +202,14 @@ def perform_unsubscribe(url: str) -> tuple[bool, str]:
             if 200 <= resp.status < 400:
                 return True, f"GET {resp.status}"
     except urllib.error.HTTPError as exc:
-        log.debug(f"Unsubscribe GET failed ({exc.code}), trying POST: {url}")
+        log.debug(
+            f"Unsubscribe GET failed ({exc.code}) host={unsubscribe_log_host(url)}, trying POST"
+        )
     except Exception as exc:
-        log.debug(f"Unsubscribe GET error, trying POST: {exc}")
+        log.debug(
+            f"Unsubscribe GET error host={unsubscribe_log_host(url)} "
+            f"({type(exc).__name__}), trying POST"
+        )
 
     # --- POST fallback (RFC 8058) ---
     try:
@@ -203,7 +224,8 @@ def perform_unsubscribe(url: str) -> tuple[bool, str]:
     except urllib.error.HTTPError as exc:
         return False, f"POST {exc.code}"
     except Exception as exc:
-        return False, str(exc)
+        detail = str(exc).replace(url, unsubscribe_log_host(url))
+        return False, f"POST error ({type(exc).__name__}): {detail}"
 
 
 def export_unsubscribe_links(entries: list[UnsubscribeEntry], output_path: str) -> None:
