@@ -352,6 +352,26 @@ def test_engine_analyze_fast_mode():
     assert decisions["2"] == "TUT"
 
 
+def test_engine_analyze_pro_mode_passes_fast_category_to_llm():
+    from mailshift.core.analyzers.fast import extract_fast_category
+
+    cfg = _make_app_cfg(mode=Mode.PRO)
+    engine = MailEngine(cfg)
+    mails = [_make_meta(uid="1", body="Click here to unsubscribe from our mailing list.")]
+    expected_category = extract_fast_category(fast_analyze(mails[0]).reason)
+    assert expected_category
+    captured = {}
+
+    def fake_pro(meta, llm_cfg, backend="ollama", fast_reason="", fast_category="", cancel_event=None):
+        captured["fast_category"] = fast_category
+        return ScanResult(mail=meta, decision="TUT", reason="llm:TUT - keep")
+
+    with patch("mailshift.core.analyzers.pro.pro_analyze", side_effect=fake_pro):
+        engine.analyze(mails)
+
+    assert captured["fast_category"] == expected_category
+
+
 def test_engine_analyze_pro_mode_uses_llm_for_flagged():
     """In Pro mode, emails flagged by heuristic should be sent to the LLM."""
     cfg = _make_app_cfg(mode=Mode.PRO)
@@ -448,6 +468,14 @@ def test_extract_body_preview_empty_on_no_content():
     assert result == ""
 
 
+def test_extract_body_preview_unknown_charset_falls_back():
+    msg = Message()
+    msg["Content-Type"] = "text/plain; charset=x-unknown-bogus"
+    msg.set_payload("Hello body")
+    result = _extract_body_preview(msg)
+    assert result == "Hello body"
+
+
 # ---------------------------------------------------------------------------
 # _has_attachment helpers
 # ---------------------------------------------------------------------------
@@ -483,3 +511,113 @@ def test_has_attachment_case_insensitive():
     msg = _make_email_msg("Attachment content", "application/pdf")
     msg.add_header("Content-Disposition", "AtTaChMeNt; filename=\"doc.pdf\"")
     assert _has_attachment(msg) is True
+
+
+def test_has_attachment_detects_filename_without_disposition():
+    from email import message_from_bytes
+
+    msg = message_from_bytes(
+        b"Subject: x\r\nContent-Type: application/pdf; name=\"invoice.pdf\"\r\n\r\nbody"
+    )
+    assert _has_attachment(msg) is True
+
+
+def test_has_attachment_detects_inline_part_with_filename():
+    from email import message_from_bytes
+
+    msg = message_from_bytes(
+        b"Subject: x\r\nContent-Type: image/png\r\n"
+        b"Content-Disposition: inline; filename=\"photo.png\"\r\n\r\nbody"
+    )
+    assert _has_attachment(msg) is True
+
+
+def test_has_attachment_header_only_multipart_mixed_is_conservative():
+    from email import message_from_bytes
+
+    header_only = message_from_bytes(
+        b"Subject: x\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n"
+    )
+    assert _has_attachment(header_only) is True
+
+
+def test_fetch_body_for_cached_mails_updates_attachment_flag():
+    from unittest.mock import MagicMock, patch
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    from email.mime.application import MIMEApplication
+
+    full_msg = MIMEMultipart("mixed")
+    full_msg.attach(MIMEText("Body text", "plain"))
+    attachment = MIMEApplication(b"pdf-bytes", "pdf")
+    attachment.add_header("Content-Disposition", "attachment", filename="doc.pdf")
+    full_msg.attach(attachment)
+
+    engine = MailEngine(_make_app_cfg(mode=Mode.FAST))
+    conn = MagicMock()
+    conn.uid.return_value = (
+        "OK",
+        [(b"1 (UID 7 RFC822.SIZE 1000)", full_msg.as_bytes())],
+    )
+    engine._conn = conn
+    mails = [MailMeta(uid="7")]
+
+    with patch("mailshift.db.database.save_mails_cache"):
+        engine.fetch_body_for_cached_mails(mails)
+
+    assert mails[0].body_preview == "Body text"
+    assert mails[0].has_attachment is True
+
+
+def test_engine_connect_scopes_cache_by_account_and_uidvalidity(tmp_path):
+    from unittest.mock import patch
+    from mailshift.db import database
+
+    class FakeConnection:
+        capabilities = ("IMAP4REV1",)
+
+        def __init__(self, uidvalidity):
+            self.untagged_responses = {"UIDVALIDITY": [str(uidvalidity).encode()]}
+
+        def select(self, mailbox):
+            return ("OK", [b"1"])
+
+        def logout(self):
+            return ("BYE", [b""])
+
+    def make_engine(username):
+        imap = build_imap_config(Provider.GMAIL, username, "p")
+        cfg = AppConfig(provider=Provider.GMAIL, mode=Mode.FAST, imap=imap)
+        return MailEngine(cfg)
+
+    with patch("mailshift.db.database.DB_FILE", tmp_path / "cache.db"), \
+         patch("mailshift.db.database._DB_INITIALIZED", False):
+        database.set_active_cache_scope(None)
+        try:
+            engine_a = make_engine("a@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("10")):
+                engine_a.connect()
+            database.save_mails_cache([MailMeta(uid="1", subject="From A")])
+            engine_a.disconnect()
+            assert database.load_mails_cache_by_uids(["1"]) == []
+
+            engine_b = make_engine("b@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("10")):
+                engine_b.connect()
+            assert database.load_mails_cache_by_uids(["1"]) == []
+            engine_b.disconnect()
+
+            engine_a_reset = make_engine("a@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("11")):
+                engine_a_reset.connect()
+            with patch("mailshift.db.database.DB_FILE", tmp_path / "cache.db"):
+                assert database.load_mails_cache_by_uids(["1"]) == []
+            engine_a_reset.disconnect()
+
+            engine_a_same = make_engine("a@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("10")):
+                engine_a_same.connect()
+            assert [m.subject for m in database.load_mails_cache_by_uids(["1"])] == ["From A"]
+            engine_a_same.disconnect()
+        finally:
+            database.set_active_cache_scope(None)

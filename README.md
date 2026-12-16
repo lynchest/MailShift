@@ -2,186 +2,179 @@
 
 <div align="center">
 
-**Privacy-first newsletter & junk mail cleaner for Gmail, Proton Mail, and IMAP.**  
-Clean your inbox with lightning-fast heuristic matching or local AI verification (Ollama & LM Studio). Zero telemetry, 100% local, dry-run by default.
+**Privacy-first newsletter & junk mail cleaner for Gmail, Proton Mail, and IMAP providers.**  
+Scan and clean your inbox with local heuristic matching or local AI verification (optional LiquidAI d1 decision model, Ollama, or LM Studio). Local by default, interactive confirmation before actions.
 
 [![PyPI Version](https://img.shields.io/pypi/v/mailshift.svg?color=blue)](https://pypi.org/project/mailshift/)
 [![Python Version](https://img.shields.io/pypi/pyversions/mailshift.svg)](https://pypi.org/project/mailshift/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Local Only](https://img.shields.io/badge/Privacy-100%25%20Local-success.svg)](#privacy--safety-first)
+[![Local Only](https://img.shields.io/badge/Privacy-100%25%20Local-success.svg)](#privacy--safety)
 
 </div>
 
 ---
 
-## Table of Contents
-
-- [Screenshots](#screenshots)
-- [Key Features](#key-features)
-- [Quick Start](#quick-start)
-- [Installation](#installation)
-- [Email Provider Setup](#email-provider-setup)
-  - [Gmail Setup](#gmail-setup)
-  - [Proton Mail Setup (⚠️ Paid Account Required)](#proton-mail-setup)
-  - [Custom IMAP](#custom-imap-setup)
-- [Scan Modes & Local AI](#scan-modes--local-ai)
-  - [Fast Mode (Heuristic)](#fast-mode)
-  - [Pro Mode (Hybrid Local AI)](#pro-mode)
-  - [Setting up Ollama / LM Studio](#setting-up-ollama--lm-studio)
-- [CLI Usage & Examples](#cli-usage--examples)
-- [CLI Options Reference](#cli-options-reference)
-- [Keyword Customization](#keyword-customization)
-- [One-Click Unsubscribe Assistant](#one-click-unsubscribe-assistant)
-- [Project Architecture](#project-architecture)
-- [Privacy & Safety Guarantees](#privacy--safety-guarantees)
-- [License](#license)
-
----
-
 ## Screenshots
 
-### Welcome Screen
-![MailShift Welcome Screen](first.png)
+### Provider Selection
 
-### Fast / Pro Mode and AI Model Selection
-![MailShift Fast/Pro Mode and AI Model Selection](second.png)
+![MailShift provider selection](first.png)
 
----
+### Scan Mode and Ollama Model Selection
 
-## Key Features
-
-- 📬 **Multi-Provider Support**:
-  - **Gmail**: IMAP with secure Google App Passwords.
-  - **Proton Mail**: Local IMAP integration via Proton Mail Bridge (*Paid subscription required*).
-  - **Custom IMAP**: Works with any standard IMAP server (SSL / non-SSL).
-- ⚡ **Dual Scan Engines**:
-  - **Fast Mode**: Blazing-fast keyword matching (`blacklist.json` & `whitelist.json`) with Turkish case normalization (`İ` → `i`).
-  - **Pro Mode**: Two-phase hybrid analysis — heuristic pre-filtering followed by local LLM validation (Ollama or LM Studio) with structured JSON decision output (`SIL` / `TUT`).
-- 🛡️ **Safety-First Architecture**:
-  - **Dry-run by default**: No email is deleted or moved unless explicitly requested (`--no-dry-run`).
-  - **Attachment Protection**: Emails with attachments are strictly preserved and never flagged for deletion.
-  - **Heuristic Keep-Guards**: Automatically protects 2FA/OTP codes, account renewal notices, and cloud storage quota alerts.
-  - **OS Keyring Integration**: Securely encrypts and saves credentials via Windows Credential Manager, macOS Keychain, or Linux Secret Service with Pydantic `SecretStr`. No plaintext credentials stored on disk.
-- 📩 **Interactive Unsubscribe Assistant**:
-  - Automatically extracts `List-Unsubscribe` headers (RFC 8058 one-click POST & GET).
-  - Allows 1-click batch unsubscribe, selective sender unsubscribe, or exporting links to JSON/TXT.
-- 🚀 **Intelligent Hardware Tuning**:
-  - Auto-detects NVIDIA GPUs as well as Intel/AMD GPUs on Windows and Linux.
-  - Dynamically calculates safe parallel worker thread counts based on available VRAM, RAM, and CPU cores.
-  - Persists learned hardware performance metrics in `worker_profiles.json` for warm-starting subsequent runs.
-- 📊 **Rich Terminal Interface & Audit Logs**:
-  - Beautiful progress bars and summary tables powered by Rich.
-  - Detailed scan logs and dry-run candidate history saved under `logs/`.
-  - Export scan results to CSV or JSON before taking any action.
+![MailShift scan mode and Ollama model selection](second.png)
 
 ---
 
-## Quick Start
+## Features
 
-MailShift is available on PyPI. You can install and run it in seconds using `pipx`:
-
-```bash
-# 1. Install MailShift via pipx
-pipx install mailshift
-
-# 2. Launch interactive mode
-mailshift
-```
-
-Follow the interactive prompts to choose your provider, enter credentials, and select your scan mode.
+- **Gmail, Proton Mail and IMAP provider presets**
+  - Gmail over SSL with a Google App Password.
+  - Proton Mail through Proton Mail Bridge at `127.0.0.1:1143` (paid Proton plan required).
+  - Built-in presets for iCloud Mail, Yahoo Mail, Fastmail, Zoho Mail, GMX, and Mail.com (app passwords; Mail.com requires Premium).
+  - Any standard IMAP server with the custom provider, with SSL or without SSL.
+- **Two scan modes**
+  - **Fast**: local keyword matching against `whitelist.json` and `blacklist.json`, no AI needed.
+  - **Pro**: local AI verification. With Ollama or LM Studio the fast heuristic runs first and only `SIL` (delete) candidates are sent to the model; with the optional `decision` backend, `LiquidAI/d1-2B` scores every non-protected mail.
+  - Decisions are `SIL` (delete) or `TUT` (keep). LLM/analysis errors always fall back to `TUT`.
+- **Safety guards**
+  - Emails with attachments are always kept (`TUT`).
+  - Fast mode has built-in keep-guards for verification/OTP codes, subscription/plan expiry notices, and cloud storage fullness alerts.
+  - Sender addresses are excluded from blacklist matching so legitimate automated senders are not flagged by address alone.
+  - Turkish `İ` → `i` normalization is applied before keyword matching.
+  - Credentials are stored in the OS keyring (Windows Credential Manager, macOS Keychain, Linux Secret Service) when you choose to save them; no plaintext password file is written.
+- **Post-scan actions**
+  - Preview matched messages and stats, then choose permanent delete, move to Trash, or cancel.
+  - Export flagged candidates to CSV or JSON; dry-run previews are also written to `logs/`.
+- **Unsubscribe assistant**
+  - Extracts HTTP `List-Unsubscribe` URLs from scanned candidates and offers auto-all, per-sender selection, export (`.json` / `.txt`), or skip.
+  - Uses GET first, then an RFC 8058 one-click POST fallback. Blocks private/local hosts and non-HTTP(S) URLs, validates redirects, and pins resolved addresses.
+- **Local hardware tuning (Pro mode)**
+  - Detects Apple Silicon/Intel Mac GPUs, NVIDIA GPUs via NVML or `nvidia-smi`, and Intel/AMD GPUs on Windows via `Win32_VideoController`.
+  - Sizes parallel workers from VRAM, RAM, and CPU; manual `--workers` values are clamped to a safe upper limit.
+  - Learns from Pro runs in `worker_profiles.json` and persists the optional `--power-worker-probe` preference in `power_user_settings.json`.
 
 ---
 
 ## Installation
 
-### Option A: Using pipx (Recommended)
-
-[`pipx`](https://pypa.github.io/pipx/) installs MailShift in an isolated virtual environment and adds it directly to your PATH:
+### pipx (recommended)
 
 ```bash
-# Install
 pipx install mailshift
-
-# Upgrade to latest version
 pipx upgrade mailshift
-
-# Optional: Install with NVIDIA GPU acceleration extra (for optimized Pro mode worker sizing)
-pipx install "mailshift[nvidia]"
 ```
 
-### Option B: Using standard pip
+Optional NVIDIA GPU helpers: `pipx install "mailshift[nvidia]"`
+
+Optional LiquidAI d1 decision-model backend: `pipx install "mailshift[decision]"` (or `pip install "mailshift[decision]"`). The `~3.6 GB` weights download from Hugging Face on first use after confirmation; they are under the LFM Open License v1.0 (not OSI-approved, commercial use limited to entities under USD 10M annual revenue).
+
+### pip
 
 ```bash
 pip install mailshift
 ```
 
-### Option C: From Source (Development)
+### From source (development)
+
+Python 3.10 or newer is required.
 
 ```bash
-# Clone the repository
 git clone https://github.com/lynchest/MailShift.git
 cd MailShift
 
-# Python 3.10 or newer is required
-py -3.14 -m pip install -e ".[dev]"  # Windows
-# python3.14 -m pip install -e ".[dev]"  # macOS/Linux
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install -e ".[dev]"
 
-# Run MailShift
 mailshift --help
-
-# Run tests locally (Python 3.14)
-py -3.14 -m pytest tests/ -q
+python -m pytest tests/ -q
 ```
+
+`requirements.txt` is a shortcut for `pip install -r requirements.txt` (it installs `-e .[dev]`). For the optional decision backend use `python -m pip install -e ".[dev,decision]"`. `uv` works too: `uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -e ".[dev]"`.
 
 ---
 
 ## Email Provider Setup
 
-### Gmail Setup
+### Gmail
 
-Gmail requires an **App Password** instead of your regular Google account password:
+Gmail requires an App Password, not your normal account password:
 
-1. Enable **2-Step Verification** on your Google Account: [myaccount.google.com/security](https://myaccount.google.com/security).
-2. Generate an App Password at: [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
-3. Select **Mail** as the app and choose your device, then click **Generate**.
-4. Copy the generated 16-character password (spaces don't matter) and use it when prompted by MailShift.
+1. Enable 2-Step Verification at <https://myaccount.google.com/security>.
+2. Create an App Password at <https://myaccount.google.com/apppasswords> (app: **Mail**).
+3. Use the 16-character generated password when MailShift prompts for it.
 
----
+Server defaults: `imap.gmail.com:993` with SSL.
 
-### Proton Mail Setup
+### Proton Mail (paid plan required)
 
-> [!IMPORTANT]
-> ### ⚠️ Proton Mail Users: Paid Subscription Required!
->
-> MailShift connects to Proton Mail through the official desktop client called **[Proton Mail Bridge](https://proton.me/mail/bridge)**, which exposes a local IMAP endpoint (`127.0.0.1:1143`).
->
-> **Why is a paid account required?**  
-> Proton Mail employs zero-knowledge end-to-end encryption. To allow standard IMAP clients to read and manage emails, Proton decrypts mail locally via the Proton Mail Bridge app. However, **Proton explicitly restricts Bridge access to paid plans** (such as *Proton Mail Plus*, *Proton Unlimited*, *Proton Family*, *Proton Duo*, or *Proton Business*).
-> 
-> ❌ **Free Proton accounts DO NOT support Proton Mail Bridge or IMAP access.**  
-> Consequently, MailShift's Proton Mail integration works **exclusively for users with an active paid Proton subscription**. Free Proton accounts cannot be used with MailShift.
+> **Important:** Free Proton accounts cannot use Proton Mail Bridge or IMAP. MailShift's Proton integration only works with an active paid Proton plan (for example Plus, Unlimited, Family, Duo, or Business).
 
-#### How to Connect with Proton Mail:
+1. Install and sign in to [Proton Mail Bridge](https://proton.me/mail/bridge).
+2. In Bridge, open your account's **Mailbox details** to find the IMAP port and the Bridge-generated password.
+3. Keep Bridge running in the background while scanning.
+4. Run `mailshift`, choose option `[2] Proton`, and enter your Proton address and Bridge password. MailShift checks `127.0.0.1:1143` (no SSL) before connecting.
 
-1. **Install Proton Mail Bridge**: Download and install it from [proton.me/mail/bridge](https://proton.me/mail/bridge).
-2. **Sign In**: Log into your paid Proton account inside the Bridge application.
-3. **Get Your Bridge Credentials**:
-   - In Proton Mail Bridge, locate your account settings.
-   - Click **Mailbox details** to find your **127.0.0.1** port and the **Bridge-generated password** (this is different from your Proton account password).
-4. **Keep Bridge Running**: Ensure Proton Mail Bridge remains running in the background.
-5. **Run MailShift**:
-   ```bash
-   mailshift
-   ```
-   - Select option `[2] Proton`.
-   - MailShift automatically runs a preflight check against `127.0.0.1:1143`. If Bridge isn't running yet, MailShift will pause and prompt you to start it.
-   - Enter your Proton email address and the Bridge-generated password.
+### iCloud Mail
 
----
+iCloud Mail requires an app-specific password and two-factor authentication on your Apple Account.
 
-### Custom IMAP Setup
+1. Sign in at <https://account.apple.com> and open **Sign-In and Security → App-Specific Passwords**.
+2. Generate a new app-specific password and use it instead of your Apple Account password.
+3. Run `mailshift`, choose iCloud Mail, and enter your iCloud Mail address and app-specific password.
 
-MailShift supports any standard IMAP server (e.g., Yahoo, Outlook/Hotmail, iCloud, or self-hosted servers like Postfix, Dovecot, Fastmail):
+Server defaults: `imap.mail.me.com:993` with SSL. Apple documents the username as usually the part before `@icloud.com`, with the full iCloud Mail address as fallback. Deleted mail goes to the Trash mailbox; iCloud lets you change that destination in **Mailbox Behavior**, so MailShift discovers the server's `\Trash` folder (and localized deleted-folder names) before falling back to `Trash`.
+
+### Yahoo Mail
+
+Yahoo Mail uses a third-party app password for external IMAP clients; the option is not available on every Yahoo account.
+
+1. Sign in to your Yahoo Account Security page and open **External connections → Create app password**.
+2. Generate a password and use it instead of your Yahoo password.
+3. Run `mailshift`, choose Yahoo Mail, and enter your Yahoo address and app password.
+
+Server defaults: `imap.mail.yahoo.com:993` with SSL. Deleted messages are moved to the Trash folder; Yahoo automatically empties Trash after 7 days.
+
+### Fastmail
+
+Fastmail requires a separate app password for every third-party mail app; Basic plans do not include IMAP or app passwords.
+
+1. In Fastmail, open **Settings → Privacy & Security → Connected apps & API tokens**.
+2. Click **Manage app passwords and access → New app password**, choose mail access, and generate a password.
+3. Run `mailshift`, choose Fastmail, and enter your Fastmail address and app password.
+
+Server defaults: `imap.fastmail.com:993` with SSL. Deleted mail is moved to the Trash folder (Fastmail does not allow subfolders of Trash or Spam).
+
+### Zoho Mail
+
+Zoho Mail requires IMAP access to be enabled in the mailbox settings. If two-factor authentication is enabled, IMAP clients must use a 12-digit app-specific password instead of the normal password.
+
+1. In Zoho Mail, open **Settings → Mail Accounts → your address → IMAP Access** and enable IMAP.
+2. If 2FA is enabled, generate an app-specific password from Zoho account security settings.
+3. Run `mailshift`, choose Zoho Mail, and enter your Zoho address and password/app-specific password.
+
+Server defaults: `imap.zoho.com:993` with SSL for personal and free-organization accounts. Paid organization accounts on custom domains use `imappro.zoho.com`, and regional data centers may use another host shown in your account's server configuration details; use `--provider custom --host <host>` for those accounts. Deleted mail is moved to the Trash folder.
+
+### GMX
+
+1. In GMX account settings, activate POP3/IMAP access.
+2. Open **Security Options → Manage application-specific passwords**, create a password, and use it for external mail programs.
+3. Run `mailshift`, choose GMX, and enter your GMX address and app-specific password.
+
+Server defaults: `imap.gmx.com:993` with SSL (port `143` with STARTTLS is available as a fallback). Deleted mail goes to the Trash folder.
+
+### Mail.com
+
+> **Important:** Mail.com limits POP3, IMAP, and SMTP to Mail.com Premium accounts.
+
+1. With a Mail.com Premium account, open **Settings → POP3 & IMAP** and enable access.
+2. Under **Security Options → Manage application-specific passwords**, create an app-specific password for external mail programs.
+3. Run `mailshift`, choose Mail.com, and enter your Mail.com address and app-specific password.
+
+Server defaults: `imap.mail.com:993` with SSL. Deleted mail goes to the Trash folder. Free Mail.com accounts cannot use this preset; use the web interface or upgrade to Premium.
+
+### Custom IMAP
 
 ```bash
 mailshift --provider custom \
@@ -191,212 +184,205 @@ mailshift --provider custom \
   --password "your-password"
 ```
 
+Add `--no-ssl` for a plaintext local server. To use a non-993 port, pass `--port`.
+
+Providers that require OAuth for third-party IMAP clients (for example Outlook.com / Microsoft 365) are not included as presets because MailShift does not implement OAuth login.
+
 ---
 
 ## Scan Modes & Local AI
 
-MailShift offers two distinct scanning modes depending on your speed and accuracy requirements:
+### Fast mode
 
-### Fast Mode
-- **Speed**: Extremely fast (processes thousands of emails in seconds).
-- **Mechanism**: Pure heuristic matching against `whitelist.json` and `blacklist.json`.
-- **False-Positive Prevention**:
-  - Sender address is stripped before blacklist evaluation so automated notifications from legitimate platforms (e.g., `no-reply@github.com`) are not falsely flagged.
-  - Whitelist and safety guards evaluate the full header and body context.
-  - Turkish case normalization (`İ` → `i`) ensures accurate keyword matches regardless of capitalization.
+Pure local matching against the keyword JSON files. Whitelist matches return `TUT`. Blacklist matches check subject + body preview only (the sender is excluded) and return `SIL`. Nothing else is sent anywhere.
 
-### Pro Mode
-- **Speed**: In-depth two-phase scan.
-- **Mechanism**:
-  - **Phase 1**: Fast heuristic filter flags potential candidates.
-  - **Phase 2**: Only suspicious candidates are evaluated by a local LLM running in Ollama or LM Studio.
-- **Output**: Models return structured JSON with clear `SIL` (delete) or `TUT` (keep) verdicts and a short reason.
-- **Safety**: If an LLM call times out or encounters an error, MailShift defaults to `TUT` (keep).
+### Pro mode
 
-### Setting up Ollama / LM Studio
+Choose a local backend in interactive mode or pass `--llm-backend`:
 
-Pro mode uses 100% local AI models—your emails are never uploaded to any external cloud or API.
+- **Decision model (optional `decision` extra)**: `LiquidAI/d1-2B` scores **every** mail that is not hard-protected (attachments, whitelist matches, safety guards) and returns `SIL` only when `P(junk) > threshold`. The default threshold is `0.71` (`--decision-threshold` overrides it in `[0, 1]`). On the independent 320-mail multilingual holdout (synthetic repository fixtures, not real mailboxes), model-only `d1-2B` at `0.71` gave **0 false deletes and 0.333 recall**; recall is low by design because the threshold is safety-first, so calibrate on your own mail before lowering it. On first run MailShift announces the `~3.6 GB` Hugging Face download and the **LFM Open License v1.0 (not OSI-approved)** and asks for confirmation. The model's custom code runs with `trust_remote_code=True` pinned to a commit-hash revision; the model is freed after the scan. Any scoring failure keeps the mail (`TUT`) and shows an error panel/count instead of silently reporting a clean inbox. The interactive menu offers the decision model first and marks it recommended only when the optional dependencies are importable; otherwise it shows the install hint and keeps Ollama as the default.
+- **Ollama**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates (and fetches their body previews if needed) to local Ollama. The model returns JSON with `decision` (`SIL` or `TUT`) and a short reason; invalid output or request errors fall back to `TUT`. Non-interactive `--mode pro` defaults to Ollama with `--ollama-model` (default `qwen3.5:2B`). Recommended interactive choices are `qwen3.5:0.8B`, `qwen3.5:2B`, and `qwen3.5:4B`; missing recommended models are downloaded and verified from the selection screen. If Ollama is missing, MailShift offers installation/startup guidance and falls back to Fast mode if it cannot continue.
+- **LM Studio**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates to the local LM Studio server. MailShift lists models from `http://localhost:1234/v1/models`, can start the local server with `lms server start` when available, can trigger a Hugging Face model download through the LM Studio API, and unloads the model after Pro analysis. LM Studio can be installed via `winget` on Windows or `brew install --cask lm-studio` on macOS; on Linux install it manually.
 
-#### Using Ollama (Default)
-
-1. Install Ollama from [ollama.com](https://ollama.com).
-2. Start the service:
-   ```bash
-   ollama serve
-   ```
-3. Run MailShift in Pro mode:
-   ```bash
-   mailshift --mode pro
-   ```
-4. MailShift will let you select an AI model (e.g. `qwen3.5:0.8B`, `qwen3.5:2B`). If the model is not already downloaded, MailShift will automatically download and verify it for you.
-
-> [!TIP]
-> On Windows, Ollama often runs quietly as a background task. If you ever need to stop it completely, use Task Manager or `taskkill /F /IM ollama.exe`.
-
-#### Using LM Studio
-
-MailShift also features first-class LM Studio integration:
-- Can automatically download models via the LM Studio API (`/api/v1/models/download`).
-- Automatically launches the server (`lms server start`) if installed.
-- Unloads the model from VRAM immediately after the scan completes to free up GPU memory.
+Ollama model selection and LM Studio / decision backend selection happen in the interactive Pro-mode flow.
 
 ---
 
-## CLI Usage & Examples
+## Usage
 
-### Interactive Mode (Default)
+### Interactive mode
+
 ```bash
 mailshift
 ```
-Starts the guided step-by-step wizard.
 
-### Non-Interactive CLI Commands
+Prompts for provider, mode/backend/model, credentials, then scans and shows results before any action.
+
+### Non-interactive examples
 
 ```bash
-# Fast scan on Gmail (Dry run preview)
+# Preview a Gmail scan (Fast mode)
 mailshift --provider gmail --mode fast \
   --username "you@gmail.com" --password "your-app-password"
 
-# Proton Mail Fast scan (Requires Proton Bridge running locally)
+# Proton Mail Fast scan (Bridge must be running)
 mailshift --provider proton --mode fast \
-  --username "you@proton.me" --password "bridge-generated-password"
+  --username "you@proton.me" --password "bridge-password"
 
-# Pro Mode with Local LLM (Ollama)
+# Fastmail Fast scan with an app password
+mailshift --provider fastmail --mode fast \
+  --username "you@fastmail.com" --password "app-password"
+
+# Pro mode with Ollama
 mailshift --provider gmail --mode pro \
   --username "you@gmail.com" --password "your-app-password" \
   --ollama-model "qwen3.5:2B"
 
-# Scan with date range filtering (IMAP SINCE and BEFORE)
+# Pro mode with the optional LiquidAI/d1-2B decision model
+# (first run asks for confirmation before the ~3.6 GB download)
+mailshift --provider gmail --mode pro \
+  --username "you@gmail.com" --password "your-app-password" \
+  --llm-backend decision --decision-threshold 0.95
+
+# Limit to newest 500 messages and a date range
 mailshift --provider gmail --mode fast \
   --username "you@gmail.com" --password "your-app-password" \
-  --since 2025-01-01 --before 2026-01-01
+  --scan-limit 500 --since 2025-01-01 --before 2026-01-01
 
-# Limit number of emails scanned (newest first)
-mailshift --provider gmail --mode fast --scan-limit 500
+# Export flagged candidates to CSV or JSON
+mailshift --provider gmail --mode fast \
+  --username "you@gmail.com" --password "your-app-password" \
+  --export scan_results.csv
 
-# Export results to CSV or JSON
-mailshift --provider gmail --mode fast --export scan_results.csv
-
-# View history of past cleanups
+# History and keyword management (no login required)
 mailshift --history
-
-# REAL DELETION (Disable dry-run)
-# NOTE: Always test with dry-run first!
-mailshift --provider gmail --mode fast --no-dry-run
-```
-
----
-
-## CLI Options Reference
-
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `--provider` | `gmail` \| `proton` \| `custom` | *Interactive* | Email provider. |
-| `--mode` | `fast` \| `pro` | *Interactive* | Analysis mode: fast heuristic or Pro local LLM. |
-| `--username` | string | *Interactive* | Email address or IMAP username. |
-| `--password` | string | *Interactive* | IMAP password (App Password or Bridge password). |
-| `--host` | string | - | Hostname for custom IMAP server. |
-| `--port` | integer | `993` | Port for custom IMAP server. |
-| `--use-ssl` / `--no-ssl` | flag | `--use-ssl` | Toggle SSL encryption for IMAP connection. |
-| `--dry-run` / `--no-dry-run`| flag | `--dry-run` | Preview matches without deleting (default: enabled). |
-| `--scan-limit` | integer | `None` (all) | Maximum number of emails to scan (newest first). |
-| `--since` | string | `None` | Scan emails on or after date (`YYYY-MM-DD` or `DD-Mon-YYYY`). |
-| `--before` | string | `None` | Scan emails before date (`YYYY-MM-DD` or `DD-Mon-YYYY`). |
-| `--ollama-url` | string | `http://localhost:11434` | Ollama service base URL. |
-| `--ollama-model` | string | `qwen3.5:2B` | Ollama model tag to use for Pro analysis. |
-| `--ollama-prompt` | string | *Built-in* | Custom system prompt for the LLM classifier. |
-| `--workers`, `-w` | integer | *Auto* | Manual parallel worker count hint (auto-clamped to hardware limits). |
-| `--power-worker-probe` | flag | *Saved* | Run power-user hardware benchmarking probe to tune worker limits. |
-| `--export` | path | `None` | Save scan report to a CSV or JSON file. |
-| `--history` | flag | - | Display past cleanup logs and statistics. |
-| `--list-keywords` | flag | - | Print all active blacklist and whitelist keywords. |
-| `--add-whitelist` | string | - | Add a keyword or regex pattern to the whitelist. |
-| `--remove-whitelist` | string | - | Remove a keyword from the whitelist. |
-| `--add-blacklist` | string | - | Add a keyword or regex pattern to the blacklist. |
-| `--remove-blacklist` | string | - | Remove a keyword from the blacklist. |
-| `--uninstall` | flag | - | Completely uninstall MailShift and remove local config files. |
-
----
-
-## Keyword Customization
-
-MailShift uses two JSON files located in the project root:
-- `whitelist.json`: Any email matching these terms will always be kept (`TUT`).
-- `blacklist.json`: Unsolicited patterns, newsletters, campaigns, and spam triggers (`SIL`).
-
-You can manage these keywords directly from the CLI:
-
-```bash
-# Add keywords
-mailshift --add-whitelist "fatura"
-mailshift --add-whitelist "dekont"
-mailshift --add-blacklist "kampanya"
-mailshift --add-blacklist "indirim"
-
-# Remove keywords
-mailshift --remove-whitelist "fatura"
-mailshift --remove-blacklist "kampanya"
-
-# List current active keywords
 mailshift --list-keywords
 ```
 
----
+Passing `--mode pro` without `--username`/`--password` still prompts for credentials, but uses the non-interactive backend selection: Ollama with `--ollama-model` by default, or the backend selected with `--llm-backend` (`lmstudio` needs `--lm-studio-model`; `decision` requires the optional `decision` extra).
 
-## One-Click Unsubscribe Assistant
+### Offline demo
 
-After completing a scan, MailShift inspects the headers of all candidate emails for `List-Unsubscribe` metadata (RFC 2369 / RFC 8058). If found, MailShift displays an interactive menu:
-
-1. **Auto-unsubscribe all**: Sends HTTP GET / One-Click POST requests to all detected unsubscribe endpoints.
-2. **Select individual senders**: View senders with unsubscribe links and choose specific ones.
-3. **Export links**: Dumps all unsubscribe links to `logs/unsubscribe_links.json` (or a custom path) for manual review in your browser.
-4. **Skip**: Proceed directly to the deletion/review step.
-
----
-
-## Project Architecture
-
+```bash
+mailshift --demo
 ```
+
+Scans a small built-in set of synthetic sample emails (fictional senders, English and Turkish, including newsletters, promotions, an attachment, OTP codes and invoices) through the Fast analyzer and shows the normal results tables and summary. It is fully offline: no account, IMAP connection, credential prompt, keyring access, startup update check, deletions, or history/database writes.
+
+### CLI options
+
+| Option | Description |
+| :--- | :--- |
+| `--provider [gmail\|proton\|icloud\|yahoo\|fastmail\|zoho\|gmx\|mailcom\|custom]` | Mail provider. Prompted if omitted. |
+| `--mode [fast\|pro]` | Scan mode. Prompted if omitted. |
+| `--username TEXT` | IMAP username / email address. Prompted if missing. |
+| `--password TEXT` | IMAP password / App Password / Bridge password. Prompted if missing. |
+| `--host TEXT` | Custom IMAP hostname. Prompted for custom provider if omitted. |
+| `--port INTEGER` | Custom IMAP port (default `993`). |
+| `--use-ssl / --no-ssl` | Use SSL for a custom IMAP connection (default: enabled). |
+| `--dry-run / --no-dry-run` | Dry-run flag, default enabled. Dry-run shows a preview panel and writes a preview log but never mutates IMAP (no delete/trash) and never sends unsubscribe requests; re-run with `--no-dry-run` (including with the interactive wizard) to perform live actions after confirmation. |
+| `--scan-limit INTEGER` | Maximum number of messages to scan, newest first. Default: all. |
+| `--since TEXT` | Inclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`. |
+| `--before TEXT` | Exclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`; must be after `--since`. |
+| `--ollama-url TEXT` | Ollama API base URL (default `http://localhost:11434`). |
+| `--ollama-model TEXT` | Ollama model name (default `qwen3.5:2B`). |
+| `--ollama-prompt TEXT` | Custom system prompt for the LLM classifier. |
+| `--llm-backend [ollama\|lmstudio\|decision]` | Pro-mode backend for non-interactive runs (default: `ollama`). `decision` requires the optional `decision` extra. |
+| `--lm-studio-model TEXT` | LM Studio model name for non-interactive `--llm-backend lmstudio` runs. |
+| `--decision-threshold FLOAT` | Decision-model delete threshold in `[0, 1]` (default: `0.95`; `SIL` only when `P(junk) > threshold`). |
+| `-w, --workers INTEGER` | Pro-mode worker count hint; clamped to hardware limits. Not used by Fast mode. |
+| `--power-worker-probe / --no-power-worker-probe` | Enable/disable and save the power-user hardware probe preference for worker tuning. |
+| `--export TEXT` | Export flagged (`SIL`) candidates to a `.csv` or `.json` file. |
+| `--history` | Show cleanup logs and statistics saved under `logs/`. |
+| `--list-keywords` | Print active whitelist and blacklist keywords. |
+| `--add-whitelist TEXT` | Add a keyword to the whitelist. |
+| `--remove-whitelist TEXT` | Remove a keyword from the whitelist. |
+| `--add-blacklist TEXT` | Add a keyword to the blacklist. |
+| `--remove-blacklist TEXT` | Remove a keyword from the blacklist. |
+| `--uninstall` | List and remove only MailShift's own user data (database, logs, settings, user keyword lists, keyring credentials) from the per-user data directory after confirmation; never deletes source or package files. |
+| `-h, --help` | Show help and exit. |
+
+Startup also runs a version check: source checkouts compare the local Git commit with GitHub when the working tree is clean; pip/pipx installs compare the installed version with PyPI and show upgrade instructions. Errors are ignored silently.
+
+---
+
+## Keywords
+
+- `whitelist.json` is a JSON array of keywords.
+- `blacklist.json` is a JSON object mapping categories (for example `promotion`) to arrays of keywords.
+
+Keywords are matched as escaped literals, case-insensitively (not as regular expressions). You can edit the JSON files directly or use the CLI (`--add-whitelist`, `--remove-whitelist`, `--add-blacklist`, `--remove-blacklist`). CLI changes are saved to the JSON files and reloaded; a separate already-running MailShift process would need to be restarted to see external file edits.
+
+Mutable user data lives in a per-user data directory: `%LOCALAPPDATA%\MailShift` on Windows, `~/Library/Application Support/MailShift` on macOS, and `$XDG_DATA_HOME/mailshift` (fallback `~/.local/share/mailshift`) on Linux. Set `MAILSHIFT_DATA_DIR` to override it. On first use MailShift seeds `whitelist.json` and `blacklist.json` from the packaged defaults and copies any legacy files from an older repo-root or package-directory location without deleting the originals; your edits are stored in the user data directory.
+
+---
+
+## Unsubscribe Assistant
+
+After a scan, MailShift collects `SIL` candidates with an HTTP(S) `List-Unsubscribe` header URL, deduplicates by URL, and offers:
+
+1. Auto-unsubscribe from all detected URLs.
+2. Select specific senders by number.
+3. Export links to a file (default prompt: `logs/unsubscribe_links.json`; a `.txt` path produces a plain-text list).
+4. Skip.
+
+`mailto:` unsubscribe headers are ignored. Requests use only the HTTP(S) URLs you choose to act on.
+
+---
+
+## Project Layout
+
+```text
 MailShift/
 ├── src/mailshift/
-│   ├── main.py                  # Click CLI entry point & orchestrator
-│   ├── config/                  # Pydantic configuration & default rules
-│   │   └── config.py
-│   ├── core/                    # Engine & Analysis logic
-│   │   ├── engine.py            # Resilient IMAP client with SSL retry & cache
-│   │   ├── session.py           # Worker controller & progress dispatchers
+│   ├── main.py                  # Click CLI entry point and scan orchestration
+│   ├── config/config.py         # Pydantic config, providers, keyword manager
+│   ├── core/
+│   │   ├── engine.py            # IMAP engine, caching, delete/trash retries
+│   │   ├── session.py           # Worker controller and progress handlers
 │   │   └── analyzers/
-│   │       ├── base.py          # Analyzer base classes
-│   │       ├── fast.py          # Fast heuristic keyword analyzer
-│   │       └── pro.py           # Local LLM analyzer (Ollama / LM Studio)
-│   ├── db/                      # SQLite persistence (headers & checkpoints)
-│   │   └── database.py
-│   ├── models/                  # Pydantic & dataclass definitions
-│   │   └── models.py
-│   ├── ui/                      # Rich terminal styling & interactive CLI
-│   │   ├── cli.py               # Prompts & interactive wizards
-│   │   └── styles.py            # Tables, panels & status formatting
-│   └── utils/                   # Hardware detection, keyring, logs, updater
-│       ├── hardware.py          # GPU/CPU worker calculation
-│       ├── history.py           # Audit logging & CSV/JSON export
-│       ├── unsubscribe.py       # List-Unsubscribe RFC 8058 handler
-│       └── power_user_settings.py
-├── blacklist.json               # Default junk keyword definitions
-├── whitelist.json               # Default keep keyword definitions
-├── pyproject.toml               # Package build specifications
-├── requirements.txt             # Development install shortcut
-└── benchmarks/                  # Local benchmark scripts
+│   │       ├── base.py
+│   │       ├── fast.py          # Heuristic keyword analyzer
+│   │       ├── decision.py      # Optional LiquidAI d1 decision-model backend
+│   │       └── pro.py           # Ollama / LM Studio / decision analyzer
+│   ├── db/database.py           # SQLite cache and fetch checkpoint
+│   ├── models/models.py         # Data models
+│   ├── ui/
+│   │   ├── cli.py               # Interactive prompts and install helpers
+│   │   └── styles.py            # Rich tables/panels
+│   └── utils/
+│       ├── hardware.py          # GPU/CPU detection and worker planning
+│       ├── history.py           # Cleanup logs and CSV/JSON export
+│       ├── unsubscribe.py       # List-Unsubscribe handling
+│       ├── updater.py           # Git/PyPI update check
+│       ├── paths.py             # Root path resolution and traversal guard
+│       └── ...
+├── blacklist.json               # Default blacklist keywords by category
+├── whitelist.json               # Default whitelist keywords
+├── pyproject.toml               # Package metadata and build config
+├── requirements.txt             # Editable dev install shortcut
+├── benchmarks/                  # Local benchmark scripts
+└── tests/                       # pytest suite
 ```
+
+Runtime files (inside the per-user data directory described above): `mailshift.db` (SQLite cache), `logs/` (`mailshift.log`, `cleanup_log_*.json`, optional unsubscribe exports), `worker_profiles.json`, `power_user_settings.json`, and your `whitelist.json`/`blacklist.json`. Delete `mailshift.db` to force a fresh header/body fetch.
 
 ---
 
-## Privacy & Safety Guarantees
+## Privacy & Safety
 
-- 🔒 **Zero Telemetry**: MailShift never sends telemetry, analytics, or email content to external cloud servers.
-- 🛡️ **Default Dry-Run**: MailShift will **never** delete an email unless you explicitly run with `--no-dry-run` or confirm deletion in interactive mode.
-- 📎 **Attachment Guard**: Emails with attachments are strictly kept (`TUT`) under all circumstances.
-- 🔑 **Encrypted Credentials**: Stored securely in your operating system's native credentials vault (Windows Credential Manager, macOS Keychain, Linux Secret Service). Plain-text password files are never written.
-- 💾 **Safe IMAP Handling**: Deletions support exponential backoff, automatic reconnects, and the option to move messages to **Trash** instead of permanently deleting.
+- **Local analysis**: email subjects, senders, and body previews are processed locally by the heuristic analyzer and, in Pro mode, by your local Ollama/LM Studio endpoint or local cached decision model. No email content or credentials are sent to a MailShift cloud service.
+- **Decision model downloads and remote code**: on first use the optional `decision` backend downloads `~3.6 GB` weights from Hugging Face after confirmation. Its `trust_remote_code=True` custom code is executed locally from a commit-hash-pinned revision, and no email content is sent to Hugging Face. The model is under the LFM Open License v1.0 (not OSI-approved).
+- **Network activity**: the CLI contacts GitHub API or PyPI for the startup version check (metadata only), Hugging Face on an approved first decision-model download, your chosen IMAP server, and unsubscribe URLs only if you choose to send requests.
+- **Credentials**: if you save credentials, they go to the OS keyring. Passing `--password` on the command line can expose it in shell history; prefer interactive prompts.
+- **Explicit actions**: scans show results first; deletion or moving to Trash requires choosing an action in the post-scan prompt. Emails with attachments are always kept. LLM/analysis failures default to `TUT`.
+- **Cache and logs**: `mailshift.db` and `logs/` contain email metadata (sender, subject, dates, snippets, decisions) locally. Protect or remove these files if you share a machine.
+
+---
+
+## Contributing & Security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and pull request guidelines, [SECURITY.md](SECURITY.md) for private vulnerability reporting, and [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ---
 

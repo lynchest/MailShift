@@ -122,7 +122,9 @@ def test_fast_analyze_noreply_sender_not_flagged():
     )
     result = fast_analyzer.fast_analyze(meta)
     assert result.decision == "TUT"
-    assert result.reason == "no match"
+    # The transactional guard may keep an order confirmation before the junk
+    # pattern runs; what matters is that the sender token was not the reason.
+    assert "no-reply" not in result.reason
 
 
 @patch("mailshift.core.analyzers.fast.keyword_manager.whitelist_pattern", None)

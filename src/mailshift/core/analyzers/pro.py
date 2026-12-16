@@ -18,7 +18,14 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from abc import ABC, abstractmethod
 
-from ...config.config import OllamaConfig, LMStudioConfig
+from ...config.config import OllamaConfig, LMStudioConfig, DecisionConfig
+from ...i18n import t
+from .decision import (
+    LiquidD1Provider,
+    decision_analyze,
+    decision_dependencies_available,
+    is_model_cached,
+)
 from ...utils.hardware import detect_model_size, get_system_info
 from ...models.models import MailMeta, ScanResult
 from ...utils.logger import log
@@ -150,39 +157,39 @@ def check_ollama_health(base_url: str = "http://localhost:11434", model: str = "
         resp = _get_session().get(f"{base_url}/api/tags", timeout=5)
         resp.raise_for_status()
     except requests.ConnectionError:
-        return False, "Ollama'ya bağlanılamıyor. Çalıştığından emin olun."
+        return False, t("pro.health.ollama_connect")
     except Exception as exc:
-        return False, f"Ollama bağlantı hatası: {exc}"
+        return False, t("pro.health.ollama_error", error=exc)
 
     if not model:
-        return True, "Ollama çalışıyor."
+        return True, t("pro.health.ollama_ready")
 
     available = [m["name"].lower() for m in resp.json().get("models", [])]
     model_lower = model.lower()
     if any(model_lower in m or m in model_lower for m in available):
-        return True, f"Ollama çalışıyor, model '{model}' mevcut."
+        return True, t("pro.health.ollama_model_ready", model=model)
 
-    return False, f"Ollama çalışıyor fakat '{model}' modeli bulunamadı."
+    return False, t("pro.health.ollama_model_missing", model=model)
 
 def check_lm_studio_health(base_url: str = "http://localhost:1234", model: str = "") -> Tuple[bool, str]:
     try:
         resp = _get_session().get(f"{base_url}/v1/models", timeout=5)
         resp.raise_for_status()
     except requests.ConnectionError:
-        return False, "LM Studio'ya bağlanılamıyor. Local Server'ın açık olduğundan emin olun."
+        return False, t("pro.health.lmstudio_connect")
     except Exception as exc:
-        return False, f"LM Studio bağlantı hatası: {exc}"
+        return False, t("pro.health.lmstudio_error", error=exc)
 
     available = [m["id"] for m in resp.json().get("data", [])]
     if not model:
         if available:
-            return True, f"LM Studio çalışıyor, {len(available)} model yüklü."
-        return False, "LM Studio çalışıyor fakat yüklü model yok."
+            return True, t("pro.health.lmstudio_ready", count=len(available))
+        return False, t("pro.health.lmstudio_no_models")
 
     if any(model.lower() in m.lower() or m.lower() in model.lower() for m in available):
-        return True, f"LM Studio çalışıyor, model '{model}' mevcut."
+        return True, t("pro.health.lmstudio_model_ready", model=model)
 
-    return False, f"LM Studio çalışıyor fakat '{model}' modeli yüklü değil."
+    return False, t("pro.health.lmstudio_model_missing", model=model)
 
 def unload_lm_studio_models(base_url: str = "http://localhost:1234", model_id: Optional[str] = None) -> list[str]:
     unloaded = []
@@ -441,22 +448,98 @@ class LMStudioProvider(LLMProvider):
             log.warning(f"LM Studio API error: {exc}")
             return ScanResult(mail=meta, decision="TUT", reason=f"llm-error:{exc}")
 
+class DecisionProvider(LLMProvider):
+    """Zero-output-token LiquidAI d1 decision-model backend.
+
+    All mails that are not hard-protected (attachment, whitelist, safety guard)
+    are judged by the probability model; the threshold is safety-first.
+    """
+
+    def __init__(self, cfg: DecisionConfig):
+        self.cfg = cfg
+        self._provider = LiquidD1Provider(
+            model_id=cfg.model,
+            revision=cfg.revision,
+            device=cfg.device,
+            torch_dtype=cfg.torch_dtype,
+            local_files_only=cfg.local_files_only,
+            max_body_chars=cfg.max_body_chars,
+        )
+
+    def analyze(
+        self,
+        meta: MailMeta,
+        fast_reason: str = "",
+        fast_category: str = "",
+        cancel_event: Optional[threading.Event] = None,
+    ) -> ScanResult:
+        return decision_analyze(
+            meta,
+            self._provider,
+            threshold=self.cfg.threshold,
+            cancel_event=cancel_event,
+        )
+
+    def close(self) -> None:
+        self._provider.close()
+
+
+def check_decision_health(cfg: Optional[DecisionConfig] = None) -> Tuple[bool, str]:
+    """Check the decision backend can run (dependencies installed, valid pin)."""
+    if not decision_dependencies_available():
+        return False, t("pro.health.decision_missing")
+    decision_cfg = cfg or DecisionConfig()
+    try:
+        LiquidD1Provider(
+            model_id=decision_cfg.model,
+            revision=decision_cfg.revision,
+            local_files_only=True,
+        )
+    except Exception as exc:
+        return False, t("pro.health.decision_error", error=exc)
+    if not is_model_cached(decision_cfg.model, decision_cfg.revision):
+        # The first call downloads the weights; the CLI announces that first.
+        return True, t("pro.health.decision_first_run", model=decision_cfg.model)
+    return True, t("pro.health.decision_ready", model=decision_cfg.model)
+
+
+def release_decision_backend() -> None:
+    """Unload every cached decision-model provider and drop its weights."""
+    providers: list[LLMProvider] = []
+    with _provider_cache_lock:
+        for key in list(_provider_cache):
+            if key.startswith("decision|"):
+                providers.append(_provider_cache.pop(key))
+    for provider in providers:
+        close = getattr(provider, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception as exc:
+                log.debug(f"Decision model release failed: {exc}")
+
+
 # ── Main Entry ───────────────────────────────────────────────────────────
 
 def pro_analyze(
     meta: MailMeta,
-    cfg: Union[OllamaConfig, LMStudioConfig],
+    cfg: Union[OllamaConfig, LMStudioConfig, DecisionConfig],
     backend: str = "ollama",
     fast_reason: str = "",
     fast_category: str = "",
     cancel_event: Optional[threading.Event] = None,
 ) -> ScanResult:
     """Analyze a single email via thread-safe cached LLM provider."""
-    cache_key = f"{backend}|{cfg.base_url}|{cfg.model}"
+    if backend == "decision":
+        cache_key = f"decision|{cfg.model}|{cfg.threshold}|{cfg.revision}"
+    else:
+        cache_key = f"{backend}|{cfg.base_url}|{cfg.model}"
 
     with _provider_cache_lock:
         if cache_key not in _provider_cache:
-            if backend == "lm_studio":
+            if backend == "decision":
+                _provider_cache[cache_key] = DecisionProvider(cfg)
+            elif backend == "lm_studio":
                 _provider_cache[cache_key] = LMStudioProvider(cfg)
             else:
                 _provider_cache[cache_key] = OllamaProvider(cfg)

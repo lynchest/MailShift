@@ -18,6 +18,7 @@ from rich.table import Table
 
 from ..models.models import ScanResult, ScanStats
 
+from ..i18n import t
 from ..ui.styles import console
 
 from .paths import get_path
@@ -107,15 +108,17 @@ def save_cleanup_log(
 
     logs_dir.mkdir(exist_ok=True)
 
-    log_path = logs_dir / log_filename
-
-    
-
-    with open(log_path, "w", encoding="utf-8") as f:
-
-        json.dump(log_data, f, ensure_ascii=False, indent=2)
-
-    
+    base_name = f"cleanup_log_{timestamp}"
+    counter = 1
+    while True:
+        suffix = "" if counter == 1 else f"_{counter}"
+        log_path = logs_dir / f"{base_name}{suffix}.json"
+        try:
+            with open(log_path, "x", encoding="utf-8") as f:
+                json.dump(log_data, f, ensure_ascii=False, indent=2)
+            break
+        except FileExistsError:
+            counter += 1
 
     return str(log_path)
 
@@ -163,25 +166,34 @@ def export_scan_results(results: list[ScanResult], output_path: str) -> None:
 
         if not export_data:
 
-            console.print("[yellow]No results to export.[/yellow]")
+            console.print(t("history.export.no_results"))
 
             return
 
         
 
         fieldnames = ["uid", "sender", "subject", "date", "size_bytes", "decision", "reason"]
-
+        safe_rows = [
+            {
+                key: (
+                    "'" + value
+                    if isinstance(value, str)
+                    and value
+                    and value[0] in ("=", "+", "-", "@", "\t", "\r")
+                    else value
+                )
+                for key, value in row.items()
+            }
+            for row in export_data
+        ]
         with open(path, "w", newline="", encoding="utf-8") as f:
-
             writer = csv.DictWriter(f, fieldnames=fieldnames)
-
             writer.writeheader()
-
-            writer.writerows(export_data)
+            writer.writerows(safe_rows)
 
         
 
-        console.print(f"[green]Exported {len(export_data)} results to {output_path}[/green]")
+        console.print(t("history.export.exported", count=len(export_data), output_path=output_path))
 
     
 
@@ -193,11 +205,11 @@ def export_scan_results(results: list[ScanResult], output_path: str) -> None:
 
         
 
-        console.print(f"[green]Exported {len(export_data)} results to {output_path}[/green]")
+        console.print(t("history.export.exported", count=len(export_data), output_path=output_path))
 
     else:
 
-        console.print(f"[red]Unsupported file format: {suffix}. Use .csv or .json[/red]")
+        console.print(t("history.export.unsupported", suffix=suffix))
 
 
 
@@ -223,9 +235,9 @@ def print_history() -> None:
 
         console.print(Panel(
 
-            "[yellow]Henüz temizlik geçmişi bulunamadı.[/yellow]",
+            t("history.empty"),
 
-            title="[bold cyan]Cleanup History[/bold cyan]",
+            title=t("history.title"),
 
             border_style="cyan",
 
@@ -239,9 +251,9 @@ def print_history() -> None:
 
     console.print(Panel(
 
-        f"[bold]{len(log_files)}[/bold] temizlik oturumu bulundu.",
+        t("history.found", count=len(log_files)),
 
-        title="[bold cyan]Cleanup History[/bold cyan]",
+        title=t("history.title"),
 
         border_style="cyan",
 
@@ -273,7 +285,7 @@ def print_history() -> None:
 
             is_dry_run = bool(data.get("is_dry_run", False))
             mode_label = f"{mode} (dry-run)" if is_dry_run else mode
-            count_label = "Aday" if is_dry_run else "Silinen"
+            count_label = t("history.candidate") if is_dry_run else t("history.deleted")
             count_value = (
                 stats.get("candidate_count", len(deleted_msgs))
                 if is_dry_run
@@ -288,7 +300,7 @@ def print_history() -> None:
 
                 f"[bold]{count_label}:[/bold] {count_value}  "
 
-                f"[bold]Kazanılan alan:[/bold] {stats.get('space_saved_mb', 0):.2f} MB"
+                + t("history.space_saved", space=f"{stats.get('space_saved_mb', 0):.2f}")
 
             )
 
@@ -332,7 +344,7 @@ def print_history() -> None:
 
                     from rich.text import Text
 
-                    body = Group(header, table, Text(f"  … ve {len(deleted_msgs) - 10} mesaj daha", style="dim"))
+                    body = Group(header, table, Text(t("history.more_messages", count=len(deleted_msgs) - 10), style="dim"))
 
             else:
 
@@ -354,5 +366,5 @@ def print_history() -> None:
 
         except Exception as e:
 
-            console.print(f"[red]Hata â€“ {log_file.name}: {e}[/red]")
+            console.print(t("history.error", file=log_file.name, error=e))
 

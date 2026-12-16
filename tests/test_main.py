@@ -25,9 +25,9 @@ def _isolate_power_probe_preference(monkeypatch):
     "input_text, expected",
     [
         # Empty/None
-        (None, "(bilinmiyor)"),
-        ("", "(bilinmiyor)"),
-        ("   ", "(bilinmiyor)"),
+        (None, "(unknown)"),
+        ("", "(unknown)"),
+        ("   ", "(unknown)"),
 
         # Normal strings
         ("Hello World", "Hello World"),
@@ -53,7 +53,7 @@ def _isolate_power_probe_preference(monkeypatch):
         ("This is exactly 35 chars long text!", "This is exactly 35 chars long text!"),
 
         # Control chars that leave nothing
-        ("\x00\x01\n\r", "(bilinmiyor)"),
+        ("\x00\x01\n\r", "(unknown)"),
     ],
 )
 def test_clean_text(input_text, expected):
@@ -75,29 +75,29 @@ def test_clean_text_custom_max_len():
     "seconds, expected",
     [
         # Zero and negatives
-        (0, "~0 sn"),
-        (0.0, "~0 sn"),
-        (-5.5, "~0 sn"),
+        (0, "~0s"),
+        (0.0, "~0s"),
+        (-5.5, "~0s"),
 
         # Seconds only (< 60)
-        (5, "~5 sn"),
-        (45.4, "~45 sn"),
-        (45.5, "~46 sn"),
-        (59.9, "~1 dk 00 sn"),
+        (5, "~5s"),
+        (45.4, "~45s"),
+        (45.5, "~46s"),
+        (59.9, "~1m 00s"),
 
         # Exact minutes
-        (60, "~1 dk 00 sn"),
-        (120, "~2 dk 00 sn"),
+        (60, "~1m 00s"),
+        (120, "~2m 00s"),
 
         # Minutes and seconds
-        (65, "~1 dk 05 sn"),
-        (125, "~2 dk 05 sn"),
-        (61.2, "~1 dk 01 sn"),
-        (3599, "~59 dk 59 sn"),
+        (65, "~1m 05s"),
+        (125, "~2m 05s"),
+        (61.2, "~1m 01s"),
+        (3599, "~59m 59s"),
 
         # Hours+ (function just returns total minutes)
-        (3600, "~60 dk 00 sn"),
-        (3665, "~61 dk 05 sn"),
+        (3600, "~60m 00s"),
+        (3665, "~61m 05s"),
     ],
 )
 def test_format_duration(seconds, expected):
@@ -409,7 +409,7 @@ def test_main_shows_fast_mode_worker_as_not_used():
             config_panel_text = panel_text
             break
 
-    assert "Kullanılmıyor (Fast mode)" in config_panel_text
+    assert "Not used (Fast mode)" in config_panel_text
 
 
 def test_main_phase2_adaptive_workers_reduce_on_timeout_feedback():
@@ -489,7 +489,7 @@ def test_main_prints_clamp_warning_panel_when_manual_workers_capped():
     found_warning = False
     for obj in printed_objects:
         panel_text = getattr(obj, "renderable", None)
-        if isinstance(panel_text, str) and "Manuel worker değeri güvenli üst sınıra çekildi" in panel_text:
+        if isinstance(panel_text, str) and "Manual worker value was clamped to the safe upper limit" in panel_text:
             found_warning = True
             break
 
@@ -576,7 +576,7 @@ def test_main_saves_power_probe_preference_when_cli_flag_is_set():
 
 def test_main_shows_preexisting_deleted_reason_when_action_is_cancelled():
     class _CancelledEngine:
-        action_cancel_reason = "Önceden silinmiş iletiler bulundu; mevcut iletileri korumak için işlem iptal edildi."
+        action_cancel_reason = "Pre-existing deleted messages found; operation cancelled to protect existing messages."
 
         def delete_mails(self, uids, progress_cb=None):
             return []
@@ -585,6 +585,7 @@ def test_main_shows_preexisting_deleted_reason_when_action_is_cancelled():
         provider=Provider.GMAIL,
         mode=Mode.FAST,
         imap=build_imap_config(Provider.GMAIL, "user@gmail.com", "secret"),
+        dry_run=False,
     )
     result = ScanResult(
         mail=MailMeta(uid="1", subject="Subject", sender="sender@example.com"),
@@ -599,7 +600,7 @@ def test_main_shows_preexisting_deleted_reason_when_action_is_cancelled():
         _delete_or_move(_CancelledEngine(), [result], ScanStats(), cfg, "1")
 
     assert any(
-        "Önceden silinmiş iletiler bulundu" in str(getattr(item, "renderable", item))
+        "Pre-existing deleted messages found" in str(getattr(item, "renderable", item))
         for item in printed
     )
 
@@ -616,4 +617,4 @@ def test_engine_records_reason_when_preexisting_deleted_messages_cancel_delete()
     engine._conn = conn
 
     assert engine.delete_mails(["101"]) == []
-    assert "Önceden silinmiş iletiler bulundu" in engine.action_cancel_reason
+    assert "Pre-existing deleted messages found" in engine.action_cancel_reason

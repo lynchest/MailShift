@@ -1,6 +1,6 @@
 import pytest
 from pathlib import Path
-from mailshift.utils.paths import get_path, ROOT_DIR
+from mailshift.utils.paths import DATA_DIR, get_path, ROOT_DIR
 
 
 def test_root_dir_is_absolute():
@@ -9,12 +9,11 @@ def test_root_dir_is_absolute():
     assert ROOT_DIR.is_absolute()
 
 
-def test_root_dir_correctness():
-    """Verify that ROOT_DIR points to the actual project root directory."""
-    # The project root should contain specific files/directories like 'src' and 'tests'
-    assert (ROOT_DIR / "src").is_dir()
-    assert (ROOT_DIR / "tests").is_dir()
-    assert (ROOT_DIR / "requirements.txt").is_file()
+def test_root_dir_is_user_data_dir():
+    """Verify that ROOT_DIR points to the per-user mutable data directory."""
+    assert ROOT_DIR == DATA_DIR
+    assert isinstance(DATA_DIR, Path)
+    assert DATA_DIR.is_absolute()
 
 
 def test_get_path_with_filename():
@@ -34,10 +33,6 @@ def test_get_path_with_directory_and_filename():
     relative_path = "some/nested/dir/file.json"
     expected_path = (ROOT_DIR / "some" / "nested" / "dir" / "file.json").resolve()
 
-    # Note: .resolve() might fail if directories don't exist on some systems,
-    # but for testing purposes we just need to ensure the logic matches.
-    # Actually, resolve() on non-existent paths just resolves the parts that exist.
-
     result = get_path(relative_path)
 
     assert result == expected_path
@@ -51,7 +46,6 @@ def test_get_path_with_empty_string():
 
 def test_get_path_preserves_path_separators():
     """Verify get_path handles OS-specific path separators properly via pathlib."""
-    # Using pathlib / operator naturally normalizes separators
     relative_path = "dir1/dir2"
     result = get_path(relative_path)
     assert result.name == "dir2"

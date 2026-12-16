@@ -1,0 +1,83 @@
+[
+  {
+    "uid": "demo-1",
+    "subject": "Flash Sale: 50% off everything this weekend",
+    "sender": "Northwind Outfitters <deals@northwind-outfitters.example>",
+    "date": "2026-03-16 09:15",
+    "size_bytes": 18432,
+    "body_preview": "Our big sale ends Sunday. Use discount code WINDY50 at checkout before the deal disappears.",
+    "has_attachment": false
+  },
+  {
+    "uid": "demo-2",
+    "subject": "The Weekly Newsletter: 5 ideas for calmer teams",
+    "sender": "Lumen Letters <hello@lumen-letters.example>",
+    "date": "2026-03-16 08:40",
+    "size_bytes": 42120,
+    "body_preview": "This weekly newsletter rounds up our favorite reads, tools and notes from the community.",
+    "has_attachment": false
+  },
+  {
+    "uid": "demo-3",
+    "subject": "Yıl sonu kampanyası: %40 indirim",
+    "sender": "Kuzey Ev Yaşam <kampanya@kuzeyev.example>",
+    "date": "2026-03-15 17:20",
+    "size_bytes": 15360,
+    "body_preview": "Seçili ürünlerde indirim kodu sona eriyor. Bu fırsatı kaçırmayın, kupon kodu: EV40.",
+    "has_attachment": false
+  },
+  {
+    "uid": "demo-4",
+    "subject": "Aylık bülten: Bahar okuma listesi",
+    "sender": "Kıyı Kitap Kulübü <bulten@kiyikitap.example>",
+    "date": "2026-03-15 11:05",
+    "size_bytes": 38900,
+    "body_preview": "Bu ayki bülten, yeni koleksiyon ve okuma önerilerini sizin için derledi.",
+    "has_attachment": false
+  },
+  {
+    "uid": "demo-5",
+    "subject": "Your invoice for February",
+    "sender": "Harbor Utilities <billing@harbor-utilities.example>",
+    "date": "2026-03-14 15:30",
+    "size_bytes": 245760,
+    "body_preview": "Please find your monthly statement attached. Thank you for being a customer.",
+    "has_attachment": true
+  },
+  {
+    "uid": "demo-6",
+    "subject": "Your verification code is 482913",
+    "sender": "Orbit Accounts <security@orbit-accounts.example>",
+    "date": "2026-03-14 10:12",
+    "size_bytes": 5120,
+    "body_preview": "Use this verification code to finish signing in. It expires in 10 minutes.",
+    "has_attachment": false
+  },
+  {
+    "uid": "demo-7",
+    "subject": "Your invoice INV-2048 from Celadon Studio",
+    "sender": "Celadon Studio Billing <billing@celadon-studio.example>",
+    "date": "2026-03-13 16:00",
+    "size_bytes": 84200,
+    "body_preview": "Your invoice details are ready to review. Payment received on March 1.",
+    "has_attachment": false
+  },
+  {
+    "uid": "demo-8",
+    "subject": "Doğrulama kodunuz: 731054",
+    "sender": "Marmara Hesap <guvenlik@marmarahesap.example>",
+    "date": "2026-03-13 09:48",
+    "size_bytes": 4864,
+    "body_preview": "Giriş işleminizi tamamlamak için doğrulama kodunu kullanın. Kod 10 dakika geçerlidir.",
+    "has_attachment": false
+  },
+  {
+    "uid": "demo-9",
+    "subject": "Lunch on Friday?",
+    "sender": "Ayla Demir <ayla.demir@friends.example>",
+    "date": "2026-03-12 13:25",
+    "size_bytes": 2048,
+    "body_preview": "Shall we grab lunch on Friday? Let me know.",
+    "has_attachment": false
+  }
+]

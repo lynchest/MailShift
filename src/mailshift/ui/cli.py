@@ -1,5 +1,6 @@
 import getpass
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -29,10 +30,19 @@ from rich.prompt import Confirm, Prompt
 from rich.table import Table
 
 # --- Proje İçi İçe Aktarmalar ---
+from ..i18n import t
 from ..core.analyzers.pro import unload_ollama_model
+from ..core.analyzers.decision import (
+    DEFAULT_MODEL_ID as DECISION_MODEL_ID,
+    DEFAULT_MODEL_LICENSE,
+    DEFAULT_MODEL_SIZE_LABEL,
+    decision_dependencies_available,
+    is_model_cached,
+)
 from ..config.config import (
     Mode,
     Provider,
+    PROVIDER_LABELS,
     add_to_blacklist,
     add_to_whitelist,
     list_keywords,
@@ -106,7 +116,7 @@ def preload_model_in_background(model_name: str, backend: str) -> None:
             except Exception as e:
                 log.error(f"Warmup error (lm_studio): {e}")
 
-    console.print(f"\n[dim]⚡ {model_name} arkaplanda belleğe yükleniyor...[/dim]")
+    console.print(t("cli.model.preload", model=model_name))
     thread = threading.Thread(target=_warmup, daemon=True)
     thread.start()
 
@@ -123,7 +133,7 @@ def _get_saved_credentials(provider: Provider) -> tuple[str, str] | None:
         if username and password:
             return username, password
     except keyring.errors.KeyringError as e:
-        console.print(f"[dim]Keyring okuma hatası: {e}[/dim]")
+        console.print(t("cli.keyring.read_error", error=e))
     return None
 
 def _save_credentials(provider: Provider, username: str, password: str) -> bool:
@@ -132,7 +142,7 @@ def _save_credentials(provider: Provider, username: str, password: str) -> bool:
         keyring.set_password(_KEYRING_SERVICE, f"{provider.value}:password", password)
         return True
     except keyring.errors.KeyringError as e:
-        console.print(f"[bold red]Keyring yazma hatası:[/bold red] {e}")
+        console.print(t("cli.keyring.write_error", error=e))
         return False
 
 
@@ -147,41 +157,63 @@ def _prompt_email(label: str) -> str:
         if _is_valid_email(value):
             clear_console()
             return value
-        console.print(
-            f"[bold red]✘ Geçersiz e-posta adresi:[/bold red] [yellow]{value}[/yellow]\n"
-            "  Lütfen geçerli bir e-posta adresi girin (örn. [dim]kullanici@gmail.com[/dim])."
-        )
+        console.print(t("cli.email.invalid", value=value))
+
+
+def _prompt_nonempty(label: str) -> str:
+    while True:
+        value = Prompt.ask(f"\n[bold cyan]{label}[/bold cyan]").strip()
+        if value:
+            clear_console()
+            return value
+        console.print(t("cli.creds.username_empty"))
 
 def prompt_provider() -> Provider:
-    t = Table(box=None, show_header=False, padding=(0, 2))
-    t.add_column(style="bold yellow", width=4)
-    t.add_column(style="bold", width=8)
-    t.add_column(style="dim")
-    t.add_row("[1]", "Gmail", "IMAP over SSL | App Password required")
-    t.add_row("[2]", "Proton", "via Proton Bridge at 127.0.0.1 (Required paid account)")
-    t.add_row("[3]", "Custom", "your own IMAP server")
-    console.print(Panel(t, title="[bold cyan]Mail Provider[/bold cyan]", border_style="cyan", box=box.ROUNDED))
-    choice = Prompt.ask("[bold]Provider[/bold]", choices=["1", "2", "3"], default="1")
+    providers = [
+        Provider.GMAIL,
+        Provider.PROTON,
+        Provider.ICLOUD,
+        Provider.YAHOO,
+        Provider.FASTMAIL,
+        Provider.ZOHO,
+        Provider.GMX,
+        Provider.MAILCOM,
+        Provider.CUSTOM,
+    ]
+    table = Table(box=None, show_header=False, padding=(0, 2))
+    table.add_column(style="bold yellow", width=4)
+    table.add_column(style="bold", width=12)
+    table.add_column(style="dim")
+    for index, provider in enumerate(providers, start=1):
+        table.add_row(
+            f"[{index}]",
+            PROVIDER_LABELS[provider],
+            t(f"cli.provider.{provider.value}"),
+        )
+    console.print(Panel(table, title=t("cli.provider.title"), border_style="cyan", box=box.ROUNDED))
+    choice = Prompt.ask(
+        t("cli.provider.prompt"),
+        choices=[str(i) for i in range(1, len(providers) + 1)],
+        default="1",
+    )
     clear_console()
-    
-    provider_map = {"1": Provider.GMAIL, "2": Provider.PROTON, "3": Provider.CUSTOM}
-    return provider_map.get(choice, Provider.GMAIL)
+    return providers[int(choice) - 1]
 
 def prompt_custom_imap_settings() -> tuple[str, int, bool]:
     while True:
-        host = Prompt.ask("\n[bold cyan]IMAP Host[/bold cyan] (örn. imap.example.com)").strip()
+        host = Prompt.ask(t("cli.custom_imap.host_prompt")).strip()
         if host:
             break
-        console.print("[bold red]✘ Host boş bırakılamaz.[/bold red]")
+        console.print(t("cli.custom_imap.host_empty"))
 
     while True:
         raw_port = Prompt.ask("[bold cyan]IMAP Port[/bold cyan]", default="993").strip()
         if raw_port.isdigit() and 1 <= int(raw_port) <= 65535:
             port = int(raw_port)
             break
-        console.print(f"[bold red]✘ Geçersiz port:[/bold red] [yellow]{raw_port}[/yellow]")
+        console.print(t("cli.custom_imap.invalid_port", port=raw_port))
 
-    use_ssl = Prompt.ask("[bold cyan]SSL kullanılsın mı?[/bold cyan]", choices=["y", "n"], default="y")
+    use_ssl = Prompt.ask(t("cli.custom_imap.ssl_prompt"), choices=["y", "n"], default="y")
     clear_console()
     return host, port, use_ssl.lower() == "y"
 
@@ -211,22 +243,22 @@ def open_lm_studio_download_page() -> bool:
 def install_lm_studio() -> bool:
     if sys.platform == "win32":
         if shutil.which("winget") is None:
-            console.print("[red]winget bulunamadı. Lütfen LM Studio'yu siteden indirip kurun: https://lmstudio.ai[/red]")
+            console.print(t("cli.lmstudio.winget_missing"))
             return False
         command = [
             "winget", "install", "--id", "ElementLabs.LMStudio", "-e",
             "--accept-package-agreements", "--accept-source-agreements",
         ]
-        title = "LM Studio winget ile kuruluyor..."
+        title = t("cli.lmstudio.installing_winget")
     elif sys.platform == "darwin":
         if shutil.which("brew") is None:
-            console.print("[red]Homebrew bulunamadı. Lütfen LM Studio'yu siteden indirip kurun: https://lmstudio.ai[/red]")
+            console.print(t("cli.homebrew_missing_lmstudio"))
             return False
         command = ["brew", "install", "--cask", "lm-studio"]
-        title = "LM Studio Homebrew ile kuruluyor..."
+        title = t("cli.lmstudio.installing_brew")
     else:
-        console.print("[red]Otomatik LM Studio kurulumu bu sistemde desteklenmiyor.[/red]")
-        console.print("[yellow]Lütfen LM Studio'yu manuel kurun: https://lmstudio.ai[/yellow]")
+        console.print(t("cli.lmstudio.auto_unsupported"))
+        console.print(t("cli.lmstudio.manual_install"))
         return False
 
     console.print(f"\n[bold yellow]{title}[/bold yellow]")
@@ -235,12 +267,12 @@ def install_lm_studio() -> bool:
         process.wait()
 
         if process.returncode == 0:
-            console.print("\n[bold green]✔ LM Studio başarıyla kuruldu.[/bold green]")
+            console.print(t("cli.lmstudio.installed"))
             return True
-        console.print(f"\n[bold red]✘ Kurulum başarısız oldu (Code: {process.returncode}).[/bold red]")
+        console.print(t("cli.lmstudio.install_failed", code=process.returncode))
         return False
     except OSError as exc:
-        console.print(f"\n[bold red]✘ Başlatılamadı:[/bold red] {exc}")
+        console.print(t("cli.launch_failed", error=exc))
         return False
 
 def _is_lm_studio_server_running(base_url: str = LM_STUDIO_BASE_URL) -> bool:
@@ -256,7 +288,7 @@ def start_lm_studio_server(base_url: str = LM_STUDIO_BASE_URL, max_retries: int 
     if shutil.which("lms") is None:
         return False
 
-    console.print("[yellow]LM Studio server kapalı görünüyor, lms server start deneniyor...[/yellow]")
+    console.print(t("cli.lmstudio.server_starting"))
     try:
         kwargs = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
         if sys.platform == "win32":
@@ -272,14 +304,14 @@ def start_lm_studio_server(base_url: str = LM_STUDIO_BASE_URL, max_retries: int 
         time.sleep(retry_delay)
         if _is_lm_studio_server_running(base_url=base_url):
             session_state.lm_studio_started_by_us = True
-            console.print("[green]LM Studio server otomatik başlatıldı.[/green]")
+            console.print(t("cli.lmstudio.server_started"))
             return True
     return False
 
 def cleanup_lm_studio_if_it_was_started_by_us() -> None:
     if not session_state.lm_studio_started_by_us or shutil.which("lms") is None:
         return
-    console.print("[cyan]LM Studio server durduruluyor...[/cyan]")
+    console.print(t("cli.lmstudio.server_stopping"))
     try:
         subprocess.run(["lms", "server", "stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
     except (subprocess.SubprocessError, OSError):
@@ -344,7 +376,7 @@ def _parse_lm_studio_download_status(payload: object, model_name: str) -> tuple[
     if is_done:
         percent = max(percent, 100.0)
     percent = min(max(percent, 0.0), 100.0)
-    status_text = status_raw or message or "İndiriliyor"
+    status_text = status_raw or message or t("cli.download.default_status")
     error_message = error or (message if is_failed else "")
     return status_text, percent, is_done, is_failed, error_message
 
@@ -352,7 +384,7 @@ def download_lm_studio_model(model_name: str, base_url: str = LM_STUDIO_BASE_URL
     model_name = model_name.strip()
     if not model_name:
         return False
-    console.print(f"\n[bold yellow]LM Studio model indiriliyor:[/bold yellow] [bold cyan]{model_name}[/bold cyan]")
+    console.print(t("cli.lmstudio.downloading_header", model=model_name))
     try:
         start_resp = requests.post(
             f"{base_url}/api/v1/models/download",
@@ -361,22 +393,22 @@ def download_lm_studio_model(model_name: str, base_url: str = LM_STUDIO_BASE_URL
         )
         start_resp.raise_for_status()
     except requests.RequestException as exc:
-        console.print(f"[bold red]✘ LM Studio indirme başlatılamadı:[/bold red] {exc}")
+        console.print(t("cli.lmstudio.download_start_failed", error=exc))
         return False
     
     started_at = time.time()
     with Progress(SpinnerColumn(), TextColumn("[progress.description]{task.description}"), BarColumn(), TaskProgressColumn(), TimeElapsedColumn(), console=console, transient=True) as progress:
-        task = progress.add_task(f"İndiriliyor {model_name}...", total=100)
+        task = progress.add_task(t("cli.download.progress", model=model_name), total=100)
         while True:
             if time.time() - started_at > timeout_seconds:
-                console.print(f"[bold red]✘ {model_name} zaman aşımı.[/bold red]")
+                console.print(t("cli.lmstudio.download_timeout", model=model_name))
                 return False
             try:
                 status_resp = requests.get(f"{base_url}/api/v1/models/download/status", timeout=10)
                 status_resp.raise_for_status()
                 status_payload = status_resp.json()
             except requests.RequestException:
-                progress.update(task, description="Durum alınıyor...")
+                progress.update(task, description=t("cli.download.status_fetching"))
                 time.sleep(POLL_INTERVAL)
                 continue
                 
@@ -385,10 +417,10 @@ def download_lm_studio_model(model_name: str, base_url: str = LM_STUDIO_BASE_URL
             
             if is_done:
                 progress.update(task, completed=100)
-                console.print(f"[bold green]✔ {model_name} indirildi![/bold green]")
+                console.print(t("cli.download.completed", model=model_name))
                 return True
             if is_failed:
-                console.print(f"[bold red]✘ Hata:[/bold red] {error_message or 'Bilinmeyen hata'}")
+                console.print(t("cli.download.error", error=error_message or t("cli.download.unknown_error")))
                 return False
             time.sleep(POLL_INTERVAL)
 
@@ -398,7 +430,7 @@ def ensure_lm_studio_model(model_name: str, available_models: list[str] | None =
     if any(target_model == m.lower() for m in current):
         return True
     for attempt in range(1, max_attempts + 1):
-        console.print(f"[cyan]{model_name} LM Studio listesinde yok. İndiriliyor ({attempt}/{max_attempts}).[/cyan]")
+        console.print(t("cli.lmstudio.model_missing", model=model_name, attempt=attempt, attempts=max_attempts))
         if download_lm_studio_model(model_name, base_url=base_url):
             refreshed = get_lm_studio_models(base_url=base_url, timeout=8)
             if any(target_model == m.lower() for m in refreshed):
@@ -412,27 +444,28 @@ def check_ollama_installed() -> bool:
     return shutil.which("ollama") is not None
 
 def show_ollama_next_steps(reason: str = "") -> None:
-    steps = (
-        "[bold]1)[/bold] Terminali kapatıp açın.\n"
-        "[bold]2)[/bold] Ollama servis: [cyan]ollama serve[/cyan]\n"
-        "[bold]3)[/bold] MailShift'i tekrar çalıştırın."
-    )
+    steps = t("cli.ollama.steps")
     extra = f"[yellow]{reason}[/yellow]\n\n" if reason else ""
-    console.print(Panel(f"{extra}[bold cyan]Adımlar:[/bold cyan]\n{steps}", title="Bilgi", border_style="yellow", box=box.ROUNDED))
+    console.print(Panel(
+        t("cli.ollama.next_steps_panel", extra=extra, steps=steps),
+        title=t("cli.ollama.next_steps_title"),
+        border_style="yellow",
+        box=box.ROUNDED,
+    ))
 
 def install_ollama() -> bool:
     if sys.platform == "win32":
         command = ["powershell", "-Command", "irm https://ollama.com/install.ps1 | iex"]
-        title = "Ollama indiriliyor..."
+        title = t("cli.ollama.installing_title")
     elif sys.platform == "darwin":
         if shutil.which("brew") is None:
-            console.print("[red]Homebrew bulunamadı. Lütfen Ollama'yı siteden indirip kurun: https://ollama.com[/red]")
+            console.print(t("cli.homebrew_missing_ollama"))
             return False
         command = ["brew", "install", "ollama"]
-        title = "Ollama Homebrew ile kuruluyor..."
+        title = t("cli.ollama.installing_brew_title")
     else:
-        console.print("[red]Otomatik Ollama kurulumu bu sistemde desteklenmiyor.[/red]")
-        console.print("[yellow]Lütfen Ollama'yı manuel kurun: https://ollama.com[/yellow]")
+        console.print(t("cli.ollama.auto_unsupported"))
+        console.print(t("cli.ollama.manual_install"))
         return False
 
     console.print(f"\n[bold yellow]{title}[/bold yellow]")
@@ -440,11 +473,11 @@ def install_ollama() -> bool:
         process = subprocess.Popen(command, stdout=sys.stdout, stderr=sys.stderr)
         process.wait()
         if process.returncode == 0:
-            console.print("\n[bold green]✔ Kurulum komutu çalıştırıldı![/bold green]")
+            console.print(t("cli.ollama.install_command_ran"))
             return True
         return False
     except OSError as e:
-        console.print(f"\n[bold red]Başlatılamadı:[/bold red] {e}")
+        console.print(t("cli.ollama.launch_failed", error=e))
         return False
 
 def _launch_ollama_process() -> bool:
@@ -469,10 +502,10 @@ def stop_ollama() -> bool:
 
 def cleanup_ollama_if_it_was_started_by_us(model_name: Optional[str] = None):
     if session_state.ollama_started_by_us:
-        console.print("[cyan]Ollama otomatik başlatılmıştı, kapatılıyor...[/cyan]")
+        console.print(t("cli.ollama.auto_started_stopping"))
         stop_ollama()
     elif model_name:
-        console.print(f"[cyan]Ollama çalışıyordu, {model_name} tahliye ediliyor...[/cyan]")
+        console.print(t("cli.ollama.unloading_model", model=model_name))
         unload_ollama_model(model=model_name)
 
 def _is_ollama_running() -> bool:
@@ -483,14 +516,14 @@ def _is_ollama_running() -> bool:
         return False
 
 def start_ollama(max_retries: int = 3, retry_delay: int = 3) -> bool:
-    console.print("\n[yellow]Ollama çalışmıyor, başlatılıyor...[/yellow]")
+    console.print(t("cli.ollama.starting"))
     if not check_ollama_installed() or not _launch_ollama_process():
         return False
 
     for _ in range(max_retries):
         time.sleep(retry_delay)
         if get_ollama_models():
-            console.print("[green]Ollama başarıyla başlatıldı![/green]")
+            console.print(t("cli.ollama.started"))
             session_state.ollama_started_by_us = True
             return True
     return False
@@ -504,12 +537,12 @@ def get_ollama_models(base_url: str = OLLAMA_BASE_URL, timeout: int = REQ_TIMEOU
         return []
 
 def download_ollama_model(model_name: str, base_url: str = OLLAMA_BASE_URL) -> bool:
-    console.print(f"\n[bold yellow]Model indiriliyor:[/bold yellow] [bold cyan]{model_name}[/bold cyan]")
+    console.print(t("cli.ollama.downloading_header", model=model_name))
     try:
         with requests.post(f"{base_url}/api/pull", json={"name": model_name}, stream=True) as resp:
             resp.raise_for_status()
             with Progress(SpinnerColumn(), TextColumn("[progress.description]{task.description}"), BarColumn(), TaskProgressColumn(), TimeElapsedColumn(), console=console, transient=True) as progress:
-                task = progress.add_task(f"İndiriliyor {model_name}...", total=100)
+                task = progress.add_task(t("cli.download.progress", model=model_name), total=100)
                 for line in resp.iter_lines():
                     if line:
                         data = json.loads(line.decode("utf-8"))
@@ -523,10 +556,10 @@ def download_ollama_model(model_name: str, base_url: str = OLLAMA_BASE_URL) -> b
                         if status == "success":
                             progress.update(task, completed=100)
                             break
-        console.print(f"[bold green]✔ {model_name} indirildi![/bold green]")
+        console.print(t("cli.download.completed", model=model_name))
         return True
     except requests.RequestException as e:
-        console.print(f"[bold red]✘ İndirme hatası:[/bold red] {e}")
+        console.print(t("cli.ollama.download_failed", error=e))
         return False
 
 def ensure_ollama_model(model_name: str, available_models: list[str] | None = None, base_url: str = OLLAMA_BASE_URL, max_attempts: int = 2) -> bool:
@@ -545,22 +578,57 @@ def ensure_ollama_model(model_name: str, available_models: list[str] | None = No
 # --- Prompts ve Akış Yönetimi ---
 
 def prompt_llm_backend() -> str:
-    t = Table(box=None, show_header=False, padding=(0, 2))
-    t.add_column(style="bold yellow", width=4)
-    t.add_column(style="bold", width=12)
-    t.add_column(style="dim")
-    t.add_row("[1]", "LM Studio", "[bold green]Recommended for All Users[/bold green]")
-    t.add_row("[2]", "Ollama", "[bold cyan]Recommended for NVIDIA GPU (Slow)[/bold cyan]")
-    console.print(Panel(t, title="[bold cyan]LLM Provider[/bold cyan]", border_style="cyan", box=box.ROUNDED))
-    choice = Prompt.ask("[bold]Provider[/bold]", choices=["1", "2"], default="1")
-    clear_console()
-    return "lm_studio" if choice == "1" else "ollama"
+    available = decision_dependencies_available()
+    table = Table(box=None, show_header=False, padding=(0, 2))
+    table.add_column(style="bold yellow", width=4)
+    table.add_column(style="bold", width=26)
+    table.add_column(style="dim")
+    recommended = f"[bold green]{t('cli.llm.recommended')}[/bold green]"
+    if available:
+        table.add_row("[1]", t("cli.llm.decision"), recommended)
+        table.add_row("[2]", "LM Studio", t("cli.llm.lmstudio.desc"))
+        table.add_row("[3]", "Ollama", t("cli.llm.ollama.desc"))
+        choices = ["1", "2", "3"]
+        default = "1"
+        mapping = {"1": "decision", "2": "lm_studio", "3": "ollama"}
+    else:
+        table.add_row("[1]", "LM Studio", t("cli.llm.lmstudio.desc"))
+        table.add_row("[2]", "Ollama", recommended)
+        table.add_row("[3]", t("cli.llm.decision"), f"[dim]{t('cli.llm.decision.not_installed')}[/dim]")
+        choices = ["1", "2", "3"]
+        default = "2"
+        mapping = {"1": "lm_studio", "2": "ollama", "3": "decision"}
+    console.print(Panel(
+        table,
+        title=t("cli.llm.title"),
+        border_style="cyan",
+        box=box.ROUNDED,
+    ))
+    if not available:
+        console.print(Panel(
+            t("cli.llm.decision.install_hint"),
+            title=t("cli.llm.decision.not_installed"),
+            border_style="yellow",
+            box=box.ROUNDED,
+        ))
+    while True:
+        choice = Prompt.ask(t("cli.llm.prompt"), choices=choices, default=default)
+        backend = mapping[choice]
+        if backend == "decision" and not available:
+            console.print(Panel(
+                t("cli.llm.decision.install_hint"),
+                title=t("cli.llm.decision.not_installed"),
+                border_style="yellow",
+                box=box.ROUNDED,
+            ))
+            continue
+        clear_console()
+        return backend
 
 
 def _prompt_manual_workers() -> Optional[int]:
     worker_input = Prompt.ask(
-        "\n[bold cyan]Paralel işlemci (worker) sayısı[/bold cyan]\n"
-        "[dim](Boş bırakılırsa otomatik hesaplanır, manuel değer güvenli üst sınıra çekilebilir)[/dim]",
+        t("cli.workers.prompt"),
         default=""
     ).strip()
 
@@ -569,7 +637,7 @@ def _prompt_manual_workers() -> Optional[int]:
     if worker_input.isdigit() and int(worker_input) > 0:
         return int(worker_input)
 
-    console.print("[yellow]Geçersiz worker değeri. Otomatik hesaplama kullanılacak.[/yellow]")
+    console.print(t("cli.workers.invalid"))
     return None
 
 def _prompt_lm_studio_flow() -> tuple[Mode, str, str, Optional[int]]:
@@ -581,51 +649,42 @@ def _prompt_lm_studio_flow() -> tuple[Mode, str, str, Optional[int]]:
 
     if not available_models and not check_lm_studio_installed():
         console.print(Panel(
-            "[bold yellow]LM Studio sistemde bulunamadı.[/bold yellow]\n\n"
-            "LM Studio kurmak için bir yöntem seçin:\n"
-            "[bold]1)[/bold] winget ile kur [dim](winget install ElementLabs.LMStudio)[/dim]\n"
-            "[bold]2)[/bold] Resmi siteden indir [dim](https://lmstudio.ai)[/dim]\n"
-            "[bold]3)[/bold] Kurulumu atla",
-            title="[bold red]LM Studio Kurulu Değil[/bold red]",
+            t("cli.lmstudio.not_found"),
+            title=t("cli.lmstudio.not_found_title"),
             border_style="red",
             box=box.ROUNDED,
         ))
 
-        install_choice = Prompt.ask("[bold]Kurulum seçeneği[/bold]", choices=["1", "2", "3"], default="1")
+        install_choice = Prompt.ask(t("cli.lmstudio.install_choice"), choices=["1", "2", "3"], default="1")
 
         if install_choice == "1":
             install_lm_studio()
         elif install_choice == "2":
             if open_lm_studio_download_page():
-                console.print("[green]Tarayıcıda LM Studio indirme sayfası açıldı.[/green]")
+                console.print(t("cli.lmstudio.browser_opened"))
             else:
-                console.print("[yellow]Tarayıcı açılamadı. Lütfen manuel gidin: https://lmstudio.ai[/yellow]")
+                console.print(t("cli.lmstudio.browser_failed"))
         else:
-            console.print("[yellow]LM Studio kurulumu atlandı.[/yellow]")
+            console.print(t("cli.lmstudio.install_skipped"))
 
     if not available_models:
         console.print(Panel(
-            "[bold yellow]LM Studio'ya bağlanılamadı veya hiç model yüklü değil![/bold yellow]\n\n"
-            "Otomatik indirme için LM Studio açık olmalı ve Local Server başlatılmalıdır.\n"
-            "[bold]1)[/bold] LM Studio'yu açın\n"
-            "[bold]2)[/bold] 'Local Server' sekmesinden 'Start Server' butonuna tıklayın\n"
-            "[bold]3)[/bold] İsterseniz modeli buradan otomatik indirtin\n"
-            "[bold]4)[/bold] Olmazsa Enter ile modeli yeniden listeleyin",
-            title="[bold red]LM Studio Gerekli[/bold red]",
+            t("cli.lmstudio.required"),
+            title=t("cli.lmstudio.required_title"),
             border_style="red",
             box=box.ROUNDED,
         ))
-        if Confirm.ask("[bold]Hugging Face üzerinden model otomatik indirilsin mi?[/bold]", default=True):
-            model_to_download = Prompt.ask("[bold cyan]Hugging Face model adı[/bold cyan] [dim](ör: Qwen/Qwen3-0.6B-GGUF)[/dim]").strip()
+        if Confirm.ask(t("cli.lmstudio.auto_download_confirm"), default=True):
+            model_to_download = Prompt.ask(t("cli.lmstudio.hf_model_prompt")).strip()
             if model_to_download and ensure_lm_studio_model(model_to_download, available_models=available_models):
                 available_models = get_lm_studio_models(timeout=8)
                 
         if not available_models:
-            Prompt.ask("[dim]LM Studio hazırsa Enter'a basıp modeli tekrar listeleyin[/dim]")
+            Prompt.ask(t("cli.lmstudio.press_enter_refresh"))
             available_models = get_lm_studio_models()
 
         if not available_models:
-            console.print("[red]Hâlâ model alınamıyor. Fast moduna geçiliyor.[/red]")
+            console.print(t("cli.fast.still_no_models"))
             return Mode.FAST, "qwen3.5:2B", "lm_studio", None
 
     mt = Table(box=None, show_header=False, padding=(0, 2))
@@ -646,19 +705,45 @@ def _prompt_lm_studio_flow() -> tuple[Mode, str, str, Optional[int]]:
     
     return Mode.PRO, selected_model, "lm_studio", manual_workers
 
+def _prompt_decision_flow() -> tuple[Mode, str, str, Optional[int]]:
+    model_id = DECISION_MODEL_ID
+    console.print(Panel(
+        t("cli.decision.selected", model=model_id),
+        title=t("cli.decision.title"),
+        border_style="cyan",
+        box=box.ROUNDED,
+    ))
+    if not is_model_cached(model_id):
+        console.print(Panel(
+            t(
+                "cli.decision.first_run",
+                model=model_id,
+                size=DEFAULT_MODEL_SIZE_LABEL,
+                license=DEFAULT_MODEL_LICENSE,
+            ),
+            title=t("cli.decision.first_run_title"),
+            border_style="yellow",
+            box=box.ROUNDED,
+        ))
+    manual_workers = _prompt_manual_workers()
+    return Mode.PRO, model_id, "decision", manual_workers
+
+
 def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
-    t = Table(box=None, show_header=False, padding=(0, 2))
-    t.add_column(style="bold yellow", width=4)
-    t.add_column(style="bold", width=6)
-    t.add_column(style="dim")
-    t.add_row("[1]", "Fast", "Heuristic keyword matching | instant, no AI [yellow](Less accurate)[/yellow]")
-    t.add_row("[2]", "Pro", "Heuristic + local LLM (Ollama / LM Studio) | more accurate [bold green](Recommended)[/bold green]")
-    console.print(Panel(t, title="[bold cyan]Scan Mode[/bold cyan]", border_style="cyan", box=box.ROUNDED))
-    choice = Prompt.ask("[bold]Mode[/bold]", choices=["1", "2"], default="1")
+    table = Table(box=None, show_header=False, padding=(0, 2))
+    table.add_column(style="bold yellow", width=4)
+    table.add_column(style="bold", width=6)
+    table.add_column(style="dim")
+    table.add_row("[1]", "Fast", t("cli.mode.fast_desc"))
+    table.add_row("[2]", "Pro", t("cli.mode.pro_desc"))
+    console.print(Panel(table, title=t("cli.mode.title"), border_style="cyan", box=box.ROUNDED))
+    choice = Prompt.ask(t("cli.mode.prompt"), choices=["1", "2"], default="1")
     mode = Mode.FAST if choice == "1" else Mode.PRO
     
     if mode == Mode.PRO:
         llm_backend = prompt_llm_backend()
+        if llm_backend == "decision":
+            return _prompt_decision_flow()
         if llm_backend == "lm_studio":
             return _prompt_lm_studio_flow()
 
@@ -668,45 +753,43 @@ def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
         if not available_models:
             if not check_ollama_installed():
                 console.print(Panel(
-                    f"[bold red]✘ Bağımlılık Eksik:[/bold red] [cyan]Ollama[/cyan] yüklü değil.\n\n"
-                    "Pro Mode (LLM) kullanmak için Ollama gereklidir.\n"
-                    "Lütfen [bold white]ollama.com[/bold white] adresinden indirin ve kurun.",
-                    title="Hata", border_style="red"
+                    t("cli.ollama.dependency_missing"),
+                    title=t("cli.ollama.dependency_missing_title"), border_style="red"
                 ))
-                if Confirm.ask("\n[bold yellow]Ollama şimdi otomatik kurulsun mu?[/bold yellow]", default=True):
+                if Confirm.ask(t("cli.ollama.install_confirm"), default=True):
                     if install_ollama():
-                        console.print("\n[bold green]Ollama kuruldu. Şimdi otomatik başlatmayı deniyorum...[/bold green]")
+                        console.print(t("cli.ollama.installed_starting"))
                         time.sleep(2)
                         if start_ollama():
                             available_models = get_ollama_models()
                             if not available_models:
-                                show_ollama_next_steps("Ollama çalışıyor ancak henüz model bulunamadı.")
+                                show_ollama_next_steps(t("cli.ollama.reason.no_model"))
                                 return Mode.FAST, "qwen3.5:2B", llm_backend
                         else:
-                            show_ollama_next_steps("Ollama kuruldu ancak otomatik başlatılamadı.")
+                            show_ollama_next_steps(t("cli.ollama.reason.auto_start_failed"))
                             return Mode.FAST, "qwen3.5:2B", llm_backend
                     else:
-                        show_ollama_next_steps("Kurulum tamamlanamadı. Manuel kurulum gerekebilir.")
+                        show_ollama_next_steps(t("cli.ollama.reason.install_incomplete"))
                         return Mode.FAST, "qwen3.5:2B", llm_backend
                 else:
-                    show_ollama_next_steps("Otomatik kurulum atlandı.")
-                    console.print("[cyan]Fast moduna geçiliyor...[/cyan]")
+                    show_ollama_next_steps(t("cli.ollama.reason.install_skipped"))
+                    console.print(t("cli.fast.switching"))
                     return Mode.FAST, "qwen3.5:2B", llm_backend
 
-            console.print("[yellow]Ollama çalışmıyor veya model bulunamadı.[/yellow]")
-            if Confirm.ask("\n[bold]Ollama'yı otomatik başlatmak ister misiniz?[/bold]", default=True):
+            console.print(t("cli.ollama.not_running_or_no_model"))
+            if Confirm.ask(t("cli.ollama.auto_start_confirm"), default=True):
                 if start_ollama():
                     available_models = get_ollama_models()
                 else:
-                    console.print("[red]Ollama başlatılamadı.[/red]")
+                    console.print(t("cli.ollama.start_failed"))
             else:
-                console.print("\n[bold cyan]Ollama'yı manuel olarak başlatın:[/bold cyan]")
+                console.print(t("cli.ollama.manual_start"))
                 console.print("  terminal/cmd => ollama serve")
-                Prompt.ask("\n[cyan]Model listesini yeniden almak için Enter'a basın...[/cyan]")
+                Prompt.ask(t("cli.ollama.press_enter_refresh"))
                 available_models = get_ollama_models()
 
             if not available_models:
-                console.print("[red]Hâlâ model alınamıyor. Fast moduna geçiliyor.[/red]")
+                console.print(t("cli.fast.still_no_models"))
                 return Mode.FAST, "qwen3.5:2B", llm_backend
 
         mt = Table(box=None, show_header=False, padding=(0, 2))
@@ -734,7 +817,7 @@ def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
 
         for idx, (rec_model, badge, speed) in enumerate(recommended_models, start=1):
             is_available = rec_model.lower() in available_models_set
-            status = "[bold green]Mevcut[/bold green]" if is_available else "[bold red]Mevcut Değil[/bold red]"
+            status = t("cli.ollama.model_status.available") if is_available else t("cli.ollama.model_status.missing")
             colored_speed = SPEED_COLOR.get(speed, speed)
             mt.add_row(f"[{idx}]", rec_model, status + f" ({badge}) " + colored_speed)
         
@@ -756,7 +839,7 @@ def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
         
         if model.lower() in recommended_names_set and model.lower() not in available_models_set:
             if not ensure_ollama_model(model, available_models=available_models):
-                console.print("[yellow]Model hazır olmadığı için Fast moduna geçiliyor.[/yellow]")
+                console.print(t("cli.fast.model_not_ready"))
                 return Mode.FAST, "qwen3.5:2B", llm_backend
 
         manual_workers = _prompt_manual_workers()
@@ -774,45 +857,65 @@ def prompt_credentials(provider: Provider, preset_username: Optional[str] = None
         if saved_creds:
             saved_username, saved_password = saved_creds
             if Confirm.ask(
-                f"[bold]Kaydedilmiş hesap bulundu:[/bold] [cyan]{saved_username}[/cyan]\n"
-                "  Kullanılsın mı?", default=True
+                t("cli.creds.saved_found", username=saved_username), default=True
             ):
                 clear_console()
                 return saved_username, saved_password
             clear_console()
 
     if provider == Provider.GMAIL:
-        username = preset_username.strip() if preset_username else _prompt_email("Gmail adresi")
+        username = preset_username.strip() if preset_username else _prompt_email(t("cli.creds.gmail_email_label"))
         pt = Table(box=None, show_header=False, padding=(0, 2))
         pt.add_column(style="bold yellow", width=4)
         pt.add_column(style="dim")
-        pt.add_row("[1]", "App Password'üm var, girebilirim")
-        pt.add_row("[2]", "App Password oluşturmam gerekiyor (yönlendir)")
-        console.print(Panel(pt, title="[bold cyan]Gmail Şifre Durumu[/bold cyan]", border_style="cyan", box=box.ROUNDED))
-        choice = Prompt.ask("[bold]Seçim[/bold]", choices=["1", "2"], default="1")
+        pt.add_row("[1]", t("cli.creds.gmail.app_password_exists"))
+        pt.add_row("[2]", t("cli.creds.gmail.app_password_create"))
+        console.print(Panel(pt, title=t("cli.creds.gmail.password_title"), border_style="cyan", box=box.ROUNDED))
+        choice = Prompt.ask(t("cli.creds.choice"), choices=["1", "2"], default="1")
         clear_console()
 
         if choice == "2":
             console.print(Panel(
-                "[bold]Adım 1:[/bold] https://myaccount.google.com/apppasswords adresini açın\n"
-                "[bold]Adım 2:[/bold] 'Uygulama şifresi oluştur' seçeneğine tıklayın\n"
-                "[bold]Adım 3:[/bold] 'Mail' uygulamasını seçin ve oluşturulan 16 haneli şifreyi kopyalayın",
+                t("cli.creds.gmail.steps"),
                 title="[bold yellow]Gmail App Password[/bold yellow]", border_style="yellow", box=box.ROUNDED,
             ))
-            Prompt.ask("[dim]Devam etmek için Enter'a basın[/dim]")
+            Prompt.ask(t("cli.creds.continue_prompt"))
             clear_console()
     elif provider == Provider.PROTON:
-        username = preset_username.strip() if preset_username else _prompt_email("Proton Bridge e-posta adresi")
-    else:
-        username = preset_username.strip() if preset_username else Prompt.ask("\n[bold cyan]IMAP Kullanıcı Adı[/bold cyan]").strip()
-
-    password = preset_password if preset_password else getpass.getpass("Şifre: ")
-
-    if Confirm.ask("[bold]Kaydedilsin mi?[/bold]", default=True):
-        if _save_credentials(provider, username, password):
-            console.print("[green]Kimlik bilgileri kaydedildi.[/green]")
+        username = preset_username.strip() if preset_username else _prompt_email(t("cli.creds.proton_email_label"))
+    elif provider in (
+        Provider.ICLOUD,
+        Provider.YAHOO,
+        Provider.FASTMAIL,
+        Provider.ZOHO,
+        Provider.GMX,
+        Provider.MAILCOM,
+    ):
+        key = provider.value
+        if preset_username:
+            username = preset_username.strip()
+        elif provider == Provider.ICLOUD:
+            username = _prompt_nonempty(t(f"cli.creds.{key}.email_label"))
         else:
-            console.print("[yellow]Kimlik bilgileri kaydedilemedi.[/yellow]")
+            username = _prompt_email(t(f"cli.creds.{key}.email_label"))
+        console.print(Panel(
+            t(f"cli.creds.{key}.help"),
+            title=t(f"cli.creds.{key}.help_title"),
+            border_style="cyan",
+            box=box.ROUNDED,
+        ))
+        Prompt.ask(t("cli.creds.continue_prompt"))
+        clear_console()
+    else:
+        username = preset_username.strip() if preset_username else Prompt.ask(t("cli.creds.imap_username_prompt")).strip()
+
+    password = preset_password if preset_password else getpass.getpass(t("cli.creds.password_prompt"))
+
+    if Confirm.ask(t("cli.creds.save_confirm"), default=True):
+        if _save_credentials(provider, username, password):
+            console.print(t("cli.creds.saved"))
+        else:
+            console.print(t("cli.creds.save_failed"))
 
     clear_console()
     return username, password
@@ -864,56 +967,107 @@ def handle_keywords(list_flag: bool, add_w: Optional[str], rm_w: Optional[str], 
 
     return handled
 
-def handle_uninstall() -> None:
-    console.print(Panel("[bold red]MailShift Tam Kaldırma[/bold red]", border_style="red", box=box.ROUNDED))
-    if not Confirm.ask(
-        "\n[bold yellow]Bu işlem MailShift'i ve tüm verilerini siler:[/bold yellow]\n"
-        "  • Python paketleri (sadece proje dizinindekiler)\n"
-        "  • Önbellek dosyaları (.db cache)\n"
-        "  • Python __pycache__ klasörleri\n"
-        "  • Proje dosyaları\n\n"
-        "[bold]Devam?[/bold]", default=False
-    ):
-        console.print("[yellow]İşlem iptal edildi.[/yellow]")
-        return
-    
-    base_path = ROOT_DIR
-    console.print("\n[cyan]Kaldırma işlemi başlıyor...[/cyan]\n")
-    items_removed = []
-    
-    files_to_remove = ["whitelist.json", "blacklist.json", "mailshift.db", "requirements.txt", "README.md", "LICENSE", ".gitignore"]
-    for f in files_to_remove:
-        fp = base_path / f
-        if fp.exists():
-            try:
-                fp.unlink()
-                items_removed.append(f"  • {f}")
-            except OSError as e:
-                console.print(f"[dim]Uyarı: {f} silinemedi ({e})[/dim]")
-                
-    dirs_to_remove = ["__pycache__", ".git", "tests"]
-    for d in dirs_to_remove:
-        dp = base_path / d
-        if dp.exists() and dp.is_dir():
-            try:
-                shutil.rmtree(dp)
-                items_removed.append(f"  • {d}/")
-            except OSError as e:
-                console.print(f"[dim]Uyarı: {d} klasörü silinemedi ({e})[/dim]")
-                
-    for pf in base_path.glob("*.py"):
-        try:
-            pf.unlink()
-            items_removed.append(f"  • {pf.name}")
-        except OSError:
-            pass
+_UNINSTALL_FILE_TARGETS = (
+    "mailshift.db",
+    "mailshift.db-wal",
+    "mailshift.db-shm",
+    "mailshift.db-journal",
+    "worker_profiles.json",
+    "power_user_settings.json",
+    "whitelist.json",
+    "blacklist.json",
+)
+_UNINSTALL_DIR_TARGETS = ("logs",)
 
-    console.print("[green]Kaldırılan öğeler:[/green]")
+
+def _resolve_uninstall_data_dir() -> Path:
+    override = (os.environ.get("MAILSHIFT_DATA_DIR") or "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return Path(ROOT_DIR).expanduser().resolve()
+
+
+def _collect_uninstall_targets(base_path: Path) -> list[Path]:
+    targets: list[Path] = []
+    for name in (*_UNINSTALL_FILE_TARGETS, *_UNINSTALL_DIR_TARGETS):
+        target = (base_path / name).resolve()
+        if not target.is_relative_to(base_path):
+            continue
+        if target.exists() and target not in targets:
+            targets.append(target)
+    return targets
+
+
+def _credential_keys() -> list[tuple[str, str]]:
+    keys: list[tuple[str, str]] = []
+    for provider in Provider:
+        keys.append((_KEYRING_SERVICE, f"{provider.value}:username"))
+        keys.append((_KEYRING_SERVICE, f"{provider.value}:password"))
+    return keys
+
+
+def _delete_saved_credentials() -> int:
+    removed = 0
+    for service, key in _credential_keys():
+        try:
+            keyring.delete_password(service, key)
+            removed += 1
+        except Exception:
+            continue
+    return removed
+
+
+def handle_uninstall() -> None:
+    base_path = _resolve_uninstall_data_dir()
+    targets = _collect_uninstall_targets(base_path)
+    keyring_label = t("cli.uninstall.keyring_label", service=_KEYRING_SERVICE)
+
+    console.print(Panel(
+        t("cli.uninstall.title"),
+        border_style="red",
+        box=box.ROUNDED,
+    ))
+    console.print(t("cli.uninstall.items_to_delete"))
+    for target in targets:
+        console.print(f"  • {target}")
+    console.print(f"  • {keyring_label}")
+    console.print(t("cli.uninstall.data_dir", path=base_path))
+
+    if not Confirm.ask(
+        t("cli.uninstall.confirm"),
+        default=False,
+    ):
+        console.print(t("cli.uninstall.cancelled"))
+        return
+
+    console.print(t("cli.uninstall.starting"))
+    items_removed = []
+
+    for target in targets:
+        try:
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink()
+            items_removed.append(f"  • {target}")
+        except OSError as exc:
+            console.print(t("cli.uninstall.delete_failed", target=target, error=exc))
+
+    if _delete_saved_credentials():
+        items_removed.append(f"  • {keyring_label}")
+
+    try:
+        if base_path.is_dir() and not any(base_path.iterdir()):
+            base_path.rmdir()
+    except OSError:
+        pass
+
+    console.print(t("cli.uninstall.removed"))
     for item in items_removed:
         console.print(item)
-        
+
     console.print(Panel(
-        "[bold green]✔ MailShift başarıyla kaldırıldı![/bold green]\n\n"
-        "[dim]Klasörü manuel olarak silebilirsiniz:[/dim]\n"
-        f"[dim]{base_path}[/dim]", border_style="green", box=box.ROUNDED
+        t("cli.uninstall.done"),
+        border_style="green",
+        box=box.ROUNDED,
     ))
