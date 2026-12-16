@@ -4,6 +4,7 @@ from mailshift.utils.hardware import SystemInfo
 from mailshift.core.analyzers import pro as pro_analyzer
 from mailshift.models.models import MailMeta
 from mailshift.config.config import OllamaConfig, DEFAULT_SYSTEM_PROMPT
+from mailshift.i18n import set_language
 
 
 def test_check_ollama_health_success():
@@ -17,7 +18,8 @@ def test_check_ollama_health_success():
         
         ok, msg = pro_analyzer.check_ollama_health(model="qwen3.5:2B")
         assert ok is True
-        assert "mevcut" in msg.lower() or "çalışıyor" in msg.lower()
+        assert "available" in msg.lower()
+        assert "qwen3.5:2b" in msg.lower()
 
 
 def test_check_ollama_health_connection_error():
@@ -29,7 +31,29 @@ def test_check_ollama_health_connection_error():
         
         ok, msg = pro_analyzer.check_ollama_health()
         assert ok is False
-        assert "bağlanılamıyor" in msg.lower()
+        assert "cannot connect" in msg.lower()
+
+
+def test_health_messages_localized_turkish():
+    set_language("tr")
+    try:
+        with patch("mailshift.core.analyzers.pro._get_session") as mock_session_fn:
+            mock_session = MagicMock()
+            mock_session_fn.return_value = mock_session
+            mock_session.get.side_effect = requests.ConnectionError("Connection Refused")
+            ok, msg = pro_analyzer.check_ollama_health()
+            assert ok is False
+            assert "bağlanılamıyor" in msg.lower()
+
+            mock_session.get.side_effect = None
+            mock_resp = MagicMock()
+            mock_resp.json.return_value = {"models": [{"name": "qwen3.5:2B"}]}
+            mock_session.get.return_value = mock_resp
+            ok, msg = pro_analyzer.check_ollama_health(model="qwen3.5:2B")
+            assert ok is True
+            assert "mevcut" in msg.lower()
+    finally:
+        set_language(None)
 
 
 def test_ollama_provider_analyze():

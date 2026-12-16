@@ -19,6 +19,7 @@ from urllib3.util.retry import Retry
 from abc import ABC, abstractmethod
 
 from ...config.config import OllamaConfig, LMStudioConfig
+from ...i18n import t
 from ...utils.hardware import detect_model_size, get_system_info
 from ...models.models import MailMeta, ScanResult
 from ...utils.logger import log
@@ -150,39 +151,39 @@ def check_ollama_health(base_url: str = "http://localhost:11434", model: str = "
         resp = _get_session().get(f"{base_url}/api/tags", timeout=5)
         resp.raise_for_status()
     except requests.ConnectionError:
-        return False, "Ollama'ya bağlanılamıyor. Çalıştığından emin olun."
+        return False, t("pro.health.ollama_connect")
     except Exception as exc:
-        return False, f"Ollama bağlantı hatası: {exc}"
+        return False, t("pro.health.ollama_error", error=exc)
 
     if not model:
-        return True, "Ollama çalışıyor."
+        return True, t("pro.health.ollama_ready")
 
     available = [m["name"].lower() for m in resp.json().get("models", [])]
     model_lower = model.lower()
     if any(model_lower in m or m in model_lower for m in available):
-        return True, f"Ollama çalışıyor, model '{model}' mevcut."
+        return True, t("pro.health.ollama_model_ready", model=model)
 
-    return False, f"Ollama çalışıyor fakat '{model}' modeli bulunamadı."
+    return False, t("pro.health.ollama_model_missing", model=model)
 
 def check_lm_studio_health(base_url: str = "http://localhost:1234", model: str = "") -> Tuple[bool, str]:
     try:
         resp = _get_session().get(f"{base_url}/v1/models", timeout=5)
         resp.raise_for_status()
     except requests.ConnectionError:
-        return False, "LM Studio'ya bağlanılamıyor. Local Server'ın açık olduğundan emin olun."
+        return False, t("pro.health.lmstudio_connect")
     except Exception as exc:
-        return False, f"LM Studio bağlantı hatası: {exc}"
+        return False, t("pro.health.lmstudio_error", error=exc)
 
     available = [m["id"] for m in resp.json().get("data", [])]
     if not model:
         if available:
-            return True, f"LM Studio çalışıyor, {len(available)} model yüklü."
-        return False, "LM Studio çalışıyor fakat yüklü model yok."
+            return True, t("pro.health.lmstudio_ready", count=len(available))
+        return False, t("pro.health.lmstudio_no_models")
 
     if any(model.lower() in m.lower() or m.lower() in model.lower() for m in available):
-        return True, f"LM Studio çalışıyor, model '{model}' mevcut."
+        return True, t("pro.health.lmstudio_model_ready", model=model)
 
-    return False, f"LM Studio çalışıyor fakat '{model}' modeli yüklü değil."
+    return False, t("pro.health.lmstudio_model_missing", model=model)
 
 def unload_lm_studio_models(base_url: str = "http://localhost:1234", model_id: Optional[str] = None) -> list[str]:
     unloaded = []

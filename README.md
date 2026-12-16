@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**Privacy-first newsletter & junk mail cleaner for Gmail, Proton Mail, and IMAP.**  
+**Privacy-first newsletter & junk mail cleaner for Gmail, Proton Mail, and IMAP providers.**  
 Scan and clean your inbox with local heuristic matching or local AI verification (Ollama / LM Studio). Local by default, interactive confirmation before actions.
 
 [![PyPI Version](https://img.shields.io/pypi/v/mailshift.svg?color=blue)](https://pypi.org/project/mailshift/)
@@ -28,10 +28,11 @@ Scan and clean your inbox with local heuristic matching or local AI verification
 
 ## Features
 
-- **Gmail, Proton Mail and custom IMAP**
+- **Gmail, Proton Mail and IMAP provider presets**
   - Gmail over SSL with a Google App Password.
   - Proton Mail through Proton Mail Bridge at `127.0.0.1:1143` (paid Proton plan required).
-  - Any standard IMAP server, with SSL or without SSL.
+  - Built-in presets for iCloud Mail, Yahoo Mail, Fastmail, Zoho Mail, GMX, and Mail.com (app passwords; Mail.com requires Premium).
+  - Any standard IMAP server with the custom provider, with SSL or without SSL.
 - **Two scan modes**
   - **Fast**: local keyword matching against `whitelist.json` and `blacklist.json`, no AI needed.
   - **Pro**: two-phase scan. The fast heuristic runs first; only `SIL` (delete) candidates are sent to a local LLM through Ollama or LM Studio.
@@ -113,6 +114,64 @@ Server defaults: `imap.gmail.com:993` with SSL.
 3. Keep Bridge running in the background while scanning.
 4. Run `mailshift`, choose option `[2] Proton`, and enter your Proton address and Bridge password. MailShift checks `127.0.0.1:1143` (no SSL) before connecting.
 
+### iCloud Mail
+
+iCloud Mail requires an app-specific password and two-factor authentication on your Apple Account.
+
+1. Sign in at <https://account.apple.com> and open **Sign-In and Security → App-Specific Passwords**.
+2. Generate a new app-specific password and use it instead of your Apple Account password.
+3. Run `mailshift`, choose iCloud Mail, and enter your iCloud Mail address and app-specific password.
+
+Server defaults: `imap.mail.me.com:993` with SSL. Apple documents the username as usually the part before `@icloud.com`, with the full iCloud Mail address as fallback. Deleted mail goes to the Trash mailbox; iCloud lets you change that destination in **Mailbox Behavior**, so MailShift discovers the server's `\Trash` folder (and localized deleted-folder names) before falling back to `Trash`.
+
+### Yahoo Mail
+
+Yahoo Mail uses a third-party app password for external IMAP clients; the option is not available on every Yahoo account.
+
+1. Sign in to your Yahoo Account Security page and open **External connections → Create app password**.
+2. Generate a password and use it instead of your Yahoo password.
+3. Run `mailshift`, choose Yahoo Mail, and enter your Yahoo address and app password.
+
+Server defaults: `imap.mail.yahoo.com:993` with SSL. Deleted messages are moved to the Trash folder; Yahoo automatically empties Trash after 7 days.
+
+### Fastmail
+
+Fastmail requires a separate app password for every third-party mail app; Basic plans do not include IMAP or app passwords.
+
+1. In Fastmail, open **Settings → Privacy & Security → Connected apps & API tokens**.
+2. Click **Manage app passwords and access → New app password**, choose mail access, and generate a password.
+3. Run `mailshift`, choose Fastmail, and enter your Fastmail address and app password.
+
+Server defaults: `imap.fastmail.com:993` with SSL. Deleted mail is moved to the Trash folder (Fastmail does not allow subfolders of Trash or Spam).
+
+### Zoho Mail
+
+Zoho Mail requires IMAP access to be enabled in the mailbox settings. If two-factor authentication is enabled, IMAP clients must use a 12-digit app-specific password instead of the normal password.
+
+1. In Zoho Mail, open **Settings → Mail Accounts → your address → IMAP Access** and enable IMAP.
+2. If 2FA is enabled, generate an app-specific password from Zoho account security settings.
+3. Run `mailshift`, choose Zoho Mail, and enter your Zoho address and password/app-specific password.
+
+Server defaults: `imap.zoho.com:993` with SSL for personal and free-organization accounts. Paid organization accounts on custom domains use `imappro.zoho.com`, and regional data centers may use another host shown in your account's server configuration details; use `--provider custom --host <host>` for those accounts. Deleted mail is moved to the Trash folder.
+
+### GMX
+
+1. In GMX account settings, activate POP3/IMAP access.
+2. Open **Security Options → Manage application-specific passwords**, create a password, and use it for external mail programs.
+3. Run `mailshift`, choose GMX, and enter your GMX address and app-specific password.
+
+Server defaults: `imap.gmx.com:993` with SSL (port `143` with STARTTLS is available as a fallback). Deleted mail goes to the Trash folder.
+
+### Mail.com
+
+> **Important:** Mail.com limits POP3, IMAP, and SMTP to Mail.com Premium accounts.
+
+1. With a Mail.com Premium account, open **Settings → POP3 & IMAP** and enable access.
+2. Under **Security Options → Manage application-specific passwords**, create an app-specific password for external mail programs.
+3. Run `mailshift`, choose Mail.com, and enter your Mail.com address and app-specific password.
+
+Server defaults: `imap.mail.com:993` with SSL. Deleted mail goes to the Trash folder. Free Mail.com accounts cannot use this preset; use the web interface or upgrade to Premium.
+
 ### Custom IMAP
 
 ```bash
@@ -124,6 +183,8 @@ mailshift --provider custom \
 ```
 
 Add `--no-ssl` for a plaintext local server. To use a non-993 port, pass `--port`.
+
+Providers that require OAuth for third-party IMAP clients (for example Outlook.com / Microsoft 365) are not included as presets because MailShift does not implement OAuth login.
 
 ---
 
@@ -169,6 +230,10 @@ mailshift --provider gmail --mode fast \
 mailshift --provider proton --mode fast \
   --username "you@proton.me" --password "bridge-password"
 
+# Fastmail Fast scan with an app password
+mailshift --provider fastmail --mode fast \
+  --username "you@fastmail.com" --password "app-password"
+
 # Pro mode with Ollama
 mailshift --provider gmail --mode pro \
   --username "you@gmail.com" --password "your-app-password" \
@@ -203,7 +268,7 @@ Scans a small built-in set of synthetic sample emails (fictional senders, Englis
 
 | Option | Description |
 | :--- | :--- |
-| `--provider [gmail\|proton\|custom]` | Mail provider. Prompted if omitted. |
+| `--provider [gmail\|proton\|icloud\|yahoo\|fastmail\|zoho\|gmx\|mailcom\|custom]` | Mail provider. Prompted if omitted. |
 | `--mode [fast\|pro]` | Scan mode. Prompted if omitted. |
 | `--username TEXT` | IMAP username / email address. Prompted if missing. |
 | `--password TEXT` | IMAP password / App Password / Bridge password. Prompted if missing. |

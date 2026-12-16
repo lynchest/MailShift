@@ -63,6 +63,8 @@ from .config.config import (
     Mode,
     OllamaConfig,
     Provider,
+    PROVIDER_LABELS,
+    PROVIDER_TRASH_FOLDERS,
     build_imap_config,
 )
 from .utils.hardware import (
@@ -504,7 +506,7 @@ def _configure_scan(provider, mode, username, password, host, port, use_ssl, dry
     
     console.print(
         Panel(
-            f"[bold]{t('main.config.provider')}[/bold] {resolved_provider.value.capitalize()}\n"
+            f"[bold]{t('main.config.provider')}[/bold] {PROVIDER_LABELS[resolved_provider]}\n"
             f"[bold]{t('main.config.mode')}[/bold]     {model_display}\n"
             f"[bold]{t('main.config.user')}[/bold]     {username}\n"
             f"{worker_line}\n"
@@ -851,7 +853,7 @@ def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: Scan
         return
 
     if choice in ("1", "2"):
-        trash_folder = {Provider.GMAIL: "[Gmail]/Trash", Provider.PROTON: "Trash"}.get(cfg.provider, "Trash")
+        trash_folder = PROVIDER_TRASH_FOLDERS.get(cfg.provider, "Trash")
         delete_uids = [r.mail.uid for r in to_delete]
         action_label = t("main.action.delete_label") if choice == "1" else t("main.action.trash_label")
 
@@ -934,7 +936,7 @@ def _apply_language(ctx, param, value):
     callback=_apply_language,
     help="Interface language (en or tr; defaults to MAILSHIFT_LANG or en).",
 )
-@click.option("--provider", type=click.Choice(["gmail", "proton", "custom"]), default=None, help="Mail provider.")
+@click.option("--provider", type=click.Choice([p.value for p in Provider]), default=None, help="Mail provider.")
 @click.option("--mode", type=click.Choice(["fast", "pro"]), default=None, help="Scan mode.")
 @click.option("--username", default=None, help="IMAP username / email address.")
 @click.option("--password", default=None, help="IMAP password.")
@@ -976,7 +978,7 @@ def main(
     power_worker_probe: Optional[bool],
     demo: bool = False,
 ) -> None:
-    """MailShift | privacy-first newsletter purger for Gmail and Proton Mail."""
+    """MailShift | privacy-first newsletter purger for Gmail, Proton Mail, and IMAP providers."""
     if demo:
         from .demo import run_demo
         return run_demo()

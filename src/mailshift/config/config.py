@@ -17,7 +17,26 @@ from ..utils.paths import get_path
 class Provider(str, Enum):
     GMAIL = "gmail"
     PROTON = "proton"
+    ICLOUD = "icloud"
+    YAHOO = "yahoo"
+    FASTMAIL = "fastmail"
+    ZOHO = "zoho"
+    GMX = "gmx"
+    MAILCOM = "mailcom"
     CUSTOM = "custom"
+
+
+PROVIDER_LABELS: dict[Provider, str] = {
+    Provider.GMAIL: "Gmail",
+    Provider.PROTON: "Proton Mail",
+    Provider.ICLOUD: "iCloud Mail",
+    Provider.YAHOO: "Yahoo Mail",
+    Provider.FASTMAIL: "Fastmail",
+    Provider.ZOHO: "Zoho Mail",
+    Provider.GMX: "GMX",
+    Provider.MAILCOM: "Mail.com",
+    Provider.CUSTOM: "Custom IMAP",
+}
 
 
 class Mode(str, Enum):
@@ -39,7 +58,25 @@ class IMAPConfig(BaseModel):
 PROVIDER_DEFAULTS: dict[Provider, dict] = {
     Provider.GMAIL:  {"host": "imap.gmail.com", "port": 993, "use_ssl": True},
     Provider.PROTON: {"host": "127.0.0.1", "port": 1143, "use_ssl": False},
+    Provider.ICLOUD: {"host": "imap.mail.me.com", "port": 993, "use_ssl": True},
+    Provider.YAHOO: {"host": "imap.mail.yahoo.com", "port": 993, "use_ssl": True},
+    Provider.FASTMAIL: {"host": "imap.fastmail.com", "port": 993, "use_ssl": True},
+    Provider.ZOHO: {"host": "imap.zoho.com", "port": 993, "use_ssl": True},
+    Provider.GMX: {"host": "imap.gmx.com", "port": 993, "use_ssl": True},
+    Provider.MAILCOM: {"host": "imap.mail.com", "port": 993, "use_ssl": True},
     Provider.CUSTOM: {"host": "", "port": 993, "use_ssl": True},
+}
+
+PROVIDER_TRASH_FOLDERS: dict[Provider, str] = {
+    Provider.GMAIL: "[Gmail]/Trash",
+    Provider.PROTON: "Trash",
+    Provider.ICLOUD: "Trash",
+    Provider.YAHOO: "Trash",
+    Provider.FASTMAIL: "Trash",
+    Provider.ZOHO: "Trash",
+    Provider.GMX: "Trash",
+    Provider.MAILCOM: "Trash",
+    Provider.CUSTOM: "Trash",
 }
 
 DEFAULT_SYSTEM_PROMPT = """
