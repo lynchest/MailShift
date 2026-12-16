@@ -1,7 +1,9 @@
 """Regression tests for adversarial review findings."""
 from __future__ import annotations
 
+import importlib.util
 import ssl
+from pathlib import Path
 
 import pytest
 
@@ -300,3 +302,47 @@ def test_regression_plaintext_remote_requires_explicit_env_opt_out(monkeypatch):
 
     assert calls["plain"] == ("imap.example.com", 143)
     assert calls["login"] == ("alice", "legacy-pass")
+
+
+def test_regression_installed_wheel_migrates_both_legacy_locations(tmp_path):
+    """Installed wheels migrate from both site-packages/mailshift and its old parent root."""
+    prefix = tmp_path / "venv"
+    package_dir = prefix / "lib" / "python3.13" / "site-packages" / "mailshift"
+    utils_dir = package_dir / "utils"
+    utils_dir.mkdir(parents=True)
+    paths_copy = utils_dir / "paths.py"
+    paths_copy.write_text(
+        Path("src/mailshift/utils/paths.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    # Bundled wheel keyword defaults (what get_default_keyword_path sees).
+    (package_dir / "whitelist.json").write_text('["packaged-default"]', encoding="utf-8")
+    (package_dir / "blacklist.json").write_text('{"promotion": ["default"]}', encoding="utf-8")
+
+    # Data written by the pre-change code: Path(__file__).parent.parent.parent.parent
+    # from site-packages/mailshift/utils/paths.py == lib/python3.13.
+    old_root = Path(paths_copy).parent.parent.parent.parent.resolve()
+    assert old_root == (prefix / "lib" / "python3.13").resolve()
+    (old_root / "logs").mkdir()
+    (old_root / "logs" / "cleanup_log_old.json").write_text("{}", encoding="utf-8")
+    (old_root / "mailshift.db").write_bytes(b"legacy-db")
+    (old_root / "worker_profiles.json").write_text('{"profile": 1}', encoding="utf-8")
+    (old_root / "whitelist.json").write_text('["user-protected-sender"]', encoding="utf-8")
+
+    spec = importlib.util.spec_from_file_location("paths_installed_review", paths_copy)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    assert mod._IS_SOURCE_CHECKOUT is False
+    data_dir = prefix / "user-data"
+    mod.initialize_user_data(data_dir=data_dir)
+
+    assert (data_dir / "mailshift.db").read_bytes() == b"legacy-db"
+    assert (data_dir / "logs" / "cleanup_log_old.json").is_file()
+    assert (data_dir / "worker_profiles.json").read_text(encoding="utf-8") == '{"profile": 1}'
+    # User data from the old install location wins over packaged defaults.
+    assert (data_dir / "whitelist.json").read_text(encoding="utf-8") == '["user-protected-sender"]'
+    assert (data_dir / "blacklist.json").read_text(encoding="utf-8") == '{"promotion": ["default"]}'
+    # Copy only: legacy sources remain untouched.
+    assert (old_root / "mailshift.db").read_bytes() == b"legacy-db"
+    assert (old_root / "whitelist.json").read_text(encoding="utf-8") == '["user-protected-sender"]'

@@ -91,6 +91,29 @@ def get_default_keyword_path(filename: str) -> Optional[Path]:
     return None
 
 
+def _legacy_migration_roots(legacy_dir: Optional[Path] = None) -> list[Path]:
+    """Directories that may contain data written by older MailShift releases.
+
+    Installed wheels also wrote runtime data two levels above the package
+    directory (e.g. ``lib/python3.13`` or ``site-packages``' parent), so both
+    that legacy install location and the current legacy directory are checked.
+    The older install location comes first so real user data (such as a
+    protecting whitelist) takes precedence over packaged defaults.
+    """
+    roots: list[Path] = []
+    if not _IS_SOURCE_CHECKOUT:
+        old_install_root = PACKAGE_DIR.parent.parent.resolve()
+        if old_install_root != PACKAGE_DIR.resolve():
+            roots.append(old_install_root)
+    if legacy_dir is not None:
+        candidate = Path(legacy_dir).resolve()
+    else:
+        candidate = Path(LEGACY_DATA_DIR).resolve()
+    if candidate not in roots:
+        roots.append(candidate)
+    return roots
+
+
 def _copy_tree_without_overwrite(source: Path, destination: Path) -> None:
     for entry in source.rglob("*"):
         target = destination / entry.relative_to(source)
@@ -111,11 +134,12 @@ def initialize_user_data(
     deleted or moved. Existing destination files are never overwritten.
     """
     target_dir = Path(data_dir).resolve() if data_dir is not None else get_data_dir()
-    legacy_root = Path(legacy_dir).resolve() if legacy_dir is not None else LEGACY_DATA_DIR
 
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    if legacy_root != target_dir and legacy_root.is_dir():
+    for legacy_root in _legacy_migration_roots(legacy_dir):
+        if legacy_root == target_dir or not legacy_root.is_dir():
+            continue
         for name in _LEGACY_DATA_ENTRIES:
             source = legacy_root / name
             destination = target_dir / name
@@ -148,7 +172,7 @@ def initialize_user_data(
 
 def _ensure_initialized(data_dir: Path) -> None:
     if data_dir not in _INITIALIZED_DATA_DIRS:
-        initialize_user_data(data_dir=data_dir, legacy_dir=LEGACY_DATA_DIR)
+        initialize_user_data(data_dir=data_dir)
 
 
 def get_path(relative_path: str) -> Path:
