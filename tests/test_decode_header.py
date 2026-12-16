@@ -41,6 +41,9 @@ def engine_module():
     ("=?utf-8?q?malformed", "=?utf-8?q?malformed"),
     # Bytes with non-utf8 (should use 'replace' due to errors="replace")
     (b"Subject \xff with error", "Subject \ufffd with error"),
+    # Unknown charsets must not drop the message with a LookupError
+    ("=?unknown-8bit?q?hello?=", "hello"),
+    ("=?x-unknown?B?aGVsbG8=?=", "hello"),
 ])
 def test_decode_header_value(engine_module, input_val, expected):
     """Test the _decode_header_value helper with various string, byte, and encoded inputs."""

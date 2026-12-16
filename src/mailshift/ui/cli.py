@@ -1,5 +1,6 @@
 import getpass
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -864,56 +865,110 @@ def handle_keywords(list_flag: bool, add_w: Optional[str], rm_w: Optional[str], 
 
     return handled
 
+_UNINSTALL_FILE_TARGETS = (
+    "mailshift.db",
+    "mailshift.db-wal",
+    "mailshift.db-shm",
+    "mailshift.db-journal",
+    "worker_profiles.json",
+    "power_user_settings.json",
+    "whitelist.json",
+    "blacklist.json",
+)
+_UNINSTALL_DIR_TARGETS = ("logs",)
+
+
+def _resolve_uninstall_data_dir() -> Path:
+    override = (os.environ.get("MAILSHIFT_DATA_DIR") or "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return Path(ROOT_DIR).expanduser().resolve()
+
+
+def _collect_uninstall_targets(base_path: Path) -> list[Path]:
+    targets: list[Path] = []
+    for name in (*_UNINSTALL_FILE_TARGETS, *_UNINSTALL_DIR_TARGETS):
+        target = (base_path / name).resolve()
+        if not target.is_relative_to(base_path):
+            continue
+        if target.exists() and target not in targets:
+            targets.append(target)
+    return targets
+
+
+def _credential_keys() -> list[tuple[str, str]]:
+    keys: list[tuple[str, str]] = []
+    for provider in Provider:
+        keys.append((_KEYRING_SERVICE, f"{provider.value}:username"))
+        keys.append((_KEYRING_SERVICE, f"{provider.value}:password"))
+    return keys
+
+
+def _delete_saved_credentials() -> int:
+    removed = 0
+    for service, key in _credential_keys():
+        try:
+            keyring.delete_password(service, key)
+            removed += 1
+        except Exception:
+            continue
+    return removed
+
+
 def handle_uninstall() -> None:
-    console.print(Panel("[bold red]MailShift Tam Kaldırma[/bold red]", border_style="red", box=box.ROUNDED))
+    base_path = _resolve_uninstall_data_dir()
+    targets = _collect_uninstall_targets(base_path)
+    keyring_label = f"Anahtar zinciri kimlik bilgileri (servis: {_KEYRING_SERVICE})"
+
+    console.print(Panel(
+        "[bold red]MailShift Kullanıcı Verilerini Kaldırma[/bold red]\n\n"
+        "[dim]Yalnızca MailShift'e ait kullanıcı verileri silinir; kaynak kod, "
+        "paket dosyaları ve proje dizini korunur.[/dim]",
+        border_style="red",
+        box=box.ROUNDED,
+    ))
+    console.print("[bold]Silinecek öğeler:[/bold]")
+    for target in targets:
+        console.print(f"  • {target}")
+    console.print(f"  • {keyring_label}")
+    console.print(f"[dim]Veri dizini: {base_path}[/dim]")
+
     if not Confirm.ask(
-        "\n[bold yellow]Bu işlem MailShift'i ve tüm verilerini siler:[/bold yellow]\n"
-        "  • Python paketleri (sadece proje dizinindekiler)\n"
-        "  • Önbellek dosyaları (.db cache)\n"
-        "  • Python __pycache__ klasörleri\n"
-        "  • Proje dosyaları\n\n"
-        "[bold]Devam?[/bold]", default=False
+        "\n[bold yellow]Bu MailShift kullanıcı verilerini silmek istediğinize emin misiniz?[/bold yellow]",
+        default=False,
     ):
         console.print("[yellow]İşlem iptal edildi.[/yellow]")
         return
-    
-    base_path = ROOT_DIR
+
     console.print("\n[cyan]Kaldırma işlemi başlıyor...[/cyan]\n")
     items_removed = []
-    
-    files_to_remove = ["whitelist.json", "blacklist.json", "mailshift.db", "requirements.txt", "README.md", "LICENSE", ".gitignore"]
-    for f in files_to_remove:
-        fp = base_path / f
-        if fp.exists():
-            try:
-                fp.unlink()
-                items_removed.append(f"  • {f}")
-            except OSError as e:
-                console.print(f"[dim]Uyarı: {f} silinemedi ({e})[/dim]")
-                
-    dirs_to_remove = ["__pycache__", ".git", "tests"]
-    for d in dirs_to_remove:
-        dp = base_path / d
-        if dp.exists() and dp.is_dir():
-            try:
-                shutil.rmtree(dp)
-                items_removed.append(f"  • {d}/")
-            except OSError as e:
-                console.print(f"[dim]Uyarı: {d} klasörü silinemedi ({e})[/dim]")
-                
-    for pf in base_path.glob("*.py"):
+
+    for target in targets:
         try:
-            pf.unlink()
-            items_removed.append(f"  • {pf.name}")
-        except OSError:
-            pass
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink()
+            items_removed.append(f"  • {target}")
+        except OSError as exc:
+            console.print(f"[dim]Uyarı: {target} silinemedi ({exc})[/dim]")
+
+    if _delete_saved_credentials():
+        items_removed.append(f"  • {keyring_label}")
+
+    try:
+        if base_path.is_dir() and not any(base_path.iterdir()):
+            base_path.rmdir()
+    except OSError:
+        pass
 
     console.print("[green]Kaldırılan öğeler:[/green]")
     for item in items_removed:
         console.print(item)
-        
+
     console.print(Panel(
-        "[bold green]✔ MailShift başarıyla kaldırıldı![/bold green]\n\n"
-        "[dim]Klasörü manuel olarak silebilirsiniz:[/dim]\n"
-        f"[dim]{base_path}[/dim]", border_style="green", box=box.ROUNDED
+        "[bold green]✔ MailShift kullanıcı verileri kaldırıldı.[/bold green]\n\n"
+        "[dim]Kaynak kod ve paket dosyaları silinmedi.[/dim]",
+        border_style="green",
+        box=box.ROUNDED,
     ))

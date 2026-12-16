@@ -66,6 +66,8 @@ def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
 
 def _expunge_uids(conn: IMAPConnection, uids: list[str]) -> bool:
     """Safely expunge selected UIDs; refuse global expunge around pre-deleted mail."""
+    if not uids:
+        return True
     if any(cap.upper() == b"UIDPLUS" for cap in conn.capabilities):
         status, _ = conn.uid("expunge", ",".join(uids))
         if status != "OK":
@@ -78,6 +80,17 @@ def _expunge_uids(conn: IMAPConnection, uids: list[str]) -> bool:
     return True
 
 
+def _search_deleted_uids(conn: IMAPConnection) -> set[str]:
+    status, data = conn.uid("search", None, "DELETED")
+    if status != "OK":
+        raise RuntimeError("Cannot verify deleted messages; expunge cancelled")
+    if not data or not data[0]:
+        return set()
+    raw = data[0]
+    text = raw.decode(errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+    return set(text.split())
+
+
 def _has_preexisting_deleted(conn: IMAPConnection) -> bool:
     status, data = conn.uid("search", None, "DELETED")
     if status != "OK":
@@ -85,13 +98,63 @@ def _has_preexisting_deleted(conn: IMAPConnection) -> bool:
     return bool(data and data[0].strip())
 
 
+def _extract_uidvalidity(conn) -> Optional[str]:
+    def _parse(value) -> Optional[str]:
+        if isinstance(value, (list, tuple)):
+            for item in reversed(value):
+                parsed = _parse(item)
+                if parsed:
+                    return parsed
+            return None
+        if isinstance(value, (bytes, bytearray)):
+            text = value.decode("ascii", errors="replace").strip()
+        elif isinstance(value, (str, int)):
+            text = str(value).strip()
+        else:
+            return None
+        return text or None
+
+    try:
+        untagged = getattr(conn, "untagged_responses", None)
+        if isinstance(untagged, dict) and "UIDVALIDITY" in untagged:
+            parsed = _parse(untagged.get("UIDVALIDITY"))
+            if parsed:
+                return parsed
+        response = conn.response("UIDVALIDITY")
+        if isinstance(response, tuple) and len(response) >= 2:
+            parsed = _parse(response[1])
+            if parsed:
+                return parsed
+        attr = getattr(conn, "uidvalidity", None)
+        if isinstance(attr, (bytes, bytearray, str, int)):
+            return _parse(attr)
+    except Exception:
+        pass
+    return None
+
+
+def _decode_bytes(data: bytes, charset: str | None = None) -> str:
+    encoding = charset or "utf-8"
+    try:
+        return data.decode(encoding, errors="replace")
+    except (LookupError, TypeError):
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            return data.decode("latin-1", errors="replace")
+
+
 def _decode_header_value(raw: str | bytes | None) -> str:
     if not raw:
         return ""
     raw = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    try:
+        parts = email.header.decode_header(raw)
+    except Exception:
+        return raw
     return " ".join(
-        p.decode(c or "utf-8", errors="replace") if isinstance(p, bytes) else str(p)
-        for p, c in email.header.decode_header(raw)
+        _decode_bytes(p, c) if isinstance(p, bytes) else str(p)
+        for p, c in parts
     )
 
 
@@ -105,10 +168,26 @@ def _extract_unsubscribe_url(msg: Message) -> str:
 
 
 def _has_attachment(msg: Message) -> bool:
-    parts = msg.walk() if msg.is_multipart() else [msg]
-    return any(
-        "attachment" in str(p.get("Content-Disposition", "")).lower() for p in parts
-    )
+    parts = list(msg.walk()) if msg.is_multipart() else [msg]
+    for part in parts:
+        if "attachment" in str(part.get("Content-Disposition", "") or "").lower():
+            return True
+        filename = part.get_filename()
+        if filename and str(filename).strip():
+            return True
+    # Header-only FETCH cannot inspect child MIME part headers, so treat
+    # attachment-capable multipart containers conservatively.
+    if not msg.is_multipart():
+        ctype = msg.get_content_type().lower()
+        if ctype in (
+            "multipart/mixed",
+            "multipart/related",
+            "multipart/report",
+            "multipart/signed",
+            "multipart/encrypted",
+        ):
+            return True
+    return False
 
 
 def _extract_body_preview(msg: Message, max_chars: int = 500) -> str:
@@ -120,9 +199,7 @@ def _extract_body_preview(msg: Message, max_chars: int = 500) -> str:
         if ct in ("text/plain", "text/html") and (
             payload := part.get_payload(decode=True)
         ):
-            decoded = payload.decode(
-                part.get_content_charset() or "utf-8", errors="replace"
-            )
+            decoded = _decode_bytes(payload, part.get_content_charset())
             if ct == "text/plain" and not text_body:
                 text_body = decoded
             elif ct == "text/html" and not html_body:
@@ -146,6 +223,10 @@ def _extract_body_preview(msg: Message, max_chars: int = 500) -> str:
 # Retry helper
 # ---------------------------------------------------------------------------
 
+class _ActionAbortError(RuntimeError):
+    """Raised when an operation must stop immediately for safety."""
+
+
 def _with_retry(
     fn: Callable,
     rl: RateLimitConfig,
@@ -158,11 +239,15 @@ def _with_retry(
     for attempt in range(1, rl.max_retries + 1):
         try:
             return fn()
+        except _ActionAbortError:
+            raise
         except Exception as exc:
             last_exc = exc
             if on_error:
                 try:
                     on_error(exc, attempt)
+                except _ActionAbortError:
+                    raise
                 except Exception as hook_exc:
                     log.warning(
                         f"Retry hook failed for '{label}' on attempt {attempt}: "
@@ -248,6 +333,21 @@ class MailEngine:
         self._rl: RateLimitConfig = cfg.rate_limit
         self._conn: Optional[IMAPConnection] = None
         self.action_cancel_reason: Optional[str] = None
+        self._uidvalidity: Optional[str] = None
+
+    def _activate_cache_scope(self) -> None:
+        from ..db.database import set_active_cache_scope
+        set_active_cache_scope(
+            self.cfg.imap.username,
+            self.cfg.imap.host,
+            "INBOX",
+            self._uidvalidity,
+        )
+
+    def _ensure_uidvalidity(self) -> None:
+        if self._conn is not None and self._uidvalidity is None:
+            self._uidvalidity = _extract_uidvalidity(self._conn)
+        self._activate_cache_scope()
 
     # ------------------------------------------------------------------
     # Connection management
@@ -264,6 +364,8 @@ class MailEngine:
             status, _ = self._conn.select("INBOX")
             if status != "OK":
                 raise RuntimeError(f"INBOX SELECT returned {status}")
+            self._uidvalidity = _extract_uidvalidity(self._conn)
+            self._activate_cache_scope()
         except Exception:
             self.disconnect()
             raise
@@ -277,6 +379,11 @@ class MailEngine:
             except Exception as e:
                 log.warning(f"Error disconnecting: {e}")
             self._conn = None
+        try:
+            from ..db.database import set_active_cache_scope
+            set_active_cache_scope(None)
+        except Exception:
+            pass
 
     def _is_connection_error(self, exc: Exception) -> bool:
         if isinstance(exc, (imaplib.IMAP4.abort, ssl.SSLError, socket.timeout, OSError)):
@@ -311,8 +418,43 @@ class MailEngine:
             except Exception:
                 pass
 
-        self._conn = _connect(self.cfg.imap, timeout=self._rl.connect_timeout)
-        self._conn.select("INBOX")
+        old_uidvalidity = self._uidvalidity
+        new_conn = _connect(self.cfg.imap, timeout=self._rl.connect_timeout)
+        try:
+            select_result = new_conn.select("INBOX")
+            if (
+                isinstance(select_result, tuple)
+                and select_result
+                and select_result[0] != "OK"
+            ):
+                raise RuntimeError(f"INBOX SELECT returned {select_result[0]}")
+        except Exception:
+            try:
+                new_conn.logout()
+            except Exception:
+                pass
+            self._conn = None
+            raise
+        self._conn = new_conn
+        new_uidvalidity = _extract_uidvalidity(new_conn)
+        if (
+            old_uidvalidity is not None
+            and new_uidvalidity is not None
+            and old_uidvalidity != new_uidvalidity
+        ):
+            message = (
+                "Posta kutusu UIDVALIDITY değeri değişti; "
+                "yanlış iletileri silmemek için işlem iptal edildi."
+            )
+            self.action_cancel_reason = message
+            log.error(
+                f"UIDVALIDITY changed during reconnect "
+                f"({old_uidvalidity} -> {new_uidvalidity}); aborting action"
+            )
+            raise _ActionAbortError(message)
+        if new_uidvalidity is not None:
+            self._uidvalidity = new_uidvalidity
+        self._activate_cache_scope()
         log.info("IMAP reconnect successful; INBOX re-selected")
 
     def __enter__(self) -> MailEngine:
@@ -336,6 +478,7 @@ class MailEngine:
 
     def list_uids(self) -> list[str]:
         assert self._conn, "Not connected"
+        self._ensure_uidvalidity()
         search_criteria = self._build_search_criteria()
         log.info(f"Searching messages in INBOX with criteria: {' '.join(search_criteria)}")
         status, data = self._conn.uid("search", None, *search_criteria)
@@ -359,10 +502,16 @@ class MailEngine:
         assert self._conn, "Not connected"
         from ..db.database import mark_uids_fetched, get_fetched_uids, save_mails_cache
 
+        self._ensure_uidvalidity()
         rl = self._rl
 
         if resume:
-            done = get_fetched_uids(self.cfg.imap.username, self.cfg.imap.host, "INBOX")
+            done = get_fetched_uids(
+                self.cfg.imap.username,
+                self.cfg.imap.host,
+                "INBOX",
+                uidvalidity=self._uidvalidity,
+            )
             pending = [u for u in uids if u not in done]
             log.info(
                 f"Resume mode: {len(done)} already fetched, "
@@ -405,6 +554,8 @@ class MailEngine:
                         f"fetch chunk {chunk_idx}/{total_chunks}"
                     ): _on_fetch_error(exc, attempt, lbl),
                 )
+            except _ActionAbortError:
+                raise
             except Exception as exc:
                 log.error(f"Chunk {chunk_idx}/{total_chunks} failed permanently: {exc}")
                 chunk_results = []
@@ -420,10 +571,12 @@ class MailEngine:
                         self._conn, small_uids, fetch_body=True,
                         max_body_chars=self.cfg.ollama.max_body_chars
                     )
-                    body_map = {m.uid: m.body_preview for m in small_bodies}
+                    body_map = {m.uid: m for m in small_bodies}
                     for meta in chunk_results:
-                        if meta.uid in body_map:
-                            meta.body_preview = body_map[meta.uid]
+                        full_meta = body_map.get(meta.uid)
+                        if full_meta is not None:
+                            meta.body_preview = full_meta.body_preview
+                            meta.has_attachment = meta.has_attachment or full_meta.has_attachment
                 except Exception as e:
                     log.warning(f"Failed dynamic body fetch for chunk {chunk_idx}: {e}")
 
@@ -436,9 +589,20 @@ class MailEngine:
 
             if chunk_results:
                 mark_uids_fetched(
-                    [m.uid for m in chunk_results], self.cfg.imap.username, self.cfg.imap.host, "INBOX"
+                    [m.uid for m in chunk_results],
+                    self.cfg.imap.username,
+                    self.cfg.imap.host,
+                    "INBOX",
+                    uidvalidity=self._uidvalidity,
                 )
-                save_mails_cache(chunk_results, batch_size=rl.db_batch_size)
+                save_mails_cache(
+                    chunk_results,
+                    batch_size=rl.db_batch_size,
+                    username=self.cfg.imap.username,
+                    host=self.cfg.imap.host,
+                    mailbox="INBOX",
+                    uidvalidity=self._uidvalidity,
+                )
 
             if had_retry:
                 base = max(chunk_delay, rl.chunk_delay)
@@ -460,13 +624,14 @@ class MailEngine:
         assert self._conn, "Not connected"
         from ..db.database import save_mails_cache
 
+        self._ensure_uidvalidity()
         rl = self._rl
         # Zaten body_preview'ı dolu olanları elediğimizden emin oluyoruz
         uids = [m.uid for m in mails if not m.body_preview]
         if not uids:
             return mails
             
-        fetched_dict: dict[str, str] = {}
+        fetched_dict: dict[str, MailMeta] = {}
         chunks = list(chunk_list(uids, rl.fetch_chunk_size))
         total_chunks = len(chunks)
 
@@ -491,23 +656,34 @@ class MailEngine:
                         f"body chunk {chunk_idx}/{total_chunks}"
                     ): self._recover_connection(exc, lbl, attempt),
                 )
+            except _ActionAbortError:
+                raise
             except Exception as exc:
                 log.error(f"Body chunk {chunk_idx}/{total_chunks} failed permanently: {exc}")
                 chunk_results = []
 
             for meta in chunk_results:
-                fetched_dict[meta.uid] = meta.body_preview
+                fetched_dict[meta.uid] = meta
 
             if chunk_idx < total_chunks and rl.chunk_delay > 0:
                 time.sleep(rl.chunk_delay)
 
         for mail in mails:
-            if mail.uid in fetched_dict:
-                mail.body_preview = fetched_dict[mail.uid]
+            full_meta = fetched_dict.get(mail.uid)
+            if full_meta is not None:
+                mail.body_preview = full_meta.body_preview
+                mail.has_attachment = mail.has_attachment or full_meta.has_attachment
             if progress_cb:
                 progress_cb(mail)
 
-        save_mails_cache(mails, batch_size=rl.db_batch_size)
+        save_mails_cache(
+            mails,
+            batch_size=rl.db_batch_size,
+            username=self.cfg.imap.username,
+            host=self.cfg.imap.host,
+            mailbox="INBOX",
+            uidvalidity=self._uidvalidity,
+        )
         return mails
 
     # ------------------------------------------------------------------
@@ -520,7 +696,7 @@ class MailEngine:
         progress_cb: Optional[Callable[[ScanResult], None]] = None,
         cancel_event: Optional[threading.Event] = None,
     ) -> tuple[list[ScanResult], ScanStats]:
-        from .analyzers.fast import fast_analyze
+        from .analyzers.fast import fast_analyze, extract_fast_category
         from .analyzers.pro import pro_analyze
         from ..utils.hardware import calculate_optimal_workers
 
@@ -571,6 +747,7 @@ class MailEngine:
                 llm_cfg, 
                 backend=self.cfg.llm_backend, 
                 fast_reason=candidate.reason,
+                fast_category=extract_fast_category(candidate.reason),
                 cancel_event=cancel_event
             )
             return idx, res
@@ -625,6 +802,23 @@ class MailEngine:
     # Deletion / trash
     # ------------------------------------------------------------------
 
+    def _guarded_expunge(self, uids: list[str]) -> bool:
+        if not uids:
+            return True
+        uidplus = any(cap.upper() == b"UIDPLUS" for cap in self._conn.capabilities)
+        if not uidplus:
+            flagged = _search_deleted_uids(self._conn)
+            foreign = flagged - set(uids)
+            if foreign:
+                message = (
+                    "Sunucuda silinmek üzere işaretlenmiş başka iletiler var; "
+                    "güvenlik için expunge iptal edildi."
+                )
+                self.action_cancel_reason = message
+                log.warning("Refusing global EXPUNGE because other \\Deleted messages exist")
+                raise _ActionAbortError(message)
+        return _expunge_uids(self._conn, uids)
+
     def delete_mails(
         self,
         uids: list[str],
@@ -632,6 +826,7 @@ class MailEngine:
     ) -> list[str]:
         assert self._conn, "Not connected"
         self.action_cancel_reason = None
+        self._ensure_uidvalidity()
         rl = self._rl
         deleted: list[str] = []
         chunks = list(chunk_list(uids, rl.delete_chunk_size))
@@ -670,22 +865,33 @@ class MailEngine:
                 if progress_cb:
                     for uid in chunk:
                         progress_cb(uid)
+            except _ActionAbortError as e:
+                log.error(f"Delete chunk {chunk_idx}/{total_chunks} aborted: {e}")
+                break
             except Exception as e:
                 log.error(f"Delete chunk {chunk_idx}/{total_chunks} failed: {e}")
 
             if chunk_idx < total_chunks and rl.chunk_delay > 0:
                 time.sleep(rl.chunk_delay)
 
+        if self.action_cancel_reason:
+            return []
+        if not deleted:
+            return []
+
         log.info("Expunging deleted messages")
         try:
             _with_retry(
-                lambda: _expunge_uids(self._conn, deleted),
+                lambda: self._guarded_expunge(deleted),
                 rl,
                 label="delete expunge",
                 on_error=lambda exc, attempt: self._recover_connection(
                     exc, "delete expunge", attempt
                 ),
             )
+        except _ActionAbortError as exc:
+            log.error(f"Delete expunge aborted: {exc}")
+            return []
         except Exception as exc:
             log.error(f"Delete expunge failed after retries: {exc}")
             return []
@@ -708,6 +914,8 @@ class MailEngine:
                 else:
                     log.warning(f"Trash folder LIST returned status={status}")
                 break
+            except _ActionAbortError:
+                raise
             except Exception as e:
                 if self._is_connection_error(e) and attempt < self._rl.max_retries:
                     self._force_reconnect("trash folder discovery", attempt)
@@ -779,8 +987,13 @@ class MailEngine:
     ) -> list[str]:
         assert self._conn, "Not connected"
         self.action_cancel_reason = None
+        self._ensure_uidvalidity()
         rl = self._rl
-        folders = self._resolve_trash_folders(trash_folder)
+        try:
+            folders = self._resolve_trash_folders(trash_folder)
+        except _ActionAbortError as e:
+            log.error(f"Trash folder discovery aborted: {e}")
+            return []
         moved: list[str] = []
         chunks = list(chunk_list(uids, rl.delete_chunk_size))
         total_chunks = len(chunks)
@@ -855,19 +1068,27 @@ class MailEngine:
                 if progress_cb:
                     for uid in chunk:
                         progress_cb(uid)
+            except _ActionAbortError as e:
+                log.error(f"Trash chunk {chunk_idx}/{total_chunks} aborted: {e}")
+                break
             except Exception as e:
                 log.error(f"Trash chunk {chunk_idx}/{total_chunks} failed: {e}")
 
             if chunk_idx < total_chunks and rl.chunk_delay > 0:
                 time.sleep(rl.chunk_delay)
 
+        if self.action_cancel_reason:
+            return []
         if not moved:
             return []
         try:
             _with_retry(
-                lambda: _expunge_uids(self._conn, moved), rl, label="trash expunge",
+                lambda: self._guarded_expunge(moved), rl, label="trash expunge",
                 on_error=lambda exc, attempt: self._recover_connection(exc, "trash expunge", attempt),
             )
+        except _ActionAbortError as exc:
+            log.error(f"Trash expunge aborted: {exc}")
+            return []
         except Exception as exc:
             log.error(f"Trash expunge failed after retries: {exc}")
             return []

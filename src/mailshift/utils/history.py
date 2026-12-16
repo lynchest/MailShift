@@ -107,15 +107,17 @@ def save_cleanup_log(
 
     logs_dir.mkdir(exist_ok=True)
 
-    log_path = logs_dir / log_filename
-
-    
-
-    with open(log_path, "w", encoding="utf-8") as f:
-
-        json.dump(log_data, f, ensure_ascii=False, indent=2)
-
-    
+    base_name = f"cleanup_log_{timestamp}"
+    counter = 1
+    while True:
+        suffix = "" if counter == 1 else f"_{counter}"
+        log_path = logs_dir / f"{base_name}{suffix}.json"
+        try:
+            with open(log_path, "x", encoding="utf-8") as f:
+                json.dump(log_data, f, ensure_ascii=False, indent=2)
+            break
+        except FileExistsError:
+            counter += 1
 
     return str(log_path)
 
@@ -170,14 +172,23 @@ def export_scan_results(results: list[ScanResult], output_path: str) -> None:
         
 
         fieldnames = ["uid", "sender", "subject", "date", "size_bytes", "decision", "reason"]
-
+        safe_rows = [
+            {
+                key: (
+                    "'" + value
+                    if isinstance(value, str)
+                    and value
+                    and value[0] in ("=", "+", "-", "@", "\t", "\r")
+                    else value
+                )
+                for key, value in row.items()
+            }
+            for row in export_data
+        ]
         with open(path, "w", newline="", encoding="utf-8") as f:
-
             writer = csv.DictWriter(f, fieldnames=fieldnames)
-
             writer.writeheader()
-
-            writer.writerows(export_data)
+            writer.writerows(safe_rows)
 
         
 

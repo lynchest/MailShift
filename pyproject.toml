@@ -12,8 +12,14 @@ requires-python = ">=3.10"
 keywords = ["email", "gmail", "imap", "cli", "llm", "cleanup", "newsletter", "spam"]
 classifiers = [
     "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
     "Topic :: Communications :: Email",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
@@ -43,5 +49,15 @@ nvidia = [
 [project.scripts]
 mailshift = "mailshift.main:main"
 
+[project.urls]
+Homepage = "https://github.com/lynchest/MailShift"
+Repository = "https://github.com/lynchest/MailShift"
+Issues = "https://github.com/lynchest/MailShift/issues"
+Changelog = "https://github.com/lynchest/MailShift/blob/main/CHANGELOG.md"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/mailshift"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"blacklist.json" = "mailshift/blacklist.json"
+"whitelist.json" = "mailshift/whitelist.json"

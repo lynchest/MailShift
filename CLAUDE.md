@@ -1,71 +1,76 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code and other coding agents in this repository. `AGENTS.md` holds the detailed architecture and gotchas; keep this file and `AGENTS.md` consistent when conventions change.
 
 ## Commands
 
 ```bash
-# Python 3.10 or newer is required
-py -3.14 -m pip install -e ".[dev]"  # Windows
-# python3.14 -m pip install -e ".[dev]"  # macOS/Linux
+# Python 3.10+ required (CI tests 3.10, 3.12, 3.14)
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install -e ".[dev]"
 
 # Run all tests
-py -3.14 -m pytest tests/ -q
+python -m pytest tests/ -q
 
 # Run a single test file
-py -3.14 -m pytest tests/test_fast_analyzer.py
+python -m pytest tests/test_fast_analyzer.py
 
-# Run the app
+# Run the CLI
 mailshift --help
 ```
 
-**Python support**: Python 3.10+. For local tests, use `py -3.14` on Windows or `python3.14` elsewhere. No lint step is configured.
+No lint/formatter step is configured.
 
 ## Architecture
 
-MailShift is a privacy-first, AI-assisted Gmail/Proton/IMAP mail cleaner. Entry point: `main.py` (root) → `src/mailshift/main.py` (Click CLI).
+MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point: `main.py` (repo root) → `src/mailshift/main.py` (Click CLI).
 
 **Data flow for a scan**:
-1. `main.py` + `ui/cli.py` — collect provider, credentials (stored in OS Keyring), scan mode, LLM backend
-2. `config/config.py` — assembles frozen Pydantic models (`AppConfig`, `IMAPConfig`, `OllamaConfig`/`LMStudioConfig`); `PROVIDER_DEFAULTS` maps provider names to IMAP hosts
-3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (returns newest-first), `fetch_headers_concurrent()` (chunked, single connection despite the name), SQLite checkpoint resume via `db/database.py`
-4. **Fast mode** (`core/analyzers/fast.py`): heuristic-only. Decision order: `has_attachment → whitelist(TUT) → safety-guard(TUT) → blacklist(SIL) → no-match(TUT)`
-5. **Pro mode** (`core/analyzers/pro.py`): two-phase — Fast runs first, then LLM (Ollama or LM Studio) is called only for `SIL` candidates
-6. `core/session.py` — `LLMWorker` (threaded) + Rich progress handlers
-7. `core/engine.py` — `delete_mails()` / `move_to_trash()`: chunk, flag `\Deleted`, expunge, retry on SSL/EOF
-8. `utils/history.py` — JSON logs under `logs/`, CSV/JSON export; `ui/styles.py` — Rich result tables
-9. **Unsubscribe flow** (`utils/unsubscribe.py`): after scan results are shown, `_prompt_unsubscribe()` in `main.py` collects all `SIL` results that carry a `List-Unsubscribe` HTTP URL, deduplicates by URL, and presents a 4-option menu (auto-all / select / export / skip). Triggered in both dry-run and live paths.
+1. `main.py` + `ui/cli.py` — collect provider, credentials (OS keyring when confirmed), scan mode, LLM backend/model.
+2. `config/config.py` — frozen Pydantic models (`AppConfig`, `IMAPConfig`, `OllamaConfig`, `LMStudioConfig`); `PROVIDER_DEFAULTS` maps providers to IMAP hosts; `KeywordManager` loads keyword JSON.
+3. `core/engine.py` (`MailEngine`) — IMAP connect, `list_uids()` (newest-first), `fetch_headers_concurrent()` (chunked, single connection despite the name), delete/trash with retries/expunge.
+4. **Fast mode** (`core/analyzers/fast.py`): heuristic only. Order: `has_attachment -> whitelist(TUT) -> safety-guard(TUT) -> blacklist(SIL) -> no-match(TUT)`.
+5. **Pro mode** (`core/analyzers/pro.py`): two-phase — Fast runs first, then local LLM (Ollama or LM Studio) is called only for `SIL` candidates; errors fall back to `TUT`.
+6. `core/session.py` — `LLMWorker`, adaptive worker controller, progress handlers.
+7. `core/engine.py` — `delete_mails()` / `move_to_trash()`: chunk, flag `\Deleted`, expunge, retry on SSL/EOF.
+8. `utils/history.py` — JSON logs under `logs/`, CSV/JSON export; `ui/styles.py` — Rich tables/panels.
+9. **Unsubscribe flow** (`utils/unsubscribe.py`): after scan action, `_prompt_unsubscribe()` in `main.py` collects HTTP `List-Unsubscribe` URLs from `SIL` candidates, deduplicates by URL, and offers auto-all / select / export / skip.
 
 **Key files**:
-- `blacklist.json` / `whitelist.json` — project root, compiled to regex at import time in `config.py`. `JUNK_PATTERN`/`WHITELIST_PATTERN` may be `None` if empty — always guard with `if pattern:` before `.search()`
-- `mailshift.db` — SQLite cache at CWD (not a fixed path); delete to force fresh scan
-- `utils/unsubscribe.py` — `UnsubscribeEntry`, `build_unsubscribe_entries()`, `perform_unsubscribe()`, `export_unsubscribe_links()`
+- `blacklist.json` — category map at repo root (`{"promotion": [...]}`); `whitelist.json` — JSON array at repo root. Wheel builds bundle both into `mailshift/` via hatch `force-include`.
+- `utils/paths.py` — mutable user data lives in a per-user data directory (`%LOCALAPPDATA%\MailShift`, `~/Library/Application Support/MailShift`, `$XDG_DATA_HOME/mailshift` or `~/.local/share/mailshift`), overridable with `MAILSHIFT_DATA_DIR`. `DATA_DIR`/`ROOT_DIR` point there; `get_path()` blocks traversal; `initialize_user_data()` seeds keyword defaults and copies legacy files without deleting them. Runtime data (`mailshift.db`, `logs/`, `worker_profiles.json`, `power_user_settings.json`, user keyword lists) is relative to `ROOT_DIR`.
+- `utils/unsubscribe.py` — `UnsubscribeEntry`, `build_unsubscribe_entries()`, `perform_unsubscribe()`, `export_unsubscribe_links()`.
+- `utils/updater.py` — startup update check: Git remote for clean source checkouts, PyPI for installed packages.
 
-## Critical Conventions
+## Critical conventions
 
 - **Decision strings are Turkish**: `"SIL"` (delete), `"TUT"` (keep). Never use English equivalents in `ScanResult.decision`.
-- **`dry_run=True` is the immutable default.** Actual deletion only occurs with `--no-dry-run`.
-- **Any LLM or analysis error must fall back to `"TUT"`**, never `"SIL"`. Safety-first.
-- **Emails with `has_attachment=True` always return `"TUT"`** — do not remove this guard in `fast_analyzer.py`.
-- **`IMAPConfig.password` is `SecretStr`** — access via `.get_secret_value()` only, never direct attribute.
-- **Fast analyzer text split**: whitelist + safety-guard check `full_text` (subject + sender + body); blacklist checks `content_text` (subject + body only, sender excluded) to prevent false positives from senders like `no-reply@github.com`.
-- **Turkish normalization**: `fast_analyzer._normalize()` replaces `İ` (U+0130) → `i` before lowercasing. All regex tokens in `ScanResult.reason` are lowercase.
-- **Console output**: Use `from ui import console` (Rich). Never use bare `print()` — it bypasses Rich's UTF-8 wrapper.
+- **`dry_run=True` is the immutable default** (`AppConfig`, `--dry-run/--no-dry-run`). Never change the default; destructive actions require explicit confirmation. Dry run must never mutate IMAP or send unsubscribe requests; the menu omits delete/trash and tells users to re-run with `--no-dry-run`.
+- **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`.
+- **Emails with `has_attachment=True` always return `"TUT"`** — keep this guard in `core/analyzers/fast.py`.
+- **`IMAPConfig.password` is `SecretStr`** — access via `.get_secret_value()` only.
+- **Fast analyzer text split**: whitelist + safety-guard check `full_text` (subject + sender + body preview); blacklist checks `content_text` (subject + body preview only, sender excluded) to avoid false positives from senders like `no-reply@github.com`.
+- **Turkish normalization**: `fast._normalize()` replaces `İ` (U+0130) → `i` before lowercasing; regex matches return lowercase tokens in `ScanResult.reason`.
+- **Keyword matching is literal** (`re.escape`, case-insensitive). CLI add/remove saves JSON and reloads the manager; external file edits need a process restart. Guard `.search()` with `if pattern:` since patterns can be `None`.
+- **Console output**: use Rich `console` from `mailshift.ui.styles`; avoid bare `print()`.
 - **Logger on `sys.stderr`**: keeps Rich progress on stdout visually clean.
-- **No YAML**: JSON throughout (`blacklist.json`, `whitelist.json`, logs).
-- `analyzer.py` is a re-export shim only — do not add logic there.
-- Pydantic models `AppConfig`, `IMAPConfig`, `OllamaConfig` are frozen — no in-place mutation.
+- **No YAML for app data**: JSON for keyword lists/config/logs; GitHub Actions workflows are YAML.
+- **Frozen models**: Pydantic config models are frozen — no in-place mutation.
+- **Python 3.10+** compatibility is required.
 
 ## Gotchas
 
-- `MailMeta.unsubscribe_url` is populated from the `List-Unsubscribe` header during `_fetch_mails_bulk()` using `_UNSUB_URL_RE` (HTTP-only; `mailto:` entries are silently ignored). The second body-fetch pass only updates `body_preview`, so the URL from the first header fetch is preserved.
-- `database.py` auto-migrates old DBs: `init_db()` runs `ALTER TABLE mails_cache ADD COLUMN unsubscribe_url TEXT DEFAULT ''` if the column is absent.
-- `perform_unsubscribe()` tries GET first, then falls back to an RFC 8058 one-click POST (`List-Unsubscribe=One-Click`). Never import `requests` for this — use stdlib `urllib.request` only.
-- `fetch_headers_concurrent` is sequential at the IMAP level (single connection). Do not add per-thread IMAP connections without careful locking.
-- Runtime mutations via `add_to_blacklist()` / `add_to_whitelist()` update JSON but **do not update the in-memory regex** — a process restart is needed.
+- `MailMeta.unsubscribe_url` comes from the HTTP `List-Unsubscribe` header during header fetch; `mailto:` entries are ignored. `database.py` auto-migrates old DBs with `ALTER TABLE mails_cache ADD COLUMN unsubscribe_url ...` if absent.
+- `perform_unsubscribe()` uses stdlib `urllib.request` with SSRF protections (blocks non-http(s)/private/local hosts, validates redirects, pins IPs) and tries GET then RFC 8058 one-click POST (`List-Unsubscribe=One-Click`). Do not swap in bare `requests`.
+- `fetch_headers_concurrent` is sequential at IMAP level (single connection). Do not add per-thread IMAP connections without careful locking.
 - `list_uids()` reverses UIDs (`[::-1]`) so newest-first; `scan_limit` skips oldest emails.
-- `database.py` resolves `DB_FILE` relative to CWD at import time — if tests change directory, the DB lands in the wrong place.
+- `database.py` resolves `DB_FILE` via `get_path("mailshift.db")` (per-user data directory), not CWD.
 - `ScanStats.errors` is initialized in `__post_init__`, not as a class-level default list.
-- Pro mode sends `think: false` and higher `num_predict` for `qwen3.5` models to avoid empty `message.content` from hidden reasoning tokens.
-- LM Studio: after analysis, Pro mode unloads the model from VRAM via `POST /api/v1/models/unload`.
+- `pro.py` decision parsing accepts plain-text/JSON-like LLM outputs and normalizes Turkish dotted/dotless `i`; keep the `TUT` fallback.
+- `pro.py` uses Ollama `/api/chat` with a JSON decision schema, reads `message.content` first (then `response`), and sends `think: false` plus higher `num_predict` for `qwen3.5` models to avoid empty content.
+- LM Studio models are unloaded after Pro analysis via `POST /api/v1/models/unload`. Ollama on Windows often runs without a visible window/tray; `stop_ollama()` uses `taskkill /F /IM ollama.exe` on Windows and `pkill -f ollama` elsewhere.
+- `prompt_llm_backend()` in `ui/cli.py` selects LM Studio or Ollama; `prompt_mode()` returns `(Mode, model_name, llm_backend, manual_workers)`. Non-interactive `--mode pro` uses Ollama with `--ollama-model`.
+- `hardware.py` detects Apple Silicon/Intel Mac GPUs, NVIDIA via `pynvml`/`nvidia-smi`, and Windows Intel/AMD via `Win32_VideoController`. Worker policy comes from `resolve_worker_plan()`; manual workers are clamped; Fast mode does not use workers.
 - Proton Mail requires Bridge at `127.0.0.1:1143` (no SSL); Gmail is `imap.gmail.com:993` (SSL).
+- `--uninstall` only lists and removes MailShift user data (database/logs/settings/user keyword lists/keyring credentials) under the per-user data directory after confirmation; never delete source or package files.

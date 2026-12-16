@@ -585,6 +585,7 @@ def test_main_shows_preexisting_deleted_reason_when_action_is_cancelled():
         provider=Provider.GMAIL,
         mode=Mode.FAST,
         imap=build_imap_config(Provider.GMAIL, "user@gmail.com", "secret"),
+        dry_run=False,
     )
     result = ScanResult(
         mail=MailMeta(uid="1", subject="Subject", sender="sender@example.com"),

@@ -41,3 +41,79 @@ def test_pipx_no_prompt_when_up_to_date():
         check_and_prompt_update(mock_console)
 
         assert not mock_console.print.called
+
+
+def test_official_origin_check_rejects_untrusted_remotes():
+    from mailshift.utils.updater import _is_official_origin
+
+    assert _is_official_origin("https://github.com/lynchest/MailShift.git") is True
+    assert _is_official_origin("git@github.com:lynchest/MailShift.git") is True
+    assert _is_official_origin("https://github.com/attacker/MailShift.git") is False
+    assert _is_official_origin("https://evil.example/lynchest/MailShift.git") is False
+
+
+def _install_fake_git(monkeypatch, repo_root, origin_url, calls):
+    import subprocess
+    import mailshift.utils.updater as updater
+
+    def fake_run(cmd, **kwargs):
+        calls.append((cmd, kwargs))
+        if cmd[:3] == ["git", "rev-parse", "--show-toplevel"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout=f"{repo_root}\n", stderr="")
+        if cmd[:4] == ["git", "remote", "get-url", "origin"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout=f"{origin_url}\n", stderr="")
+        if cmd[:3] == ["git", "rev-parse", "HEAD"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="deadbeef\n", stderr="")
+        if cmd[:3] == ["git", "status", "--porcelain"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        if cmd[:4] == ["git", "rev-list", "--count", "--left-only"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="0\n", stderr="")
+        if cmd[:2] == ["git", "pull"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="")
+
+    monkeypatch.setattr(updater.subprocess, "run", fake_run)
+
+
+def test_updater_does_not_pull_in_unrelated_git_repo(monkeypatch, tmp_path):
+    from mailshift.utils import updater
+
+    calls = []
+    _install_fake_git(
+        monkeypatch,
+        repo_root=tmp_path,
+        origin_url="https://github.com/lynchest/MailShift.git",
+        calls=calls,
+    )
+    with patch("mailshift.utils.updater._get_installed_version", return_value=None), \
+         patch("mailshift.utils.updater._get_remote_commit", return_value="cafebabe"):
+        check_and_prompt_update(MagicMock())
+
+    assert updater._get_local_commit() is None
+    assert not any(cmd[:2] == ["git", "pull"] for cmd, _ in calls)
+    assert updater._get_local_commit() is None
+
+
+def test_updater_does_not_pull_from_untrusted_origin(monkeypatch, tmp_path):
+    from mailshift.utils import updater
+
+    repo_root = tmp_path / "repo"
+    repo_root.mkdir()
+    (repo_root / "pyproject.toml").write_text(
+        '[project]\nname = "mailshift"\n', encoding="utf-8"
+    )
+    (repo_root / "src" / "mailshift").mkdir(parents=True)
+
+    calls = []
+    _install_fake_git(
+        monkeypatch,
+        repo_root=repo_root,
+        origin_url="https://evil.example/lynchest/MailShift.git",
+        calls=calls,
+    )
+    with patch("mailshift.utils.updater._get_installed_version", return_value=None), \
+         patch("mailshift.utils.updater._get_remote_commit", return_value="cafebabe"):
+        check_and_prompt_update(MagicMock())
+
+    assert updater._get_local_commit() is None
+    assert not any(cmd[:2] == ["git", "pull"] for cmd, _ in calls)
