@@ -352,6 +352,26 @@ def test_engine_analyze_fast_mode():
     assert decisions["2"] == "TUT"
 
 
+def test_engine_analyze_pro_mode_passes_fast_category_to_llm():
+    from mailshift.core.analyzers.fast import extract_fast_category
+
+    cfg = _make_app_cfg(mode=Mode.PRO)
+    engine = MailEngine(cfg)
+    mails = [_make_meta(uid="1", body="Click here to unsubscribe from our mailing list.")]
+    expected_category = extract_fast_category(fast_analyze(mails[0]).reason)
+    assert expected_category
+    captured = {}
+
+    def fake_pro(meta, llm_cfg, backend="ollama", fast_reason="", fast_category="", cancel_event=None):
+        captured["fast_category"] = fast_category
+        return ScanResult(mail=meta, decision="TUT", reason="llm:TUT - keep")
+
+    with patch("mailshift.core.analyzers.pro.pro_analyze", side_effect=fake_pro):
+        engine.analyze(mails)
+
+    assert captured["fast_category"] == expected_category
+
+
 def test_engine_analyze_pro_mode_uses_llm_for_flagged():
     """In Pro mode, emails flagged by heuristic should be sent to the LLM."""
     cfg = _make_app_cfg(mode=Mode.PRO)

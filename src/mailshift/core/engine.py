@@ -696,7 +696,7 @@ class MailEngine:
         progress_cb: Optional[Callable[[ScanResult], None]] = None,
         cancel_event: Optional[threading.Event] = None,
     ) -> tuple[list[ScanResult], ScanStats]:
-        from .analyzers.fast import fast_analyze
+        from .analyzers.fast import fast_analyze, extract_fast_category
         from .analyzers.pro import pro_analyze
         from ..utils.hardware import calculate_optimal_workers
 
@@ -747,6 +747,7 @@ class MailEngine:
                 llm_cfg, 
                 backend=self.cfg.llm_backend, 
                 fast_reason=candidate.reason,
+                fast_category=extract_fast_category(candidate.reason),
                 cancel_event=cancel_event
             )
             return idx, res
