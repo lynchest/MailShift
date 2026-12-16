@@ -547,3 +547,57 @@ def test_fetch_body_for_cached_mails_updates_attachment_flag():
 
     assert mails[0].body_preview == "Body text"
     assert mails[0].has_attachment is True
+
+
+def test_engine_connect_scopes_cache_by_account_and_uidvalidity(tmp_path):
+    from unittest.mock import patch
+    from mailshift.db import database
+
+    class FakeConnection:
+        capabilities = ("IMAP4REV1",)
+
+        def __init__(self, uidvalidity):
+            self.untagged_responses = {"UIDVALIDITY": [str(uidvalidity).encode()]}
+
+        def select(self, mailbox):
+            return ("OK", [b"1"])
+
+        def logout(self):
+            return ("BYE", [b""])
+
+    def make_engine(username):
+        imap = build_imap_config(Provider.GMAIL, username, "p")
+        cfg = AppConfig(provider=Provider.GMAIL, mode=Mode.FAST, imap=imap)
+        return MailEngine(cfg)
+
+    with patch("mailshift.db.database.DB_FILE", tmp_path / "cache.db"), \
+         patch("mailshift.db.database._DB_INITIALIZED", False):
+        database.set_active_cache_scope(None)
+        try:
+            engine_a = make_engine("a@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("10")):
+                engine_a.connect()
+            database.save_mails_cache([MailMeta(uid="1", subject="From A")])
+            engine_a.disconnect()
+            assert database.load_mails_cache_by_uids(["1"]) == []
+
+            engine_b = make_engine("b@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("10")):
+                engine_b.connect()
+            assert database.load_mails_cache_by_uids(["1"]) == []
+            engine_b.disconnect()
+
+            engine_a_reset = make_engine("a@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("11")):
+                engine_a_reset.connect()
+            with patch("mailshift.db.database.DB_FILE", tmp_path / "cache.db"):
+                assert database.load_mails_cache_by_uids(["1"]) == []
+            engine_a_reset.disconnect()
+
+            engine_a_same = make_engine("a@example.com")
+            with patch("mailshift.core.engine._connect", return_value=FakeConnection("10")):
+                engine_a_same.connect()
+            assert [m.subject for m in database.load_mails_cache_by_uids(["1"])] == ["From A"]
+            engine_a_same.disconnect()
+        finally:
+            database.set_active_cache_scope(None)

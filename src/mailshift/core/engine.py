@@ -85,6 +85,41 @@ def _has_preexisting_deleted(conn: IMAPConnection) -> bool:
     return bool(data and data[0].strip())
 
 
+def _extract_uidvalidity(conn) -> Optional[str]:
+    def _parse(value) -> Optional[str]:
+        if isinstance(value, (list, tuple)):
+            for item in reversed(value):
+                parsed = _parse(item)
+                if parsed:
+                    return parsed
+            return None
+        if isinstance(value, (bytes, bytearray)):
+            text = value.decode("ascii", errors="replace").strip()
+        elif isinstance(value, (str, int)):
+            text = str(value).strip()
+        else:
+            return None
+        return text or None
+
+    try:
+        untagged = getattr(conn, "untagged_responses", None)
+        if isinstance(untagged, dict) and "UIDVALIDITY" in untagged:
+            parsed = _parse(untagged.get("UIDVALIDITY"))
+            if parsed:
+                return parsed
+        response = conn.response("UIDVALIDITY")
+        if isinstance(response, tuple) and len(response) >= 2:
+            parsed = _parse(response[1])
+            if parsed:
+                return parsed
+        attr = getattr(conn, "uidvalidity", None)
+        if isinstance(attr, (bytes, bytearray, str, int)):
+            return _parse(attr)
+    except Exception:
+        pass
+    return None
+
+
 def _decode_bytes(data: bytes, charset: str | None = None) -> str:
     encoding = charset or "utf-8"
     try:
@@ -277,6 +312,21 @@ class MailEngine:
         self._rl: RateLimitConfig = cfg.rate_limit
         self._conn: Optional[IMAPConnection] = None
         self.action_cancel_reason: Optional[str] = None
+        self._uidvalidity: Optional[str] = None
+
+    def _activate_cache_scope(self) -> None:
+        from ..db.database import set_active_cache_scope
+        set_active_cache_scope(
+            self.cfg.imap.username,
+            self.cfg.imap.host,
+            "INBOX",
+            self._uidvalidity,
+        )
+
+    def _ensure_uidvalidity(self) -> None:
+        if self._conn is not None and self._uidvalidity is None:
+            self._uidvalidity = _extract_uidvalidity(self._conn)
+        self._activate_cache_scope()
 
     # ------------------------------------------------------------------
     # Connection management
@@ -293,6 +343,8 @@ class MailEngine:
             status, _ = self._conn.select("INBOX")
             if status != "OK":
                 raise RuntimeError(f"INBOX SELECT returned {status}")
+            self._uidvalidity = _extract_uidvalidity(self._conn)
+            self._activate_cache_scope()
         except Exception:
             self.disconnect()
             raise
@@ -306,6 +358,11 @@ class MailEngine:
             except Exception as e:
                 log.warning(f"Error disconnecting: {e}")
             self._conn = None
+        try:
+            from ..db.database import set_active_cache_scope
+            set_active_cache_scope(None)
+        except Exception:
+            pass
 
     def _is_connection_error(self, exc: Exception) -> bool:
         if isinstance(exc, (imaplib.IMAP4.abort, ssl.SSLError, socket.timeout, OSError)):
@@ -342,6 +399,10 @@ class MailEngine:
 
         self._conn = _connect(self.cfg.imap, timeout=self._rl.connect_timeout)
         self._conn.select("INBOX")
+        new_uidvalidity = _extract_uidvalidity(self._conn)
+        if new_uidvalidity is not None:
+            self._uidvalidity = new_uidvalidity
+        self._activate_cache_scope()
         log.info("IMAP reconnect successful; INBOX re-selected")
 
     def __enter__(self) -> MailEngine:
@@ -365,6 +426,7 @@ class MailEngine:
 
     def list_uids(self) -> list[str]:
         assert self._conn, "Not connected"
+        self._ensure_uidvalidity()
         search_criteria = self._build_search_criteria()
         log.info(f"Searching messages in INBOX with criteria: {' '.join(search_criteria)}")
         status, data = self._conn.uid("search", None, *search_criteria)
@@ -388,10 +450,16 @@ class MailEngine:
         assert self._conn, "Not connected"
         from ..db.database import mark_uids_fetched, get_fetched_uids, save_mails_cache
 
+        self._ensure_uidvalidity()
         rl = self._rl
 
         if resume:
-            done = get_fetched_uids(self.cfg.imap.username, self.cfg.imap.host, "INBOX")
+            done = get_fetched_uids(
+                self.cfg.imap.username,
+                self.cfg.imap.host,
+                "INBOX",
+                uidvalidity=self._uidvalidity,
+            )
             pending = [u for u in uids if u not in done]
             log.info(
                 f"Resume mode: {len(done)} already fetched, "
@@ -467,9 +535,20 @@ class MailEngine:
 
             if chunk_results:
                 mark_uids_fetched(
-                    [m.uid for m in chunk_results], self.cfg.imap.username, self.cfg.imap.host, "INBOX"
+                    [m.uid for m in chunk_results],
+                    self.cfg.imap.username,
+                    self.cfg.imap.host,
+                    "INBOX",
+                    uidvalidity=self._uidvalidity,
                 )
-                save_mails_cache(chunk_results, batch_size=rl.db_batch_size)
+                save_mails_cache(
+                    chunk_results,
+                    batch_size=rl.db_batch_size,
+                    username=self.cfg.imap.username,
+                    host=self.cfg.imap.host,
+                    mailbox="INBOX",
+                    uidvalidity=self._uidvalidity,
+                )
 
             if had_retry:
                 base = max(chunk_delay, rl.chunk_delay)
@@ -491,6 +570,7 @@ class MailEngine:
         assert self._conn, "Not connected"
         from ..db.database import save_mails_cache
 
+        self._ensure_uidvalidity()
         rl = self._rl
         # Zaten body_preview'ı dolu olanları elediğimizden emin oluyoruz
         uids = [m.uid for m in mails if not m.body_preview]
@@ -540,7 +620,14 @@ class MailEngine:
             if progress_cb:
                 progress_cb(mail)
 
-        save_mails_cache(mails, batch_size=rl.db_batch_size)
+        save_mails_cache(
+            mails,
+            batch_size=rl.db_batch_size,
+            username=self.cfg.imap.username,
+            host=self.cfg.imap.host,
+            mailbox="INBOX",
+            uidvalidity=self._uidvalidity,
+        )
         return mails
 
     # ------------------------------------------------------------------
