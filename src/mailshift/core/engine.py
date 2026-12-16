@@ -36,6 +36,83 @@ _UID_RE = re.compile(r"UID\s+(\d+)", re.IGNORECASE)
 _SIZE_RE = re.compile(r"RFC822\.SIZE\s+(\d+)", re.IGNORECASE)
 _UNSUB_URL_RE = re.compile(r"<(https?://[^>]+)>", re.IGNORECASE)
 
+# Known trash folder names across providers/locales. Used only as a fallback
+# when the server does not advertise the RFC 6154 \Trash special-use flag.
+_TRASH_FOLDER_NAMES = frozenset({
+    "trash",
+    "bin",
+    "deleted",
+    "deleted items",
+    "deleted messages",
+    "deleted mail",
+    "papierkorb",
+    "gelöschte objekte",
+    "gelöschte elemente",
+    "çöp kutusu",
+    "çöp",
+    "silinmiş",
+    "silinmiş öğeler",
+    "papelera",
+    "eliminados",
+    "eliminadas",
+    "elementos eliminados",
+    "corbeille",
+    "éléments supprimés",
+    "courrier supprimé",
+    "cestino",
+    "elementi eliminati",
+    "prullenbak",
+    "verwijderde items",
+    "kosz",
+    "elementy usunięte",
+    "lixeira",
+    "itens excluídos",
+    "excluídos",
+    "корзина",
+    "удаленные",
+    "удалённые",
+    "ゴミ箱",
+})
+_TRASH_FOLDER_TOKENS = (
+    "trash",
+    "deleted",
+    "papierkorb",
+    "gelöscht",
+    "çöp",
+    "silin",
+    "papelera",
+    "eliminad",
+    "corbeille",
+    "supprim",
+    "cestino",
+    "eliminat",
+    "prullenbak",
+    "lixeira",
+    "excluíd",
+    "корзин",
+    "удал",
+    "ゴミ箱",
+)
+
+
+def _folder_matches_trash_name(name: str) -> bool:
+    """Return True when a mailbox name looks like a trash/deleted folder."""
+    normalized = name.strip().strip('"').replace("\\", "/").casefold()
+    if not normalized:
+        return False
+    segments = [normalized]
+    for sep in ("/", "."):
+        if sep in normalized:
+            segment = normalized.rsplit(sep, 1)[-1].strip()
+            if segment:
+                segments.append(segment)
+    for segment in segments:
+        if segment in _TRASH_FOLDER_NAMES:
+            return True
+        if any(token in segment for token in _TRASH_FOLDER_TOKENS):
+            return True
+    return False
+
 
 # ---------------------------------------------------------------------------
 # Utilities
@@ -918,6 +995,8 @@ class MailEngine:
                 log.warning(f"Trash folder discovery failed: {e}")
                 break
 
+        flagged_candidates: list[str] = []
+        named_candidates: list[str] = []
         if lines:
             for line in lines:
                 if not line:
@@ -931,20 +1010,12 @@ class MailEngine:
                 name = (m.group(1) or m.group(2)).strip('"')
                 lower_text = text.lower()
                 has_trash_flag = r"\trash" in lower_text
-                keywords = (
-                    "trash",
-                    "bin",
-                    "deleted",
-                    "çöp",
-                    "silinmiş",
-                    "papelera",
-                    "corbeille",
-                    "papierkorb",
-                )
-                lower_name = name.lower()
-                has_keyword = any(k in lower_name for k in keywords)
-                if has_trash_flag or has_keyword:
-                    candidates.append(name)
+                if has_trash_flag:
+                    flagged_candidates.append(name)
+                elif _folder_matches_trash_name(name):
+                    named_candidates.append(name)
+        candidates.extend(flagged_candidates)
+        candidates.extend(named_candidates)
 
         if self.cfg.provider == Provider.GMAIL:
             candidates.extend([

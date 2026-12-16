@@ -35,6 +35,7 @@ from ..core.analyzers.pro import unload_ollama_model
 from ..config.config import (
     Mode,
     Provider,
+    PROVIDER_LABELS,
     add_to_blacklist,
     add_to_whitelist,
     list_keywords,
@@ -151,20 +152,45 @@ def _prompt_email(label: str) -> str:
             return value
         console.print(t("cli.email.invalid", value=value))
 
+
+def _prompt_nonempty(label: str) -> str:
+    while True:
+        value = Prompt.ask(f"\n[bold cyan]{label}[/bold cyan]").strip()
+        if value:
+            clear_console()
+            return value
+        console.print(t("cli.creds.username_empty"))
+
 def prompt_provider() -> Provider:
+    providers = [
+        Provider.GMAIL,
+        Provider.PROTON,
+        Provider.ICLOUD,
+        Provider.YAHOO,
+        Provider.FASTMAIL,
+        Provider.ZOHO,
+        Provider.GMX,
+        Provider.MAILCOM,
+        Provider.CUSTOM,
+    ]
     table = Table(box=None, show_header=False, padding=(0, 2))
     table.add_column(style="bold yellow", width=4)
-    table.add_column(style="bold", width=8)
+    table.add_column(style="bold", width=12)
     table.add_column(style="dim")
-    table.add_row("[1]", "Gmail", "IMAP over SSL | App Password required")
-    table.add_row("[2]", "Proton", "via Proton Bridge at 127.0.0.1 (Required paid account)")
-    table.add_row("[3]", "Custom", "your own IMAP server")
-    console.print(Panel(table, title="[bold cyan]Mail Provider[/bold cyan]", border_style="cyan", box=box.ROUNDED))
-    choice = Prompt.ask("[bold]Provider[/bold]", choices=["1", "2", "3"], default="1")
+    for index, provider in enumerate(providers, start=1):
+        table.add_row(
+            f"[{index}]",
+            PROVIDER_LABELS[provider],
+            t(f"cli.provider.{provider.value}"),
+        )
+    console.print(Panel(table, title=t("cli.provider.title"), border_style="cyan", box=box.ROUNDED))
+    choice = Prompt.ask(
+        t("cli.provider.prompt"),
+        choices=[str(i) for i in range(1, len(providers) + 1)],
+        default="1",
+    )
     clear_console()
-    
-    provider_map = {"1": Provider.GMAIL, "2": Provider.PROTON, "3": Provider.CUSTOM}
-    return provider_map.get(choice, Provider.GMAIL)
+    return providers[int(choice) - 1]
 
 def prompt_custom_imap_settings() -> tuple[str, int, bool]:
     while True:
@@ -788,6 +814,29 @@ def prompt_credentials(provider: Provider, preset_username: Optional[str] = None
             clear_console()
     elif provider == Provider.PROTON:
         username = preset_username.strip() if preset_username else _prompt_email(t("cli.creds.proton_email_label"))
+    elif provider in (
+        Provider.ICLOUD,
+        Provider.YAHOO,
+        Provider.FASTMAIL,
+        Provider.ZOHO,
+        Provider.GMX,
+        Provider.MAILCOM,
+    ):
+        key = provider.value
+        if preset_username:
+            username = preset_username.strip()
+        elif provider == Provider.ICLOUD:
+            username = _prompt_nonempty(t(f"cli.creds.{key}.email_label"))
+        else:
+            username = _prompt_email(t(f"cli.creds.{key}.email_label"))
+        console.print(Panel(
+            t(f"cli.creds.{key}.help"),
+            title=t(f"cli.creds.{key}.help_title"),
+            border_style="cyan",
+            box=box.ROUNDED,
+        ))
+        Prompt.ask(t("cli.creds.continue_prompt"))
+        clear_console()
     else:
         username = preset_username.strip() if preset_username else Prompt.ask(t("cli.creds.imap_username_prompt")).strip()
 
