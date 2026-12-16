@@ -120,10 +120,26 @@ def _extract_unsubscribe_url(msg: Message) -> str:
 
 
 def _has_attachment(msg: Message) -> bool:
-    parts = msg.walk() if msg.is_multipart() else [msg]
-    return any(
-        "attachment" in str(p.get("Content-Disposition", "")).lower() for p in parts
-    )
+    parts = list(msg.walk()) if msg.is_multipart() else [msg]
+    for part in parts:
+        if "attachment" in str(part.get("Content-Disposition", "") or "").lower():
+            return True
+        filename = part.get_filename()
+        if filename and str(filename).strip():
+            return True
+    # Header-only FETCH cannot inspect child MIME part headers, so treat
+    # attachment-capable multipart containers conservatively.
+    if not msg.is_multipart():
+        ctype = msg.get_content_type().lower()
+        if ctype in (
+            "multipart/mixed",
+            "multipart/related",
+            "multipart/report",
+            "multipart/signed",
+            "multipart/encrypted",
+        ):
+            return True
+    return False
 
 
 def _extract_body_preview(msg: Message, max_chars: int = 500) -> str:
@@ -433,10 +449,12 @@ class MailEngine:
                         self._conn, small_uids, fetch_body=True,
                         max_body_chars=self.cfg.ollama.max_body_chars
                     )
-                    body_map = {m.uid: m.body_preview for m in small_bodies}
+                    body_map = {m.uid: m for m in small_bodies}
                     for meta in chunk_results:
-                        if meta.uid in body_map:
-                            meta.body_preview = body_map[meta.uid]
+                        full_meta = body_map.get(meta.uid)
+                        if full_meta is not None:
+                            meta.body_preview = full_meta.body_preview
+                            meta.has_attachment = meta.has_attachment or full_meta.has_attachment
                 except Exception as e:
                     log.warning(f"Failed dynamic body fetch for chunk {chunk_idx}: {e}")
 
@@ -479,7 +497,7 @@ class MailEngine:
         if not uids:
             return mails
             
-        fetched_dict: dict[str, str] = {}
+        fetched_dict: dict[str, MailMeta] = {}
         chunks = list(chunk_list(uids, rl.fetch_chunk_size))
         total_chunks = len(chunks)
 
@@ -509,14 +527,16 @@ class MailEngine:
                 chunk_results = []
 
             for meta in chunk_results:
-                fetched_dict[meta.uid] = meta.body_preview
+                fetched_dict[meta.uid] = meta
 
             if chunk_idx < total_chunks and rl.chunk_delay > 0:
                 time.sleep(rl.chunk_delay)
 
         for mail in mails:
-            if mail.uid in fetched_dict:
-                mail.body_preview = fetched_dict[mail.uid]
+            full_meta = fetched_dict.get(mail.uid)
+            if full_meta is not None:
+                mail.body_preview = full_meta.body_preview
+                mail.has_attachment = mail.has_attachment or full_meta.has_attachment
             if progress_cb:
                 progress_cb(mail)
 

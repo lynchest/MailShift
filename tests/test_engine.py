@@ -491,3 +491,59 @@ def test_has_attachment_case_insensitive():
     msg = _make_email_msg("Attachment content", "application/pdf")
     msg.add_header("Content-Disposition", "AtTaChMeNt; filename=\"doc.pdf\"")
     assert _has_attachment(msg) is True
+
+
+def test_has_attachment_detects_filename_without_disposition():
+    from email import message_from_bytes
+
+    msg = message_from_bytes(
+        b"Subject: x\r\nContent-Type: application/pdf; name=\"invoice.pdf\"\r\n\r\nbody"
+    )
+    assert _has_attachment(msg) is True
+
+
+def test_has_attachment_detects_inline_part_with_filename():
+    from email import message_from_bytes
+
+    msg = message_from_bytes(
+        b"Subject: x\r\nContent-Type: image/png\r\n"
+        b"Content-Disposition: inline; filename=\"photo.png\"\r\n\r\nbody"
+    )
+    assert _has_attachment(msg) is True
+
+
+def test_has_attachment_header_only_multipart_mixed_is_conservative():
+    from email import message_from_bytes
+
+    header_only = message_from_bytes(
+        b"Subject: x\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n"
+    )
+    assert _has_attachment(header_only) is True
+
+
+def test_fetch_body_for_cached_mails_updates_attachment_flag():
+    from unittest.mock import MagicMock, patch
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    from email.mime.application import MIMEApplication
+
+    full_msg = MIMEMultipart("mixed")
+    full_msg.attach(MIMEText("Body text", "plain"))
+    attachment = MIMEApplication(b"pdf-bytes", "pdf")
+    attachment.add_header("Content-Disposition", "attachment", filename="doc.pdf")
+    full_msg.attach(attachment)
+
+    engine = MailEngine(_make_app_cfg(mode=Mode.FAST))
+    conn = MagicMock()
+    conn.uid.return_value = (
+        "OK",
+        [(b"1 (UID 7 RFC822.SIZE 1000)", full_msg.as_bytes())],
+    )
+    engine._conn = conn
+    mails = [MailMeta(uid="7")]
+
+    with patch("mailshift.db.database.save_mails_cache"):
+        engine.fetch_body_for_cached_mails(mails)
+
+    assert mails[0].body_preview == "Body text"
+    assert mails[0].has_attachment is True
