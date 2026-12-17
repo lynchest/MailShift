@@ -72,6 +72,7 @@ class LLMState:
     """LLM servislerinin bu oturumda başlatılıp başlatılmadığını takip eder."""
     def __init__(self):
         self.ollama_started_by_us = False
+        self.used_saved_credentials = False
         self.lm_studio_started_by_us = False
 
 session_state = LLMState()
@@ -225,6 +226,90 @@ def prompt_provider() -> Provider:
     )
     clear_console()
     return providers[int(choice) - 1]
+
+_PROVIDER_DOMAINS = {
+    "gmail.com": Provider.GMAIL, "googlemail.com": Provider.GMAIL,
+    "proton.me": Provider.PROTON, "protonmail.com": Provider.PROTON, "pm.me": Provider.PROTON,
+    "icloud.com": Provider.ICLOUD, "me.com": Provider.ICLOUD, "mac.com": Provider.ICLOUD,
+    "yahoo.com": Provider.YAHOO, "yahoo.com.tr": Provider.YAHOO, "ymail.com": Provider.YAHOO,
+    "fastmail.com": Provider.FASTMAIL, "fastmail.fm": Provider.FASTMAIL,
+    "zoho.com": Provider.ZOHO, "zohomail.com": Provider.ZOHO,
+    "gmx.com": Provider.GMX, "gmx.net": Provider.GMX, "gmx.de": Provider.GMX,
+    "mail.com": Provider.MAILCOM,
+}
+_LAST_ACCOUNT_FILE = "last_account.json"
+
+
+def detect_provider(address: str) -> Optional[Provider]:
+    """Return the provider for a well-known e-mail domain, else None."""
+    return _PROVIDER_DOMAINS.get(address.strip().rpartition("@")[2].lower())
+
+
+def load_last_account() -> Optional[tuple[Provider, str]]:
+    """Return the last account that logged in and still has a saved password."""
+    try:
+        with open(get_path(_LAST_ACCOUNT_FILE), encoding="utf-8") as handle:
+            record = json.load(handle)
+        provider, username = Provider(record["provider"]), record["username"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if provider == Provider.CUSTOM:
+        return None
+    saved = _get_saved_credentials(provider)
+    if not saved or saved[0] != username:
+        return None
+    return provider, username
+
+
+def remember_account(provider: Provider, username: str) -> None:
+    try:
+        with open(get_path(_LAST_ACCOUNT_FILE), "w", encoding="utf-8") as handle:
+            json.dump({"provider": provider.value, "username": username}, handle)
+    except OSError as exc:
+        log.warning(f"Could not remember the last account: {exc}")
+
+
+def forget_account(provider: Provider) -> None:
+    """Drop a saved password the server rejected, so the next run asks again."""
+    try:
+        keyring.delete_password(_KEYRING_SERVICE, f"{provider.value}:credentials")
+    except keyring.errors.KeyringError:
+        pass
+    try:
+        os.remove(get_path(_LAST_ACCOUNT_FILE))
+    except OSError:
+        pass
+
+
+def resolve_account(username: Optional[str] = None) -> tuple[Provider, str]:
+    """Find provider and address, asking only for what cannot be worked out."""
+    if not username:
+        last = load_last_account()
+        if last:
+            console.print(t("cli.account.using_last", username=last[1]))
+            return last
+        username = _prompt_nonempty(t("cli.account.email_label"))
+    username = username.strip()
+    return detect_provider(username) or prompt_provider(), username
+
+
+def auto_select_mode() -> tuple[Mode, str, str, Optional[int]]:
+    """Pick the best local AI that is ready to use, without asking."""
+    if decision_dependencies_available():
+        return Mode.PRO, DECISION_MODEL_ID, "decision", None
+    lm_models = [m for m in get_lm_studio_models(timeout=2) if "embed" not in m.lower()]
+    if lm_models:
+        model = next((m for m in lm_models if "qwen3.5" in m.lower()), lm_models[0])
+        preload_model_in_background(model, "lm_studio")
+        return Mode.PRO, model, "lm_studio", None
+    ollama_models = {m.lower(): m for m in get_ollama_models(timeout=2)}
+    for wanted in ("qwen3.5:2b", "qwen3.5:4b", "qwen3.5:0.8b"):
+        if wanted in ollama_models:
+            preload_model_in_background(ollama_models[wanted], "ollama")
+            return Mode.PRO, ollama_models[wanted], "ollama", None
+    console.print(t("cli.auto.fast"))
+    return Mode.FAST, "qwen3.5:2B", "ollama", None
+
 
 def prompt_custom_imap_settings() -> tuple[str, int, bool]:
     while True:
@@ -653,20 +738,6 @@ def prompt_llm_backend() -> str:
         return backend
 
 
-def _prompt_manual_workers() -> Optional[int]:
-    worker_input = Prompt.ask(
-        t("cli.workers.prompt"),
-        default=""
-    ).strip()
-
-    if not worker_input:
-        return None
-    if worker_input.isdigit() and int(worker_input) > 0:
-        return int(worker_input)
-
-    console.print(t("cli.workers.invalid"))
-    return None
-
 def _prompt_lm_studio_flow() -> tuple[Mode, str, str, Optional[int]]:
     available_models = get_lm_studio_models()
 
@@ -725,12 +796,10 @@ def _prompt_lm_studio_flow() -> tuple[Mode, str, str, Optional[int]]:
     model_choice = Prompt.ask("[bold]Model[/bold]", choices=choices, default="1")
     selected_model = available_models[int(model_choice) - 1]
 
-    manual_workers = _prompt_manual_workers()
-    
     # Yeni Özellik: Model arka planda VRAM'e yükleniyor
     preload_model_in_background(selected_model, "lm_studio")
     
-    return Mode.PRO, selected_model, "lm_studio", manual_workers
+    return Mode.PRO, selected_model, "lm_studio", None
 
 def _prompt_decision_flow() -> tuple[Mode, str, str, Optional[int]]:
     model_id = DECISION_MODEL_ID
@@ -752,8 +821,7 @@ def _prompt_decision_flow() -> tuple[Mode, str, str, Optional[int]]:
             border_style="yellow",
             box=box.ROUNDED,
         ))
-    manual_workers = _prompt_manual_workers()
-    return Mode.PRO, model_id, "decision", manual_workers
+    return Mode.PRO, model_id, "decision", None
 
 
 def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
@@ -869,12 +937,10 @@ def prompt_mode() -> tuple[Mode, str, str, Optional[int]]:
                 console.print(t("cli.fast.model_not_ready"))
                 return Mode.FAST, "qwen3.5:2B", llm_backend
 
-        manual_workers = _prompt_manual_workers()
-
         # Yeni Özellik: Model arka planda VRAM'e yükleniyor
         preload_model_in_background(model, llm_backend)
 
-        return mode, model, llm_backend, manual_workers
+        return mode, model, llm_backend, None
 
     return mode, "qwen3.5:2B", "ollama", None
 
@@ -888,31 +954,16 @@ def prompt_credentials(
         saved_creds = _get_saved_credentials(provider, endpoint=endpoint)
         if saved_creds and (not preset_username or preset_username.strip() == saved_creds[0]):
             saved_username, saved_password = saved_creds
-            if Confirm.ask(
-                t("cli.creds.saved_found", username=saved_username), default=True
-            ):
-                clear_console()
-                return saved_username, saved_password
-            clear_console()
+            console.print(t("cli.creds.using_saved", username=saved_username))
+            session_state.used_saved_credentials = True
+            return saved_username, saved_password
 
     if provider == Provider.GMAIL:
         username = preset_username.strip() if preset_username else _prompt_email(t("cli.creds.gmail_email_label"))
-        pt = Table(box=None, show_header=False, padding=(0, 2))
-        pt.add_column(style="bold yellow", width=4)
-        pt.add_column(style="dim")
-        pt.add_row("[1]", t("cli.creds.gmail.app_password_exists"))
-        pt.add_row("[2]", t("cli.creds.gmail.app_password_create"))
-        console.print(Panel(pt, title=t("cli.creds.gmail.password_title"), border_style="cyan", box=box.ROUNDED))
-        choice = Prompt.ask(t("cli.creds.choice"), choices=["1", "2"], default="1")
-        clear_console()
-
-        if choice == "2":
-            console.print(Panel(
-                t("cli.creds.gmail.steps"),
-                title="[bold yellow]Gmail App Password[/bold yellow]", border_style="yellow", box=box.ROUNDED,
-            ))
-            Prompt.ask(t("cli.creds.continue_prompt"))
-            clear_console()
+        console.print(Panel(
+            t("cli.creds.gmail.steps"),
+            title="[bold yellow]Gmail App Password[/bold yellow]", border_style="yellow", box=box.ROUNDED,
+        ))
     elif provider == Provider.PROTON:
         username = preset_username.strip() if preset_username else _prompt_email(t("cli.creds.proton_email_label"))
     elif provider in (
@@ -936,8 +987,6 @@ def prompt_credentials(
             border_style="cyan",
             box=box.ROUNDED,
         ))
-        Prompt.ask(t("cli.creds.continue_prompt"))
-        clear_console()
     else:
         username = preset_username.strip() if preset_username else Prompt.ask(t("cli.creds.imap_username_prompt")).strip()
 
@@ -1008,6 +1057,7 @@ _UNINSTALL_FILE_TARGETS = (
     "power_user_settings.json",
     "whitelist.json",
     "blacklist.json",
+    "last_account.json",
 )
 _UNINSTALL_DIR_TARGETS = ("logs",)
 

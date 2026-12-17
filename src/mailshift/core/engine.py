@@ -173,8 +173,10 @@ def _connect(cfg: IMAPConfig, timeout: int = 30) -> IMAPConnection:
     try:
         try:
             conn.login(cfg.username, cfg.password.get_secret_value())
-        except Exception:
+        except Exception as exc:
             # An authentication response can contain the LOGIN arguments.
+            if isinstance(exc, imaplib.IMAP4.error) and not isinstance(exc, imaplib.IMAP4.abort):
+                raise LoginRejectedError(t("engine.login_failed")) from None
             raise RuntimeError(t("engine.login_failed")) from None
         # A server may advertise UIDPLUS or MOVE only after authentication.
         status, data = conn.capability()
@@ -322,6 +324,10 @@ def _extract_body_preview(msg: Message, max_chars: int = 500) -> str:
 # ---------------------------------------------------------------------------
 # Retry helper
 # ---------------------------------------------------------------------------
+
+class LoginRejectedError(RuntimeError):
+    """The server answered the login and refused it (not a network failure)."""
+
 
 class _ActionAbortError(RuntimeError):
     """Raised when an operation must stop immediately for safety."""

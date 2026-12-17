@@ -4,6 +4,15 @@ All notable changes to MailShift are documented here. This file is derived from 
 
 Git tags exist from `v1.0.2` onwards; earlier versions reflect release markers that appear in commit messages.
 
+## 1.1.2 – 2026-12-17
+
+### Fixed
+- Fast mode crashed during analysis (`cannot access local variable 'scan_results'`).
+
+### Changed
+- A run now asks only for your e-mail address and password: the provider comes from the address, the best ready local AI is picked automatically (`--choose-mode` restores the menu), the worker question and the "press Enter" steps are gone, and a saved account signs in directly.
+- A dry run now offers to move the matches to Trash (default: no). Permanent deletion still needs `--no-dry-run`.
+
 ## 1.1.1 – 2026-12-16
 
 ### Changed

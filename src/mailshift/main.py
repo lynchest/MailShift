@@ -80,7 +80,7 @@ from .utils.power_user_settings import (
     get_worker_probe_preference,
     set_worker_probe_preference,
 )
-from .core.engine import MailEngine, MailMeta, ScanResult, ScanStats
+from .core.engine import MailEngine, LoginRejectedError, MailMeta, ScanResult, ScanStats
 from .core.session import (
     AnalyzeProgressHandler,
     AnalyzeProgressParams,
@@ -120,7 +120,7 @@ from .ui.cli import (
     handle_uninstall,
     prompt_credentials,
     prompt_custom_imap_settings,
-    prompt_mode,
+    prompt_mode, auto_select_mode, resolve_account, remember_account, forget_account, session_state,
     prompt_provider,
     cleanup_ollama_if_it_was_started_by_us,
     cleanup_lm_studio_if_it_was_started_by_us,
@@ -398,7 +398,7 @@ def ensure_proton_bridge_ready(cfg: AppConfig, max_checks: int = 5) -> bool:
     return False
 
 
-def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
+def verify_llm_health(cfg: AppConfig, selected_model: str, ask: bool = True) -> bool:
     """Checks LLM backend health and prompts fallback if offline. Returns True if backend is healthy/kept."""
     if cfg.llm_backend == "decision":
         backend_name = t("main.llm.backend.decision")
@@ -418,7 +418,7 @@ def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
         return True
 
     console.print(f"[bold red]✘ {msg}[/bold red]")
-    if not Confirm.ask(t("main.llm.continue_without", backend_name=backend_name), default=False):
+    if ask and not Confirm.ask(t("main.llm.continue_without", backend_name=backend_name), default=False):
         sys.exit(1)
 
     console.print(t("main.llm.switched_to_fast"))
@@ -428,12 +428,13 @@ def verify_llm_health(cfg: AppConfig, selected_model: str) -> bool:
     return False
 
 
-def _ensure_decision_model_ready(cfg: DecisionConfig) -> bool:
+def _ensure_decision_model_ready(cfg: DecisionConfig, allow_decline: bool = False) -> Optional[bool]:
     """Announce a first-run download (size + license) and require confirmation.
 
     Returns True when the model is already cached (so the caller can keep the
     subsequent load offline with ``local_files_only=True``) and False when a
-    confirmed first-run download is needed.
+    confirmed first-run download is needed. A declined download exits, unless
+    ``allow_decline`` (automatic mode) asks for None so the scan can go on.
     """
     if not decision_dependencies_available():
         console.print(Panel(
@@ -457,6 +458,9 @@ def _ensure_decision_model_ready(cfg: DecisionConfig) -> bool:
         box=box.ROUNDED,
     ))
     if not Confirm.ask(t("main.decision.download_confirm"), default=True):
+        if allow_decline:
+            console.print(t("cli.auto.fast"))
+            return None
         console.print(t("main.decision.download_declined"))
         sys.exit(1)
     return False
@@ -465,16 +469,23 @@ def _ensure_decision_model_ready(cfg: DecisionConfig) -> bool:
 def _configure_scan(
     provider, mode, username, password, host, port, use_ssl, dry_run, scan_limit,
     since, before, ollama_url, ollama_model, ollama_prompt, workers, power_worker_probe,
-    llm_backend=None, decision_threshold=None, lm_studio_model=None,
+    llm_backend=None, decision_threshold=None, lm_studio_model=None, choose_mode=False,
 ):
     """Run the  configure scan stage."""
     # Resolution & Setup
-    resolved_provider = Provider(provider) if provider else prompt_provider()
-    
+    if provider:
+        resolved_provider = Provider(provider)
+    else:
+        resolved_provider, username = resolve_account(username)
+
+    if llm_backend and not mode:
+        mode = Mode.PRO.value
+    auto = not mode and not choose_mode
+
     if mode:
         resolved_mode = Mode(mode)
         manual_workers = workers
-        resolved_backend = (llm_backend or "ollama").lower()
+        resolved_backend = (llm_backend or "ollama").lower().replace("lmstudio", "lm_studio")
         if resolved_mode != Mode.PRO:
             resolved_backend = "ollama"
             selected_model = ollama_model
@@ -487,7 +498,9 @@ def _configure_scan(
             selected_model = ollama_model
         llm_backend = resolved_backend
     else:
-        resolved_mode, selected_model, llm_backend, manual_workers = prompt_mode()
+        resolved_mode, selected_model, llm_backend, manual_workers = (
+            prompt_mode() if choose_mode else auto_select_mode()
+        )
         manual_workers = workers if workers is not None else manual_workers
 
     custom_host, custom_port, custom_use_ssl = host, port, use_ssl if resolved_provider == Provider.CUSTOM else None
@@ -526,8 +539,10 @@ def _configure_scan(
     threshold = DecisionConfig().threshold if decision_threshold is None else float(decision_threshold)
     decision_cfg = DecisionConfig(threshold=threshold)
     if resolved_mode == Mode.PRO and llm_backend == "decision":
-        model_cached = _ensure_decision_model_ready(decision_cfg)
-        if model_cached:
+        model_cached = _ensure_decision_model_ready(decision_cfg, allow_decline=auto)
+        if auto and model_cached is None:
+            resolved_mode, llm_backend, selected_model = Mode.FAST, "ollama", ollama_model
+        elif model_cached:
             # Cached weights load offline; only a confirmed first run downloads.
             decision_cfg = DecisionConfig(threshold=threshold, local_files_only=True)
 
@@ -626,7 +641,7 @@ def _configure_scan(
         console.print(t("main.tips.power_probe", status=tip_status))
 
     if cfg.mode == Mode.PRO:
-        verify_llm_health(cfg, selected_model)
+        verify_llm_health(cfg, selected_model, ask=not auto)
 
 
     return cfg, worker_plan, selected_model, sys_info, power_worker_probe_enabled
@@ -640,7 +655,13 @@ def _connect_and_list_uids(cfg: AppConfig, engine: MailEngine):
             engine.connect()
         except Exception as exc:
             console.print(f"[bold red]Connection failed:[/bold red] {exc}")
+            if isinstance(exc, LoginRejectedError) and session_state.used_saved_credentials:
+                forget_account(cfg.provider)
+                console.print(t("main.creds.rejected"))
             sys.exit(1)
+
+    if cfg.provider != Provider.CUSTOM:
+        remember_account(cfg.provider, cfg.imap.username)
 
     with console.status("[cyan]Listing messages…[/cyan]", spinner="dots"):
         current_uids = engine.list_uids()
@@ -952,6 +973,7 @@ def _scan_and_analyze(
 
     else:
         # Fast Mode Analysis
+        scan_results = []
         with Progress(
             SpinnerColumn(), TextColumn("[bold cyan]Analyzing[/bold cyan]"),
             BarColumn(), TaskProgressColumn(), TextColumn("[dim]{task.fields[current]}[/dim]"),
@@ -989,7 +1011,7 @@ def _display_results(to_delete: List[ScanResult], stats: ScanStats, cfg: AppConf
         ))
 
 
-def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: ScanStats, cfg: AppConfig, choice: str) -> None:
+def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: ScanStats, cfg: AppConfig, choice: str, unsubscribe_dry_run: bool = False) -> None:
     """Delete messages, move them to trash, or skip the action."""
     if choice in ("1", "2") and cfg.dry_run:
         console.print(Panel(
@@ -1039,7 +1061,7 @@ def _delete_or_move(engine: MailEngine, to_delete: List[ScanResult], stats: Scan
                 t("main.action.success", count=len(deleted), outcome=outcome, log_file=log_file),
                 title=t("main.action.success_title"), border_style="green", box=box.ROUNDED
             ))
-        _prompt_unsubscribe(to_delete, dry_run=False)
+        _prompt_unsubscribe(to_delete, dry_run=unsubscribe_dry_run)
     else:
         _prompt_unsubscribe(to_delete, dry_run=cfg.dry_run)
         console.print(t("main.action.cancelled"))
@@ -1057,7 +1079,15 @@ def _handle_post_scan_action(
             border_style="yellow",
             box=box.ROUNDED,
         ))
-        _prompt_unsubscribe(to_delete, dry_run=True)
+        if sys.stdin.isatty() and Confirm.ask(
+            t("main.post_scan.trash_confirm", count=len(to_delete)), default=False
+        ):
+            # Explicit consent for the recoverable action only; permanent
+            # deletion still needs --no-dry-run.
+            live = cfg.model_copy(update={"dry_run": False})
+            _delete_or_move(engine, to_delete, stats, live, "2", unsubscribe_dry_run=True)
+        else:
+            _prompt_unsubscribe(to_delete, dry_run=True)
         return
 
     console.print(t("main.post_scan.menu"))
@@ -1116,6 +1146,7 @@ def _apply_language(ctx, param, value):
     default=None,
     help="Delete only when P(junk) is above this threshold (default: 0.91).",
 )
+@click.option("--choose-mode", is_flag=True, help="Pick scan mode and AI backend from a menu instead of automatically.")
 @click.option("--uninstall", is_flag=True, help="Remove MailShift user data (database, logs, settings, saved credentials).")
 @click.option("--demo", is_flag=True, help="Run offline demo with built-in synthetic sample messages.")
 @click.option("--history", is_flag=True, help="Show cleanup history from log files.")
@@ -1146,6 +1177,7 @@ def main(
     llm_backend: Optional[str] = None,
     lm_studio_model: Optional[str] = None,
     decision_threshold: Optional[float] = None,
+    choose_mode: bool = False,
 ) -> None:
     """MailShift | privacy-first newsletter purger for Gmail, Proton Mail, and IMAP providers."""
     if demo:
@@ -1167,7 +1199,7 @@ def main(
         provider, mode, username, password, host, port, use_ssl, dry_run, scan_limit,
         since, before, ollama_url, ollama_model, ollama_prompt, workers, power_worker_probe,
         llm_backend=llm_backend, decision_threshold=decision_threshold,
-        lm_studio_model=lm_studio_model,
+        lm_studio_model=lm_studio_model, choose_mode=choose_mode,
     )
 
     # Core Execution Initialization

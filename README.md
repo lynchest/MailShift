@@ -114,7 +114,7 @@ Server defaults: `imap.gmail.com:993` with SSL.
 1. Install and sign in to [Proton Mail Bridge](https://proton.me/mail/bridge).
 2. In Bridge, open your account's **Mailbox details** to find the IMAP port and the Bridge-generated password.
 3. Keep Bridge running in the background while scanning.
-4. Run `mailshift`, choose option `[2] Proton`, and enter your Proton address and Bridge password. MailShift checks `127.0.0.1:1143` (no SSL) before connecting.
+4. Run `mailshift` and enter your Proton address and Bridge password. MailShift checks `127.0.0.1:1143` (no SSL) before connecting.
 
 ### iCloud Mail
 
@@ -122,7 +122,7 @@ iCloud Mail requires an app-specific password and two-factor authentication on y
 
 1. Sign in at <https://account.apple.com> and open **Sign-In and Security → App-Specific Passwords**.
 2. Generate a new app-specific password and use it instead of your Apple Account password.
-3. Run `mailshift`, choose iCloud Mail, and enter your iCloud Mail address and app-specific password.
+3. Run `mailshift` and enter your iCloud Mail address and app-specific password.
 
 Server defaults: `imap.mail.me.com:993` with SSL. Apple documents the username as usually the part before `@icloud.com`, with the full iCloud Mail address as fallback. Deleted mail goes to the Trash mailbox; iCloud lets you change that destination in **Mailbox Behavior**, so MailShift discovers the server's `\Trash` folder (and localized deleted-folder names) before falling back to `Trash`.
 
@@ -132,7 +132,7 @@ Yahoo Mail uses a third-party app password for external IMAP clients; the option
 
 1. Sign in to your Yahoo Account Security page and open **External connections → Create app password**.
 2. Generate a password and use it instead of your Yahoo password.
-3. Run `mailshift`, choose Yahoo Mail, and enter your Yahoo address and app password.
+3. Run `mailshift` and enter your Yahoo address and app password.
 
 Server defaults: `imap.mail.yahoo.com:993` with SSL. Deleted messages are moved to the Trash folder; Yahoo automatically empties Trash after 7 days.
 
@@ -142,7 +142,7 @@ Fastmail requires a separate app password for every third-party mail app; Basic 
 
 1. In Fastmail, open **Settings → Privacy & Security → Connected apps & API tokens**.
 2. Click **Manage app passwords and access → New app password**, choose mail access, and generate a password.
-3. Run `mailshift`, choose Fastmail, and enter your Fastmail address and app password.
+3. Run `mailshift` and enter your Fastmail address and app password.
 
 Server defaults: `imap.fastmail.com:993` with SSL. Deleted mail is moved to the Trash folder (Fastmail does not allow subfolders of Trash or Spam).
 
@@ -152,7 +152,7 @@ Zoho Mail requires IMAP access to be enabled in the mailbox settings. If two-fac
 
 1. In Zoho Mail, open **Settings → Mail Accounts → your address → IMAP Access** and enable IMAP.
 2. If 2FA is enabled, generate an app-specific password from Zoho account security settings.
-3. Run `mailshift`, choose Zoho Mail, and enter your Zoho address and password/app-specific password.
+3. Run `mailshift` and enter your Zoho address and password/app-specific password.
 
 Server defaults: `imap.zoho.com:993` with SSL for personal and free-organization accounts. Paid organization accounts on custom domains use `imappro.zoho.com`, and regional data centers may use another host shown in your account's server configuration details; use `--provider custom --host <host>` for those accounts. Deleted mail is moved to the Trash folder.
 
@@ -160,7 +160,7 @@ Server defaults: `imap.zoho.com:993` with SSL for personal and free-organization
 
 1. In GMX account settings, activate POP3/IMAP access.
 2. Open **Security Options → Manage application-specific passwords**, create a password, and use it for external mail programs.
-3. Run `mailshift`, choose GMX, and enter your GMX address and app-specific password.
+3. Run `mailshift` and enter your GMX address and app-specific password.
 
 Server defaults: `imap.gmx.com:993` with SSL (port `143` with STARTTLS is available as a fallback). Deleted mail goes to the Trash folder.
 
@@ -170,7 +170,7 @@ Server defaults: `imap.gmx.com:993` with SSL (port `143` with STARTTLS is availa
 
 1. With a Mail.com Premium account, open **Settings → POP3 & IMAP** and enable access.
 2. Under **Security Options → Manage application-specific passwords**, create an app-specific password for external mail programs.
-3. Run `mailshift`, choose Mail.com, and enter your Mail.com address and app-specific password.
+3. Run `mailshift` and enter your Mail.com address and app-specific password.
 
 Server defaults: `imap.mail.com:993` with SSL. Deleted mail goes to the Trash folder. Free Mail.com accounts cannot use this preset; use the web interface or upgrade to Premium.
 
@@ -199,14 +199,14 @@ Pure local matching against the keyword JSON files. Whitelist matches return `TU
 
 ### Pro mode
 
-Choose a local backend in interactive mode or pass `--llm-backend`:
+Choose a local backend with `--choose-mode` or pass `--llm-backend`:
 
 - **Decision model (optional `decision` extra)**. `LiquidAI/d1-2B` scores mail that passes the attachment, whitelist, and safety guards. It returns `SIL` only when `P(junk) > threshold`, with a default of `0.91` and a `--decision-threshold` override. On the 320-message synthetic multilingual holdout, this setting flagged 76 of 120 junk messages and zero of 200 wanted messages. The development set had one false delete. See [Why a decision model, and how safe is it](#why-a-decision-model-and-how-safe-is-it).
   On first use, MailShift asks for confirmation before downloading about 3.6 GB from Hugging Face. The model uses the LFM Open License v1.0, which lacks OSI approval. MailShift executes the model's custom code from a commit-hash-pinned revision and frees the model after scanning. Scoring failures keep the mail and appear in the scan error count. The interactive menu recommends the decision model when its optional dependencies are available and defaults to Ollama otherwise.
 - **Ollama**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates (and fetches their body previews if needed) to local Ollama. The model returns JSON with `decision` (`SIL` or `TUT`) and a short reason; invalid output or request errors fall back to `TUT`. Non-interactive `--mode pro` defaults to Ollama with `--ollama-model` (default `qwen3.5:2B`). Recommended interactive choices are `qwen3.5:0.8B`, `qwen3.5:2B`, and `qwen3.5:4B`; missing recommended models are downloaded and verified from the selection screen. If Ollama is missing, MailShift offers installation/startup guidance and falls back to Fast mode if it cannot continue.
 - **LM Studio**: Phase 1 runs the fast heuristic; Phase 2 sends only `SIL` candidates to the local LM Studio server. MailShift lists models from `http://localhost:1234/v1/models`, can start the local server with `lms server start` when available, can trigger a Hugging Face model download through the LM Studio API, and unloads the model after Pro analysis. LM Studio can be installed via `winget` on Windows or `brew install --cask lm-studio` on macOS; on Linux install it manually.
 
-Ollama model selection and LM Studio / decision backend selection happen in the interactive Pro-mode flow.
+Without `--mode`, the backend is picked automatically; use `--choose-mode` for the menu.
 
 ### Why a decision model, and how safe is it
 
@@ -236,7 +236,7 @@ Reproduce with [`benchmarks/compare_models.py`](https://github.com/lynchest/Mail
 
 #### What the code guarantees, whatever a model says
 
-- Scans are dry runs by default. Nothing changes on the server until you pass `--no-dry-run` and choose an action.
+- Scans are dry runs by default. After the results, MailShift asks whether to move the matches to Trash (default: no; only in an interactive terminal). Permanent deletion needs `--no-dry-run`.
 - Mails with attachments, whitelist matches and safety-guard matches (such as codes, invoices and appointments) are kept without asking the model.
 - A model error or timeout keeps the mail and shows up in the error count.
 - Permanent deletion removes only the selected messages (IMAP `UID EXPUNGE`), and reading previews does not mark mail as read.
@@ -324,13 +324,14 @@ Scans a small built-in set of synthetic sample emails (fictional senders, Englis
 | Option | Description |
 | :--- | :--- |
 | `--provider [gmail\|proton\|icloud\|yahoo\|fastmail\|zoho\|gmx\|mailcom\|custom]` | Mail provider. Prompted if omitted. |
-| `--mode [fast\|pro]` | Scan mode. Prompted if omitted. |
+| `--mode [fast\|pro]` | Scan mode. If omitted, MailShift picks the best local AI that is ready (decision model, then LM Studio, then Ollama) and otherwise uses Fast. |
+| `--choose-mode` | Pick scan mode and AI backend from a menu. |
 | `--username TEXT` | IMAP username / email address. Prompted if missing. |
 | `--password TEXT` | IMAP password / App Password / Bridge password. Prompted if missing. |
 | `--host TEXT` | Custom IMAP hostname. Prompted for custom provider if omitted. |
 | `--port INTEGER` | Custom IMAP port (default `993`). |
 | `--use-ssl / --no-ssl` | Use SSL for a custom IMAP connection (default: enabled). |
-| `--dry-run / --no-dry-run` | Dry-run flag, default enabled. Dry-run shows a preview panel and writes a preview log but never mutates IMAP (no delete/trash) and never sends unsubscribe requests; re-run with `--no-dry-run` (including with the interactive wizard) to perform live actions after confirmation. |
+| `--dry-run / --no-dry-run` | Dry-run flag, default enabled. Dry run writes a preview log, never sends unsubscribe requests and never deletes permanently; it can move matches to Trash only after you answer yes to a prompt that defaults to no. |
 | `--scan-limit INTEGER` | Maximum number of messages to scan, newest first. Default: all. |
 | `--since TEXT` | Inclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`. |
 | `--before TEXT` | Exclusive date filter, `YYYY-MM-DD` or `DD-Mon-YYYY`; must be after `--since`. |
@@ -427,7 +428,7 @@ Runtime files (inside the per-user data directory described above): `mailshift.d
 - **Decision model downloads and remote code**: on first use the optional `decision` backend downloads `~3.6 GB` weights from Hugging Face after confirmation. Its `trust_remote_code=True` custom code is executed locally from a commit-hash-pinned revision, and no email content is sent to Hugging Face. The model is under the LFM Open License v1.0 (not OSI-approved).
 - **Network activity**: the CLI contacts GitHub API or PyPI for the startup version check (metadata only), Hugging Face on an approved first decision-model download, your chosen IMAP server, and unsubscribe URLs only if you choose to send requests.
 - **Credentials**: if you save credentials, they go to the OS keyring. Passing `--password` on the command line can expose it in shell history; prefer interactive prompts.
-- **Explicit actions**: scans show results first; deletion or moving to Trash requires choosing an action in the post-scan prompt. Emails with attachments are always kept. LLM/analysis failures default to `TUT`.
+- **Explicit actions**: scans show results first; deletion or moving to Trash requires your answer to the post-scan prompt. Emails with attachments are always kept. LLM/analysis failures default to `TUT`.
 - **IMAP deletion support**. Permanent deletion requires an IMAP connection that offers UID EXPUNGE, through UIDPLUS or IMAP4rev2 support. Moving to Trash also works on servers that offer UID MOVE. Servers without these capabilities still support scans and previews.
 - **Cache and logs**: `mailshift.db` and `logs/` contain email metadata (sender, subject, dates, snippets, decisions) locally. Protect or remove these files if you share a machine.
 

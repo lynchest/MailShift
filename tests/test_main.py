@@ -286,7 +286,9 @@ def _make_worker_plan(
 
 @pytest.mark.parametrize("backend", ["ollama", "lm_studio"])
 def test_main_propagates_backend_to_worker_resolution(backend):
-    with patch("mailshift.main.prompt_mode", return_value=(Mode.PRO, "qwen3.5:2B", backend, None)), \
+    with patch("mailshift.main.resolve_account", return_value=(Provider.GMAIL, "u@gmail.com")), \
+         patch("mailshift.main.remember_account"), \
+         patch("mailshift.main.prompt_mode", return_value=(Mode.PRO, "qwen3.5:2B", backend, None)), \
          patch("mailshift.main.resolve_worker_plan", return_value=_make_worker_plan(workers=3, backend=backend)) as worker_plan_resolver, \
          patch("mailshift.main.MailEngine", _EmptyInboxEngine), \
          patch("mailshift.main.verify_llm_health", return_value=True), \
@@ -299,7 +301,7 @@ def test_main_propagates_backend_to_worker_resolution(backend):
          patch("mailshift.main.cleanup_lm_studio_if_it_was_started_by_us"), \
          patch("mailshift.main.close_ollama_session"), \
          patch("mailshift.main.unload_lm_studio_models"):
-        _call_main_callback(mode=None, workers=None)
+        _call_main_callback(mode=None, workers=None, choose_mode=True)
 
     worker_plan_resolver.assert_called_once_with(
         "qwen3.5:2B",

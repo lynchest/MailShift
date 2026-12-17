@@ -51,8 +51,9 @@ MailShift is a privacy-first Gmail/Proton/custom-IMAP mail cleaner. Entry point:
 
 ## Critical conventions
 
+- **Zero-question flow**: the user should only have to install and type the mail password. `resolve_account()` infers the provider from the address and reuses `last_account.json` + keyring; `auto_select_mode()` picks decision → LM Studio → Ollama → Fast without asking (the menu is behind `--choose-mode`); workers are automatic (`--workers` overrides). Don't add prompts to the default path.
 - **Decision strings are Turkish**: `"SIL"` (delete), `"TUT"` (keep). Never use English equivalents in `ScanResult.decision`.
-- **`dry_run=True` is the immutable default** (`AppConfig` and `--dry-run/--no-dry-run`). Never change the default; destructive actions must follow explicit user confirmation. In dry run the post-scan menu offers no delete/trash action, `_delete_or_move()` refuses mutations, and `_prompt_unsubscribe()` sends no unsubscribe requests; tell users to re-run with `--no-dry-run`. Interactive users reach live actions by launching the wizard with `--no-dry-run`.
+- **`dry_run=True` is the immutable default** (`AppConfig`, `--dry-run/--no-dry-run`). Never change the default; destructive actions require explicit confirmation. Dry run never deletes permanently and never sends unsubscribe requests. Its only allowed mutation is Move to Trash, after an interactive (TTY) confirmation that defaults to no; `_delete_or_move()` itself still refuses when `cfg.dry_run` is true.
 - **Any LLM/analysis error falls back to `"TUT"`**, never `"SIL"`. Safety-first. In decision mode errors must also be counted/printed (`decision:error:`/`llm-error:`); never leave a failed scoring invisible as a clean inbox.
 - **Emails with `has_attachment=True` always return `"TUT"`** (guard in `core/analyzers/fast.py`). Do not remove it.
 - **Fast analyzer text split**: whitelist + safety-guard check `full_text` (subject + sender + body preview); blacklist checks `content_text` (subject + body preview only, sender excluded) to avoid false positives from legitimate automated senders such as `no-reply@github.com`.
