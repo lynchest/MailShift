@@ -121,7 +121,7 @@ def test_prompt_unsubscribe_does_not_send_requests_in_dry_run():
 
 
 def test_configure_scan_passes_explicit_no_dry_run_for_interactive_wizard():
-    with patch("mailshift.main.prompt_provider", return_value=Provider.GMAIL), \
+    with patch("mailshift.main.resolve_account", return_value=(Provider.GMAIL, "user@gmail.com")), \
          patch("mailshift.main.prompt_mode", return_value=(Mode.FAST, "qwen3.5:2B", "ollama", None)), \
          patch("mailshift.main.prompt_credentials", return_value=("user@gmail.com", "secret")), \
          patch("mailshift.main.get_worker_probe_preference", return_value=None), \
@@ -133,6 +133,7 @@ def test_configure_scan_passes_explicit_no_dry_run_for_interactive_wizard():
         cfg, *_ = main_module._configure_scan(
             None, None, None, None, None, None, True, False, None, None, None,
             "http://localhost:11434", "qwen3.5:2B", None, None, None,
+            choose_mode=True,
         )
 
     assert cfg.dry_run is False

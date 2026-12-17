@@ -284,8 +284,8 @@ def test_noninteractive_configure_uses_decision_backend_and_threshold(monkeypatc
     from mailshift import main as main_mod
 
     ensured = []
-    monkeypatch.setattr(main_mod, "_ensure_decision_model_ready", lambda cfg: ensured.append(cfg))
-    monkeypatch.setattr(main_mod, "verify_llm_health", lambda cfg, model: True)
+    monkeypatch.setattr(main_mod, "_ensure_decision_model_ready", lambda cfg, allow_decline=False: ensured.append(cfg))
+    monkeypatch.setattr(main_mod, "verify_llm_health", lambda cfg, model, ask=True: True)
     monkeypatch.setattr(main_mod, "clear_console", lambda: None)
     monkeypatch.setattr(main_mod, "get_system_info", lambda: SimpleNamespace())
     monkeypatch.setattr(main_mod, "format_system_info", lambda *a, **k: "hw")
