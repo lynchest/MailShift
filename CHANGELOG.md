@@ -4,7 +4,7 @@ All notable changes to MailShift are documented here. This file is derived from 
 
 Git tags exist from `v1.0.2` onwards; earlier versions reflect release markers that appear in commit messages.
 
-## Unreleased
+## 1.1.2 – 2026-12-17
 
 ### Fixed
 - Fast mode crashed during analysis (`cannot access local variable 'scan_results'`).
