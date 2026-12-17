@@ -20,9 +20,9 @@ Scan and clean your inbox with local heuristic matching or local AI verification
 
 ![MailShift provider selection](https://raw.githubusercontent.com/lynchest/MailShift/main/first.png)
 
-### Scan Mode and Ollama Model Selection
+### Scan Mode and Local AI Selection
 
-![MailShift scan mode and Ollama model selection](https://raw.githubusercontent.com/lynchest/MailShift/main/second.png)
+![MailShift scan mode and local AI backend selection](https://raw.githubusercontent.com/lynchest/MailShift/main/second.png)
 
 ---
 

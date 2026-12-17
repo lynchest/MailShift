@@ -2,7 +2,7 @@
 
 All notable changes to MailShift are documented here. This file is derived from the repository's git history.
 
-Only `v1.0.2` is tagged in git; earlier versions reflect release markers that appear in commit messages.
+Git tags exist from `v1.0.2` onwards; earlier versions reflect release markers that appear in commit messages.
 
 ## 1.1.1 – 2026-12-16
 
