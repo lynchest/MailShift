@@ -6,11 +6,12 @@ on:
 
 jobs:
   test:
-    name: Test (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.10", "3.12", "3.14"]
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +22,15 @@ jobs:
       - run: python -m pytest tests/ -q
 
   package:
-    name: Build wheel and smoke test install
-    runs-on: ubuntu-latest
+    name: Build wheel and smoke test install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,10 +40,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip build
           python -m build
-      - name: Install wheel in a clean environment and verify CLI and keywords
+      - name: Install wheel in a clean environment and verify CLI, keywords and demo
         run: |
-          python -m venv /tmp/mailshift-wheel-test
-          /tmp/mailshift-wheel-test/bin/python -m pip install dist/*.whl
-          /tmp/mailshift-wheel-test/bin/mailshift --help
-          /tmp/mailshift-wheel-test/bin/python -c 'from mailshift.config.config import list_keywords; w, b = list_keywords(); assert w and b, "bundled keyword lists missing"'
-          /tmp/mailshift-wheel-test/bin/mailshift --list-keywords
+          python -m venv wheel-test
+          BIN=wheel-test/bin
+          [ -d "$BIN" ] || BIN=wheel-test/Scripts
+          "$BIN/python" -m pip install dist/*.whl
+          "$BIN/mailshift" --help
+          "$BIN/python" -c 'from mailshift.config.config import list_keywords; w, b = list_keywords(); assert w and b, "bundled keyword lists missing"'
+          "$BIN/mailshift" --list-keywords
+          "$BIN/mailshift" --demo
